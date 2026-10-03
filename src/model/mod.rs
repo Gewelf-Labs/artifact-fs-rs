@@ -223,7 +223,9 @@ pub struct OverlayEntry {
     pub ctime_unix_ns: i64,
     pub source_oid: String,
     pub source_mode: u32,
-    pub target_path: RepoPath,
+    /// Raw SQLite TEXT bytes: a rename target is a repository path, while a
+    /// symlink target is arbitrary path bytes and must not be normalized.
+    pub target_path: Vec<u8>,
 }
 impl OverlayEntry {
     pub fn is_deleted(&self) -> bool {
@@ -487,13 +489,19 @@ mod tests {
             ctime_unix_ns: 0,
             source_oid: String::new(),
             source_mode: 0,
-            target_path: clean_path(b"."),
+            target_path: b".".to_vec(),
         };
         assert!(entry(OverlayKind::Delete).is_deleted());
         assert!(!entry(OverlayKind::Rename).is_deleted());
         assert_eq!(entry(OverlayKind::Mkdir).node_type(), NodeType::Dir);
         assert_eq!(entry(OverlayKind::Symlink).node_type(), NodeType::Symlink);
         assert_eq!(entry(OverlayKind::Modify).node_type(), NodeType::File);
+        let symlink_target = vec![b'.', b'.', b'/', 0xff];
+        let symlink = OverlayEntry {
+            target_path: symlink_target.clone(),
+            ..entry(OverlayKind::Symlink)
+        };
+        assert_eq!(symlink.target_path, symlink_target);
         assert!(validate_repo_name("safe-name").is_ok());
         for invalid in ["", "a/b", "a\\b", "..", "a..b"] {
             assert!(validate_repo_name(invalid).is_err(), "{invalid:?}");
