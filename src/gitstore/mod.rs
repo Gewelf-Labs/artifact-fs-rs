@@ -1,0 +1,1668 @@
+//! Git executable boundary. Git owns object storage; this module owns command
+//! lifetime, byte-safe tree parsing, and atomic publication of cached objects.
+
+use crate::{
+    auth,
+    logging::Logger,
+    model::{
+        self, BaseNode, Error, ErrorKind, NodeType, OpContext, PreparedSource, RepoConfig,
+        SizeState, SourceRequirement,
+    },
+};
+use std::{
+    collections::{HashMap, HashSet},
+    ffi::OsString,
+    fs::{self, OpenOptions},
+    io::{self, Read, Write},
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    sync::mpsc,
+    sync::{
+        Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
+    thread,
+    time::Duration,
+};
+
+#[cfg(unix)]
+#[path = "process_unix.rs"]
+mod process;
+#[cfg(windows)]
+#[path = "process_windows.rs"]
+mod process;
+
+const STDERR_LIMIT: usize = 16 * 1024;
+const MAX_READ: i64 = i64::MAX - 1;
+static TEMP_ID: AtomicU64 = AtomicU64::new(0);
+
+pub struct Store {
+    logger: Logger,
+    pool_size: Mutex<usize>,
+    closed: Mutex<bool>,
+}
+
+impl Store {
+    pub fn new(logger: Logger) -> Self {
+        Self {
+            logger,
+            pool_size: Mutex::new(4),
+            closed: Mutex::new(false),
+        }
+    }
+    pub fn close(&self) {
+        *self.closed.lock().unwrap_or_else(|p| p.into_inner()) = true;
+    }
+    pub fn set_batch_pool_size(&self, n: i64) {
+        if n > 0 && !*self.closed.lock().unwrap_or_else(|p| p.into_inner()) {
+            *self.pool_size.lock().unwrap_or_else(|p| p.into_inner()) = n as usize;
+        }
+    }
+
+    fn output(
+        &self,
+        ctx: &OpContext,
+        repo: &RepoConfig,
+        args: &[&str],
+        env: &[(String, OsString)],
+        stdin: Option<&[u8]>,
+    ) -> Result<Vec<u8>, Error> {
+        let result = run(ctx, &repo.git_dir, args, env, stdin)?;
+        if !result.status.success() {
+            return Err(git_error(result.status.code(), &result.stderr));
+        }
+        Ok(result.stdout)
+    }
+    fn retry<T>(
+        &self,
+        ctx: &OpContext,
+        mut operation: impl FnMut() -> Result<T, Error>,
+    ) -> Result<T, Error> {
+        let delays = [Duration::from_millis(250), Duration::from_secs(1)];
+        let mut attempt = 0usize;
+        let mut previous = None;
+        loop {
+            if let Err(cancelled) = ctx.check() {
+                return Err(
+                    previous.map_or(cancelled.clone(), |error| Error::combine(error, cancelled))
+                );
+            }
+            match operation() {
+                Ok(value) => return Ok(value),
+                Err(error) if attempt < delays.len() && retryable(&error) => {
+                    let delay = jitter_upper_half(delays[attempt]);
+                    attempt += 1;
+                    let deadline = std::time::Instant::now() + delay;
+                    while std::time::Instant::now() < deadline {
+                        if let Err(cancelled) = ctx.check() {
+                            return Err(Error::combine(error, cancelled));
+                        }
+                        thread::sleep(
+                            Duration::from_millis(10)
+                                .min(deadline.saturating_duration_since(std::time::Instant::now())),
+                        );
+                    }
+                    previous = Some(error);
+                }
+                Err(error) => {
+                    return Err(
+                        previous.map_or(error.clone(), |first| Error::combine(first, error))
+                    );
+                }
+            }
+        }
+    }
+    fn clone_inner(
+        &self,
+        ctx: &OpContext,
+        cfg: &RepoConfig,
+        noninteractive: bool,
+    ) -> Result<(), Error> {
+        if cfg.git_dir.exists() {
+            return Ok(());
+        }
+        let (url, mut env) = credentials(&cfg.remote_url)?;
+        if noninteractive {
+            env.extend(noninteractive_env());
+        }
+        let parent = cfg
+            .git_dir
+            .parent()
+            .ok_or_else(|| Error::new(ErrorKind::Other, "git directory has no parent"))?;
+        fs::create_dir_all(parent)?;
+        self.retry(ctx, || {
+            if cfg.git_dir.exists() {
+                return Ok(());
+            }
+            let work = unique_sibling(&cfg.git_dir);
+            fs::create_dir_all(&work)?;
+            let attempt = (|| {
+                let work_s = work
+                    .to_str()
+                    .ok_or_else(|| Error::new(ErrorKind::Other, "clone path is not UTF-8"))?;
+                let git_stage = work.join(".git");
+                let mut args = vec!["clone", "--filter=blob:none", "--no-checkout", "--no-tags"];
+                let depth = cfg.history_depth.to_string();
+                if cfg.history_depth > 0 {
+                    args.extend(["--depth", depth.as_str()]);
+                }
+                let branch = cfg
+                    .branch
+                    .trim()
+                    .strip_prefix("refs/heads/")
+                    .unwrap_or(cfg.branch.trim());
+                if !branch.starts_with("refs/") && !branch.is_empty() {
+                    args.extend(["--single-branch", "--branch", branch]);
+                }
+                args.extend([url.as_str(), work_s]);
+                run_checked(ctx, Path::new(""), &args, &env, None)?;
+                if branch.starts_with("refs/") && !branch.starts_with("refs/heads/") {
+                    let target = fetch_target(branch);
+                    run_checked(
+                        ctx,
+                        &git_stage,
+                        &[
+                            "fetch",
+                            "--filter=blob:none",
+                            "--no-tags",
+                            &url,
+                            &format!("+{branch}:{target}"),
+                        ],
+                        &env,
+                        None,
+                    )?;
+                    let mut staged_repo = cfg.clone();
+                    staged_repo.git_dir = git_stage.clone();
+                    <Self as model::GitStore>::prepare_fetched_branch(
+                        self,
+                        ctx,
+                        &staged_repo,
+                        branch,
+                    )?;
+                }
+                for (key, value) in [
+                    ("core.filemode", "true"),
+                    ("core.ignorecase", "false"),
+                    ("core.symlinks", "true"),
+                ] {
+                    run_checked(
+                        ctx,
+                        &git_stage,
+                        &["config", "--local", key, value],
+                        &[],
+                        None,
+                    )?;
+                }
+                run_checked(ctx, &git_stage, &["read-tree", "HEAD"], &[], None)?;
+                fs::rename(&git_stage, &cfg.git_dir)?;
+                Ok(())
+            })();
+            let _ = fs::remove_dir_all(&work);
+            attempt
+        })
+    }
+    fn batch_sizes(
+        &self,
+        ctx: &OpContext,
+        repo: &RepoConfig,
+        nodes: &mut [BaseNode],
+    ) -> Result<(), Error> {
+        let mut seen = HashSet::new();
+        let mut oids = Vec::new();
+        let mut indexes = HashMap::<String, Vec<usize>>::new();
+        for (i, n) in nodes.iter().enumerate() {
+            if n.node_type == NodeType::File && !n.object_oid.is_empty() {
+                indexes.entry(n.object_oid.clone()).or_default().push(i);
+                if seen.insert(n.object_oid.clone()) {
+                    oids.push(n.object_oid.clone());
+                }
+            }
+        }
+        if oids.is_empty() {
+            return Ok(());
+        }
+        let input = format!("{}\n", oids.join("\n"));
+        let result = run(
+            ctx,
+            &repo.git_dir,
+            &["cat-file", "--batch-check", "--buffer"],
+            &[("GIT_NO_LAZY_FETCH".into(), "1".into())],
+            Some(input.as_bytes()),
+        )?;
+        if !result.status.success() {
+            return Err(git_error(result.status.code(), &result.stderr));
+        }
+        for (oid, line) in oids.iter().zip(result.stdout.split(|b| *b == b'\n')) {
+            let mut f = line.split(|b| *b == b' ');
+            if f.next() != Some(oid.as_bytes()) {
+                continue;
+            }
+            let typ = f.next().unwrap_or_default();
+            let size = std::str::from_utf8(f.next().unwrap_or_default())
+                .ok()
+                .and_then(|s| s.parse::<i64>().ok());
+            if typ == b"blob" {
+                if let Some(size) = size {
+                    for i in &indexes[oid] {
+                        nodes[*i].size_state = SizeState::Known;
+                        nodes[*i].size_bytes = size;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+    pub fn validate_ambient_remote(&self, repo: &RepoConfig) -> Result<(), Error> {
+        let ctx = OpContext::background();
+        let bytes = self.output(
+            &ctx,
+            repo,
+            &["config", "--get", "remote.origin.url"],
+            &[],
+            None,
+        )?;
+        let remote = String::from_utf8_lossy(&bytes).trim().to_owned();
+        if auth::has_inline_credentials(&remote) {
+            return Err(Error::new(
+                ErrorKind::Other,
+                "prepared git dir origin must use ambient credentials",
+            ));
+        }
+        Ok(())
+    }
+    pub fn configure_remote_noninteractive(
+        &self,
+        ctx: &OpContext,
+        repo: &RepoConfig,
+    ) -> Result<(), Error> {
+        self.configure_remote(ctx, repo, true)
+    }
+    pub fn configure_remote_with_credentials(
+        &self,
+        ctx: &OpContext,
+        repo: &RepoConfig,
+    ) -> Result<(), Error> {
+        self.configure_remote(ctx, repo, false)
+    }
+    fn configure_remote(
+        &self,
+        ctx: &OpContext,
+        repo: &RepoConfig,
+        noninteractive: bool,
+    ) -> Result<(), Error> {
+        let (url, mut env) = credentials(&repo.remote_url)?;
+        if noninteractive {
+            env.extend(noninteractive_env());
+        }
+        self.output(
+            ctx,
+            repo,
+            &["remote", "set-url", "origin", &url],
+            &env,
+            None,
+        )?;
+        Ok(())
+    }
+    pub fn fetch_ref_with_credentials(
+        &self,
+        ctx: &OpContext,
+        repo: &RepoConfig,
+        reference: &str,
+    ) -> Result<(), Error> {
+        let (url, env) = credentials(&repo.remote_url)?;
+        let target = fetch_target(reference);
+        self.retry(ctx, || {
+            self.output(
+                ctx,
+                repo,
+                &[
+                    "fetch",
+                    "--no-tags",
+                    &url,
+                    &format!("+{reference}:{target}"),
+                ],
+                &env,
+                None,
+            )
+        })?;
+        Ok(())
+    }
+    pub fn prepare_existing_clone_noninteractive(
+        &self,
+        ctx: &OpContext,
+        repo: &RepoConfig,
+    ) -> Result<(), Error> {
+        self.validate_ambient_remote(repo)?;
+        self.configure_remote(ctx, repo, true)?;
+        <Self as model::GitStore>::fetch_ref_noninteractive(self, ctx, repo, &repo.fetch_ref)?;
+        <Self as model::GitStore>::prepare_fetched_branch(self, ctx, repo, &repo.fetch_ref)
+    }
+    pub fn ensure_index_initialized(
+        &self,
+        ctx: &OpContext,
+        repo: &RepoConfig,
+    ) -> Result<(), Error> {
+        ctx.check()?;
+        let index = std::env::var_os("GIT_INDEX_FILE").map(PathBuf::from);
+        if index.as_ref().is_some_and(|p| p.as_os_str().is_empty()) {
+            return Err(Error::new(
+                ErrorKind::Other,
+                "GIT_INDEX_FILE must not be empty",
+            ));
+        }
+        let path = index.unwrap_or_else(|| repo.git_dir.join("index"));
+        let env = vec![("GIT_INDEX_FILE".into(), path.as_os_str().to_owned())];
+        if path.exists() {
+            run_checked(
+                ctx,
+                &repo.git_dir,
+                &["-c", "core.fsmonitor=false", "ls-files", "--stage", "--"],
+                &env,
+                None,
+            )?;
+        } else {
+            if let Some(p) = path.parent() {
+                fs::create_dir_all(p)?;
+            }
+            run_checked(ctx, &repo.git_dir, &["read-tree", "HEAD"], &env, None)?;
+        }
+        Ok(())
+    }
+    pub fn configure_status_optimization(
+        &self,
+        ctx: &OpContext,
+        repo: &RepoConfig,
+        state_root: &Path,
+    ) -> Result<(), Error> {
+        ctx.check()?;
+        if !repo.required_commit.is_empty() && !repo.mount_path.as_os_str().is_empty() {
+            if !repo.mount_path.exists() {
+                return Ok(());
+            }
+            let worktree = repo
+                .mount_path
+                .to_str()
+                .ok_or_else(|| Error::new(ErrorKind::Other, "worktree path is not UTF-8"))?;
+            self.output(ctx, repo, &["config", "core.worktree", worktree], &[], None)?;
+        }
+        let executable = std::env::current_exe()?;
+        let hook_dir = repo.git_dir.join("hooks");
+        fs::create_dir_all(&hook_dir)?;
+        let hook = hook_dir.join("artifact-fs-fsmonitor");
+        let temp = unique_sibling(&hook);
+        let script = format!(
+            "#!/bin/sh\nARTIFACT_FS_ROOT={} exec {} fsmonitor-hook --name {} \"$@\"\n",
+            shell_script_quote(&state_root.to_string_lossy()),
+            shell_script_quote(&executable.to_string_lossy()),
+            shell_script_quote(&repo.name),
+        );
+        write_atomic_source(&temp, script.as_bytes())?;
+        fs::rename(&temp, &hook)?;
+        let h = hook
+            .to_str()
+            .ok_or_else(|| Error::new(ErrorKind::Other, "hook path is not UTF-8"))?;
+        self.output(ctx, repo, &["config", "core.fsmonitor", h], &[], None)?;
+        self.output(
+            ctx,
+            repo,
+            &["config", "fsmonitor.allowRemote", "true"],
+            &[],
+            None,
+        )?;
+        Ok(())
+    }
+}
+
+#[derive(Debug)]
+struct Output {
+    status: std::process::ExitStatus,
+    stdout: Vec<u8>,
+    stderr: Vec<u8>,
+}
+fn run(
+    ctx: &OpContext,
+    git_dir: &Path,
+    args: &[&str],
+    env: &[(String, OsString)],
+    stdin: Option<&[u8]>,
+) -> Result<Output, Error> {
+    ctx.check()?;
+    let mut cmd = Command::new("git");
+    cmd.args(args)
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    if !git_dir.as_os_str().is_empty() {
+        cmd.env("GIT_DIR", git_dir);
+    }
+    for (k, v) in env {
+        cmd.env(k.as_str(), v.as_os_str());
+    }
+    if stdin.is_some() {
+        cmd.stdin(Stdio::piped());
+    } else {
+        cmd.stdin(Stdio::null());
+    }
+    process::configure(&mut cmd);
+    let mut child = cmd.spawn()?;
+    if let Some(bytes) = stdin {
+        if let Some(mut pipe) = child.stdin.take() {
+            pipe.write_all(bytes)?;
+        }
+    }
+    let mut out = child.stdout.take().unwrap();
+    let out_thread = thread::spawn(move || {
+        let mut v = Vec::new();
+        let _ = out.read_to_end(&mut v);
+        v
+    });
+    let mut err = child.stderr.take().unwrap();
+    let err_thread = thread::spawn(move || read_bounded(&mut err));
+    let status = loop {
+        if let Some(s) = child.try_wait()? {
+            break s;
+        }
+        if let Err(e) = ctx.check() {
+            let _ = process::kill_group(&mut child);
+            let _ = child.wait();
+            let _ = out_thread.join();
+            let _ = err_thread.join();
+            return Err(e);
+        }
+        thread::sleep(Duration::from_millis(10));
+    };
+    Ok(Output {
+        status,
+        stdout: out_thread.join().unwrap_or_default(),
+        stderr: err_thread.join().unwrap_or_default(),
+    })
+}
+fn run_checked(
+    ctx: &OpContext,
+    dir: &Path,
+    args: &[&str],
+    env: &[(String, OsString)],
+    stdin: Option<&[u8]>,
+) -> Result<Vec<u8>, Error> {
+    let o = run(ctx, dir, args, env, stdin)?;
+    if !o.status.success() {
+        return Err(git_error(o.status.code(), &o.stderr));
+    }
+    Ok(o.stdout)
+}
+fn read_bounded(r: &mut impl Read) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut buf = [0; 4096];
+    while let Ok(n) = r.read(&mut buf) {
+        if n == 0 {
+            break;
+        }
+        let keep = (STDERR_LIMIT - out.len()).min(n);
+        out.extend_from_slice(&buf[..keep]);
+    }
+    out
+}
+fn git_error(code: Option<i32>, stderr: &[u8]) -> Error {
+    let s = String::from_utf8_lossy(stderr);
+    Error::new(
+        ErrorKind::Git {
+            exit_code: code,
+            signal: None,
+        },
+        auth::redact_string(s.trim()),
+    )
+}
+fn retryable(error: &Error) -> bool {
+    if !matches!(error.kind(), ErrorKind::Git { .. }) {
+        return false;
+    }
+    let text = error.message().to_ascii_lowercase();
+    if [
+        "permission denied",
+        "no space left",
+        "index-pack failed",
+        "unable to create",
+        "read-only file system",
+    ]
+    .iter()
+    .any(|needle| text.contains(needle))
+    {
+        return false;
+    }
+    [
+        "early eof",
+        "connection reset",
+        "connection refused",
+        "connection timed out",
+        "network is unreachable",
+        "could not resolve host",
+        "remote end hung up",
+        "tls connection was non-properly terminated",
+        "the remote end hung up unexpectedly",
+    ]
+    .iter()
+    .any(|needle| text.contains(needle))
+}
+fn jitter_upper_half(delay: Duration) -> Duration {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .subsec_nanos() as u64;
+    delay / 2 + Duration::from_nanos(nanos % (delay.as_nanos() as u64 / 2).max(1))
+}
+fn noninteractive_env() -> Vec<(String, OsString)> {
+    vec![
+        ("GIT_TERMINAL_PROMPT".into(), "0".into()),
+        ("GIT_SSH_COMMAND".into(), "ssh -o BatchMode=yes".into()),
+    ]
+}
+fn credentials(raw: &str) -> Result<(String, Vec<(String, OsString)>), Error> {
+    if raw.is_empty() {
+        return Ok((String::new(), vec![]));
+    }
+    if raw.contains(['?', '#']) {
+        return Err(Error::new(
+            ErrorKind::Other,
+            "remote URL query or fragment is not supported",
+        ));
+    }
+    if let Ok(mut url) = url::Url::parse(raw) {
+        if !matches!(url.scheme(), "http" | "https") {
+            if auth::has_inline_credentials(raw) {
+                return Err(Error::new(
+                    ErrorKind::Other,
+                    "credentials are unsupported for this remote protocol",
+                ));
+            }
+            return Ok((raw.into(), vec![]));
+        }
+        let user = url.username().to_owned();
+        let pass = url.password().unwrap_or("").to_owned();
+        if user.is_empty() && pass.is_empty() {
+            return Ok((raw.into(), vec![]));
+        }
+        let authority = url
+            .host_str()
+            .ok_or_else(|| {
+                Error::new(
+                    ErrorKind::Other,
+                    "credentialed HTTP remote requires authority",
+                )
+            })?
+            .to_owned();
+        url.set_username("")
+            .map_err(|_| Error::new(ErrorKind::Other, "invalid remote username"))?;
+        url.set_password(None)
+            .map_err(|_| Error::new(ErrorKind::Other, "invalid remote password"))?;
+        let credential_password = if pass.is_empty() { user.clone() } else { pass };
+        let scope = format!(
+            "{}://{}",
+            url.scheme().to_ascii_lowercase(),
+            authority.to_ascii_lowercase()
+        );
+        let helper="!f() { printf '%s\\n' \"username=$AFS_GIT_USERNAME\" \"password=$AFS_GIT_PASSWORD\"; }; f".to_string();
+        return Ok((
+            url.to_string(),
+            vec![
+                ("GIT_CONFIG_COUNT".into(), "2".into()),
+                ("GIT_CONFIG_KEY_0".into(), "credential.helper".into()),
+                ("GIT_CONFIG_VALUE_0".into(), OsString::new()),
+                (
+                    "GIT_CONFIG_KEY_1".into(),
+                    format!("credential.{scope}.helper").into(),
+                ),
+                ("GIT_CONFIG_VALUE_1".into(), helper.into()),
+                ("AFS_GIT_USERNAME".into(), user.into()),
+                ("AFS_GIT_PASSWORD".into(), credential_password.into()),
+            ],
+        ));
+    }
+    if auth::has_inline_credentials(raw) {
+        return Err(Error::new(
+            ErrorKind::Other,
+            "credentialed remote URL is malformed or unsupported",
+        ));
+    }
+    Ok((raw.into(), vec![]))
+}
+fn fetch_target(r: &str) -> String {
+    r.strip_prefix("refs/heads/")
+        .map(|b| format!("refs/remotes/origin/{b}"))
+        .unwrap_or_else(|| format!("refs/artifact-fs/fetch/{}", r.replace('/', "_")))
+}
+fn branch_name(reference: &str) -> String {
+    let value = reference.trim();
+    value
+        .strip_prefix("refs/heads/")
+        .or_else(|| value.strip_prefix("refs/remotes/origin/"))
+        .or_else(|| value.strip_prefix("origin/"))
+        .unwrap_or_else(|| {
+            if value.starts_with("refs/") {
+                ""
+            } else {
+                value
+            }
+        })
+        .to_owned()
+}
+fn zero_oid(ctx: &OpContext, repo: &RepoConfig, store: &Store) -> Result<String, Error> {
+    let format = store.output(ctx, repo, &["rev-parse", "--show-object-format"], &[], None)?;
+    match String::from_utf8_lossy(&format).trim() {
+        "sha1" => Ok("0".repeat(40)),
+        "sha256" => Ok("0".repeat(64)),
+        _ => Err(Error::new(
+            ErrorKind::Other,
+            "unsupported Git object format",
+        )),
+    }
+}
+fn unique_sibling(path: &Path) -> PathBuf {
+    let n = TEMP_ID.fetch_add(1, Ordering::Relaxed);
+    path.with_file_name(format!(".artifact-fs-tmp-{}-{n}", std::process::id()))
+}
+fn shell_script_quote(value: &str) -> String {
+    if !value.is_empty()
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"@%_+=:,./-~".contains(&b))
+    {
+        return value.to_owned();
+    }
+    format!("'{}'", value.replace('\'', "'\\''"))
+}
+fn write_atomic_source(path: &Path, data: &[u8]) -> Result<(), Error> {
+    let mut f = OpenOptions::new().write(true).create_new(true).open(path)?;
+    f.write_all(data)?;
+    f.sync_all()?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        f.set_permissions(fs::Permissions::from_mode(0o755))?;
+    }
+    Ok(())
+}
+
+impl model::GitStore for Store {
+    fn clone_blobless(&self, c: &OpContext, r: &RepoConfig) -> Result<(), Error> {
+        self.clone_inner(c, r, false)
+    }
+    fn clone_blobless_noninteractive(&self, c: &OpContext, r: &RepoConfig) -> Result<(), Error> {
+        self.clone_inner(c, r, true)
+    }
+    fn prepare_source(
+        &self,
+        c: &OpContext,
+        r: &RepoConfig,
+        q: &SourceRequirement,
+    ) -> Result<PreparedSource, Error> {
+        if !q.ref_name.starts_with("refs/") || q.depth < 0 || !valid_oid(&q.required_commit) {
+            return Err(Error::new(ErrorKind::Other, "invalid source requirement"));
+        }
+        self.fetch_ref_with_credentials(c, r, &q.ref_name)?;
+        self.output(
+            c,
+            r,
+            &["checkout", "--detach", &q.required_commit],
+            &[],
+            None,
+        )?;
+        let oid = self.output(c, r, &["rev-parse", "HEAD"], &[], None)?;
+        if String::from_utf8_lossy(&oid).trim() != q.required_commit {
+            return Err(Error::repo_changed(
+                "required commit does not match acquired HEAD",
+            ));
+        }
+        Ok(PreparedSource {
+            ref_name: q.ref_name.clone(),
+            commit: q.required_commit.clone(),
+            verified: true,
+            acquired: true,
+        })
+    }
+    fn fetch(&self, c: &OpContext, r: &RepoConfig) -> Result<(), Error> {
+        self.retry(c, || {
+            self.output(c, r, &["fetch", "--no-tags", "origin"], &[], None)
+        })
+        .map(|_| ())
+    }
+    fn fetch_ref_noninteractive(
+        &self,
+        c: &OpContext,
+        r: &RepoConfig,
+        rf: &str,
+    ) -> Result<(), Error> {
+        let target = fetch_target(rf);
+        self.retry(c, || {
+            self.output(
+                c,
+                r,
+                &["fetch", "--no-tags", "origin", &format!("+{rf}:{target}")],
+                &noninteractive_env(),
+                None,
+            )
+        })
+        .map(|_| ())
+    }
+    fn resolve_head(&self, c: &OpContext, r: &RepoConfig) -> Result<(String, String), Error> {
+        let oid = self.output(c, r, &["rev-parse", "HEAD"], &[], None)?;
+        let branch = self
+            .output(c, r, &["symbolic-ref", "-q", "--short", "HEAD"], &[], None)
+            .ok();
+        Ok((
+            String::from_utf8_lossy(&oid).trim().into(),
+            branch
+                .map(|v| String::from_utf8_lossy(&v).trim().into())
+                .unwrap_or_else(|| "DETACHED".into()),
+        ))
+    }
+    fn build_tree_index(
+        &self,
+        c: &OpContext,
+        r: &RepoConfig,
+        oid: &str,
+    ) -> Result<Vec<BaseNode>, Error> {
+        let records = stream_nul_records(c, &r.git_dir, &["ls-tree", "-r", "-t", "-z", oid])?;
+        let mut nodes = vec![root(r)];
+        for record in records {
+            let (tab, path) = record
+                .iter()
+                .position(|b| *b == b'\t')
+                .map(|i| (&record[..i], &record[i + 1..]))
+                .ok_or_else(|| Error::new(ErrorKind::Other, "malformed ls-tree record"))?;
+            let mut fields = tab.split(|b| *b == b' ');
+            let mode = u32::from_str_radix(
+                std::str::from_utf8(fields.next().unwrap_or_default()).unwrap_or(""),
+                8,
+            )
+            .map_err(|_| Error::new(ErrorKind::Other, "invalid tree mode"))?;
+            let ty = fields.next().unwrap_or_default();
+            let object = std::str::from_utf8(fields.next().unwrap_or_default())
+                .map_err(|_| Error::new(ErrorKind::Other, "invalid object id"))?
+                .to_owned();
+            let nt = if mode == 0o160000 || ty == b"tree" {
+                NodeType::Dir
+            } else if mode == 0o120000 {
+                NodeType::Symlink
+            } else {
+                NodeType::File
+            };
+            let known = mode == 0o160000;
+            nodes.push(BaseNode {
+                repo_id: r.id.clone(),
+                path: model::clean_path(path),
+                node_type: nt,
+                mode,
+                object_oid: object,
+                size_state: if known {
+                    SizeState::Known
+                } else {
+                    SizeState::Unknown
+                },
+                size_bytes: 0,
+            });
+        }
+        if let Err(e) = self.batch_sizes(c, r, &mut nodes) {
+            if c.check().is_err() {
+                return Err(e);
+            }
+            let _ = self.logger.warn(
+                "Git batch size resolution failed",
+                &[crate::logging::Field::string("error", e.to_string())],
+            );
+        }
+        add_dirs(r, &mut nodes);
+        Ok(nodes)
+    }
+    fn blob_to_cache(
+        &self,
+        c: &OpContext,
+        r: &RepoConfig,
+        oid: &str,
+        dst: &Path,
+    ) -> Result<i64, Error> {
+        c.check()?;
+        if let Some(p) = dst.parent() {
+            fs::create_dir_all(p)?;
+        }
+        let tmp = unique_sibling(dst);
+        let result = stream_git_to_file(c, &r.git_dir, &["cat-file", "blob", oid], &tmp);
+        let size = match result {
+            Ok(n) => n,
+            Err(e) => {
+                let _ = fs::remove_file(&tmp);
+                return Err(e);
+            }
+        };
+        if let Err(e) = fs::rename(&tmp, dst) {
+            let _ = fs::remove_file(tmp);
+            return Err(e.into());
+        }
+        Ok(size)
+    }
+    fn read_blob(
+        &self,
+        c: &OpContext,
+        r: &RepoConfig,
+        oid: &str,
+        max: i64,
+    ) -> Result<Vec<u8>, Error> {
+        stream_git_bounded(
+            c,
+            &r.git_dir,
+            &["cat-file", "blob", oid],
+            max.clamp(0, MAX_READ),
+        )
+    }
+    fn compute_ahead_behind(
+        &self,
+        c: &OpContext,
+        r: &RepoConfig,
+    ) -> Result<(isize, isize, bool), Error> {
+        let branch = branch_name(&r.branch);
+        if branch.is_empty() {
+            return Ok((0, 0, false));
+        }
+        let range = format!("HEAD...origin/{branch}");
+        let d = self
+            .output(
+                c,
+                r,
+                &["rev-list", "--left-right", "--count", &range],
+                &[],
+                None,
+            )
+            .or_else(|error| {
+                if error
+                    .message()
+                    .to_ascii_lowercase()
+                    .contains("unknown revision")
+                {
+                    Ok(Vec::new())
+                } else {
+                    Err(error)
+                }
+            })?;
+        if d.is_empty() {
+            return Ok((0, 0, false));
+        }
+        let text = String::from_utf8_lossy(&d);
+        let mut i = text
+            .split_whitespace()
+            .map(|n| n.parse::<isize>().unwrap_or(0));
+        let a = i.next().unwrap_or(0);
+        let b = i.next().unwrap_or(0);
+        Ok((a, b, a > 0 && b > 0))
+    }
+    fn commit_timestamp(&self, c: &OpContext, r: &RepoConfig, oid: &str) -> Result<i64, Error> {
+        let d = self.output(c, r, &["show", "-s", "--format=%ct", oid], &[], None)?;
+        String::from_utf8_lossy(&d)
+            .trim()
+            .parse()
+            .map_err(|_| Error::new(ErrorKind::Other, "invalid commit timestamp"))
+    }
+    fn read_tree_head(&self, c: &OpContext, r: &RepoConfig) -> Result<(), Error> {
+        self.output(c, r, &["read-tree", "HEAD"], &[], None)?;
+        Ok(())
+    }
+    fn prepare_fetched_branch(&self, c: &OpContext, r: &RepoConfig, rf: &str) -> Result<(), Error> {
+        let target = fetch_target(rf);
+        let oid = self.output(
+            c,
+            r,
+            &["rev-parse", "--verify", &format!("{target}^{{commit}}")],
+            &[],
+            None,
+        )?;
+        let oid = String::from_utf8_lossy(&oid).trim().to_owned();
+        let current = self
+            .output(c, r, &["rev-parse", "--verify", "HEAD^{commit}"], &[], None)
+            .ok()
+            .map(|bytes| String::from_utf8_lossy(&bytes).trim().to_owned());
+        let old_tree = match current.as_ref() {
+            Some(head) => head.clone(),
+            None => String::from_utf8_lossy(&self.output(
+                c,
+                r,
+                &["hash-object", "-t", "tree", "-w", "--stdin"],
+                &[],
+                Some(b""),
+            )?)
+            .trim()
+            .to_owned(),
+        };
+        let branch = rf.trim().strip_prefix("refs/heads/");
+        let zeros = zero_oid(c, r, self)?;
+        let (ref_name, old_ref) = if let Some(branch) = branch {
+            let name = format!("refs/heads/{branch}");
+            let old = self
+                .output(
+                    c,
+                    r,
+                    &["rev-parse", "--verify", &format!("{name}^{{commit}}")],
+                    &[],
+                    None,
+                )
+                .ok()
+                .map(|bytes| String::from_utf8_lossy(&bytes).trim().to_owned())
+                .unwrap_or_else(|| zeros.clone());
+            if r.prepared_git_dir
+                && old != zeros
+                && self
+                    .output(
+                        c,
+                        r,
+                        &["merge-base", "--is-ancestor", &old, &oid],
+                        &[],
+                        None,
+                    )
+                    .is_err()
+            {
+                return Err(Error::new(
+                    ErrorKind::Other,
+                    format!(
+                        "prepared git dir branch {branch} would be overwritten; refusing non-fast-forward update"
+                    ),
+                ));
+            }
+            (Some(name), old)
+        } else {
+            (None, current.unwrap_or(zeros))
+        };
+        self.output(c, r, &["read-tree", "-m", &old_tree, &oid], &[], None)?;
+        let update = if let Some(name) = ref_name.as_ref() {
+            self.output(c, r, &["update-ref", name, &oid, &old_ref], &[], None)
+        } else {
+            let mut args = vec!["update-ref", "--no-deref", "HEAD", oid.as_str()];
+            if old_ref.chars().any(|ch| ch != '0') {
+                args.push(&old_ref);
+            }
+            self.output(c, r, &args, &[], None)
+        };
+        if let Err(error) = update {
+            let _ = self.output(c, r, &["read-tree", "-m", &oid, &old_tree], &[], None);
+            return Err(error);
+        }
+        if let Some(name) = ref_name.as_ref() {
+            if let Err(error) = self.output(c, r, &["symbolic-ref", "HEAD", name], &[], None) {
+                let _ = self.output(c, r, &["update-ref", name, &old_ref, &oid], &[], None);
+                let _ = self.output(c, r, &["read-tree", "-m", &oid, &old_tree], &[], None);
+                return Err(error);
+            }
+            let short = branch.unwrap();
+            if let Err(error) = self.output(
+                c,
+                r,
+                &[
+                    "branch",
+                    "--set-upstream-to",
+                    &format!("origin/{short}"),
+                    short,
+                ],
+                &[],
+                None,
+            ) {
+                let _ = self.logger.warn(
+                    "set upstream failed",
+                    &[
+                        crate::logging::Field::string("repo", &r.name),
+                        crate::logging::Field::string("error", error.to_string()),
+                    ],
+                );
+            }
+        }
+        Ok(())
+    }
+    fn validate_prepared_git_dir(&self, c: &OpContext, r: &RepoConfig) -> Result<(), Error> {
+        self.output(c, r, &["rev-parse", "--git-dir"], &[], None)?;
+        self.validate_ambient_remote(r)?;
+        c.check()
+    }
+    fn verify_blob(
+        &self,
+        c: &OpContext,
+        r: &RepoConfig,
+        oid: &str,
+        path: &Path,
+    ) -> Result<bool, Error> {
+        let p = path
+            .to_str()
+            .ok_or_else(|| Error::new(ErrorKind::Other, "cache path is not UTF-8"))?;
+        let got = self.output(c, r, &["hash-object", "--no-filters", p], &[], None)?;
+        Ok(String::from_utf8_lossy(&got).trim() == oid)
+    }
+}
+
+fn stream_git_to_file(
+    ctx: &OpContext,
+    git_dir: &Path,
+    args: &[&str],
+    file: &Path,
+) -> Result<i64, Error> {
+    ctx.check()?;
+    let mut cmd = Command::new("git");
+    cmd.args(args)
+        .env("GIT_DIR", git_dir)
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .stdin(Stdio::null());
+    process::configure(&mut cmd);
+    let mut child = cmd.spawn()?;
+    let mut stdout = child.stdout.take().unwrap();
+    let target = file.to_owned();
+    let writer = thread::spawn(move || -> io::Result<u64> {
+        let mut f = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(target)?;
+        let n = io::copy(&mut stdout, &mut f)?;
+        f.sync_all()?;
+        Ok(n)
+    });
+    let mut stderr = child.stderr.take().unwrap();
+    let err_reader = thread::spawn(move || read_bounded(&mut stderr));
+    let status = loop {
+        if let Some(s) = child.try_wait()? {
+            break s;
+        }
+        if let Err(e) = ctx.check() {
+            let _ = process::kill_group(&mut child);
+            let _ = child.wait();
+            let _ = writer.join();
+            let _ = err_reader.join();
+            return Err(e);
+        }
+        thread::sleep(Duration::from_millis(10));
+    };
+    let err = err_reader.join().unwrap_or_default();
+    let count = writer
+        .join()
+        .map_err(|_| Error::new(ErrorKind::Other, "blob writer panicked"))??;
+    if !status.success() {
+        return Err(git_error(status.code(), &err));
+    }
+    if count > i64::MAX as u64 {
+        return Err(Error::blob_too_large());
+    }
+    Ok(count as i64)
+}
+fn stream_git_bounded(
+    ctx: &OpContext,
+    git_dir: &Path,
+    args: &[&str],
+    max: i64,
+) -> Result<Vec<u8>, Error> {
+    ctx.check()?;
+    let mut cmd = Command::new("git");
+    cmd.args(args)
+        .env("GIT_DIR", git_dir)
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .stdin(Stdio::null());
+    process::configure(&mut cmd);
+    let mut child = cmd.spawn()?;
+    let mut stdout = child.stdout.take().unwrap();
+    let cap = max as usize;
+    let reader = thread::spawn(move || {
+        let mut kept = Vec::with_capacity(cap.min(64 * 1024));
+        let mut buf = [0u8; 8192];
+        let mut too_large = false;
+        loop {
+            match stdout.read(&mut buf) {
+                Ok(0) => break,
+                Ok(n) => {
+                    let room = cap.saturating_add(1).saturating_sub(kept.len());
+                    let take = n.min(room);
+                    kept.extend_from_slice(&buf[..take]);
+                    if n > take {
+                        too_large = true;
+                    }
+                    if kept.len() > cap {
+                        too_large = true;
+                    }
+                }
+                Err(e) => return Err(e),
+            }
+        }
+        Ok((kept, too_large))
+    });
+    let mut stderr = child.stderr.take().unwrap();
+    let errors = thread::spawn(move || read_bounded(&mut stderr));
+    let status = loop {
+        if let Some(s) = child.try_wait()? {
+            break s;
+        }
+        if let Err(e) = ctx.check() {
+            let _ = process::kill_group(&mut child);
+            let _ = child.wait();
+            let _ = reader.join();
+            let _ = errors.join();
+            return Err(e);
+        }
+        thread::sleep(Duration::from_millis(10));
+    };
+    let stderr = errors.join().unwrap_or_default();
+    let (data, too_large) = reader
+        .join()
+        .map_err(|_| Error::new(ErrorKind::Other, "blob reader panicked"))??;
+    if !status.success() {
+        return Err(git_error(status.code(), &stderr));
+    }
+    if too_large || data.len() as i64 > max {
+        return Err(Error::blob_too_large());
+    }
+    Ok(data)
+}
+
+fn stream_nul_records(
+    ctx: &OpContext,
+    git_dir: &Path,
+    args: &[&str],
+) -> Result<Vec<Vec<u8>>, Error> {
+    ctx.check()?;
+    let mut command = Command::new("git");
+    command
+        .args(args)
+        .env("GIT_DIR", git_dir)
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .stdin(Stdio::null());
+    process::configure(&mut command);
+    let mut child = command.spawn()?;
+    let mut stdout = child.stdout.take().unwrap();
+    let (send, receive) = mpsc::sync_channel::<io::Result<Vec<u8>>>(8);
+    let reader = thread::spawn(move || {
+        let mut chunk = [0; 8192];
+        loop {
+            match stdout.read(&mut chunk) {
+                Ok(0) => break,
+                Ok(size) => {
+                    if send.send(Ok(chunk[..size].to_vec())).is_err() {
+                        return;
+                    }
+                }
+                Err(error) => {
+                    let _ = send.send(Err(error));
+                    break;
+                }
+            }
+        }
+    });
+    let mut stderr = child.stderr.take().unwrap();
+    let err_reader = thread::spawn(move || read_bounded(&mut stderr));
+    let mut records = Vec::new();
+    let mut pending = Vec::new();
+    let mut reader_done = false;
+    let mut status = None;
+    while !reader_done || status.is_none() {
+        if let Err(error) = ctx.check() {
+            let _ = process::kill_group(&mut child);
+            let _ = child.wait();
+            let _ = reader.join();
+            let _ = err_reader.join();
+            return Err(error);
+        }
+        if status.is_none() {
+            status = child.try_wait()?;
+        }
+        match receive.recv_timeout(Duration::from_millis(10)) {
+            Ok(Ok(chunk)) => {
+                pending.extend_from_slice(&chunk);
+                while let Some(end) = pending.iter().position(|byte| *byte == 0) {
+                    records.push(pending.drain(..end).collect());
+                    pending.remove(0);
+                }
+            }
+            Ok(Err(error)) => {
+                let _ = process::kill_group(&mut child);
+                let _ = child.wait();
+                let _ = reader.join();
+                let _ = err_reader.join();
+                return Err(error.into());
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => reader_done = true,
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+        }
+    }
+    if !pending.is_empty() {
+        return Err(Error::new(ErrorKind::Other, "unterminated Git tree record"));
+    }
+    let status = match status {
+        Some(status) => status,
+        None => child.wait()?,
+    };
+    let stderr = err_reader.join().unwrap_or_default();
+    reader
+        .join()
+        .map_err(|_| Error::new(ErrorKind::Other, "Git tree reader panicked"))?;
+    if !status.success() {
+        return Err(git_error(status.code(), &stderr));
+    }
+    Ok(records)
+}
+
+#[cfg(test)]
+fn read_nul(data: &[u8]) -> Result<Vec<Vec<u8>>, Error> {
+    if !data.is_empty() && !data.ends_with(&[0]) {
+        return Err(Error::new(ErrorKind::Other, "unterminated Git tree record"));
+    }
+    Ok(data
+        .split(|b| *b == 0)
+        .filter(|x| !x.is_empty())
+        .map(<[u8]>::to_vec)
+        .collect())
+}
+fn valid_oid(s: &str) -> bool {
+    (s.len() == 40 || s.len() == 64) && s.bytes().all(|c| c.is_ascii_hexdigit())
+}
+fn root(r: &RepoConfig) -> BaseNode {
+    BaseNode {
+        repo_id: r.id.clone(),
+        path: model::clean_path(b"."),
+        node_type: NodeType::Dir,
+        mode: 0o755,
+        object_oid: String::new(),
+        size_state: SizeState::Known,
+        size_bytes: 0,
+    }
+}
+fn add_dirs(r: &RepoConfig, nodes: &mut Vec<BaseNode>) {
+    let mut known = nodes
+        .iter()
+        .map(|n| n.path.as_bytes().to_vec())
+        .collect::<HashSet<_>>();
+    let mut extra = Vec::new();
+    for node in nodes.iter() {
+        let p = node.path.as_bytes();
+        let mut end = p.len();
+        while let Some(i) = p[..end].iter().rposition(|b| *b == b'/') {
+            let b = p[..i].to_vec();
+            if b.is_empty() {
+                break;
+            }
+            if known.insert(b.clone()) {
+                extra.push(BaseNode {
+                    repo_id: r.id.clone(),
+                    path: model::clean_path(&b),
+                    node_type: NodeType::Dir,
+                    mode: 0o755,
+                    object_oid: String::new(),
+                    size_state: SizeState::Known,
+                    size_bytes: 0,
+                });
+            }
+            end = i;
+        }
+    }
+    nodes.extend(extra);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        logging::Logger,
+        model::GitStore,
+        test_support::git_fixture::{GitFixture, run as git},
+    };
+    fn config(f: &GitFixture) -> RepoConfig {
+        RepoConfig {
+            id: model::RepoId("fixture".into()),
+            name: "fixture".into(),
+            mount_root: PathBuf::new(),
+            mount_path: PathBuf::new(),
+            remote_url: String::new(),
+            remote_url_redacted: String::new(),
+            branch: "main".into(),
+            refresh_interval: Duration::from_secs(1),
+            git_dir: f.git_dir.clone(),
+            overlay_dir: PathBuf::new(),
+            blob_cache_dir: f.root.join("cache"),
+            meta_db_path: PathBuf::new(),
+            overlay_db_path: PathBuf::new(),
+            enabled: true,
+            prepared_git_dir: false,
+            fetch_ref: String::new(),
+            prepare_state: String::new(),
+            prepare_error: String::new(),
+            required_commit: String::new(),
+            history_depth: 0,
+            remote_refresh_disabled: false,
+            acquired_ref: String::new(),
+            acquired_commit: String::new(),
+            acquired_at: None,
+            config_version: String::new(),
+        }
+    }
+    fn store() -> Store {
+        Store::new(Logger::new(Box::new(std::io::sink())))
+    }
+    #[test]
+    fn nul_records_preserve_raw_names_and_reject_tail() {
+        assert_eq!(
+            read_nul(b"a\0\xff\0").unwrap(),
+            vec![b"a".to_vec(), vec![0xff]]
+        );
+        assert!(read_nul(b"a\0tail").is_err());
+    }
+    #[test]
+    fn sha1_and_sha256_object_ids_are_valid() {
+        assert!(valid_oid(&"a".repeat(40)));
+        assert!(valid_oid(&"b".repeat(64)));
+        assert!(!valid_oid("abc"));
+    }
+    #[test]
+    fn credential_secrets_are_environment_only() {
+        let (url, env) =
+            credentials("https://u:synthetic-secret@example.invalid/repo.git").unwrap();
+        assert!(!url.contains("synthetic-secret"));
+        assert!(env.iter().all(|(k, v)| !k.contains("synthetic-secret")
+            && !v.to_string_lossy().contains("synthetic-secret")
+            || k == "AFS_GIT_PASSWORD"));
+        assert!(
+            env.iter()
+                .any(|(k, v)| k == "AFS_GIT_PASSWORD" && v == "synthetic-secret")
+        );
+    }
+    #[test]
+    fn credential_urls_cover_common_safe_and_rejected_forms() {
+        assert_eq!(credentials("").unwrap().0, "");
+        assert_eq!(
+            credentials("https://example.invalid/org/repo.git")
+                .unwrap()
+                .1
+                .len(),
+            0
+        );
+        assert_eq!(
+            credentials("file:///tmp/repo@backup.git").unwrap().0,
+            "file:///tmp/repo@backup.git"
+        );
+        assert_eq!(
+            credentials("git@example.invalid:org/repo.git").unwrap().0,
+            "git@example.invalid:org/repo.git"
+        );
+        let (token_url, token_env) =
+            credentials("https://ghp_synthetic@example.invalid/repo.git").unwrap();
+        assert!(!token_url.contains("ghp_synthetic"));
+        assert!(
+            token_env
+                .iter()
+                .any(|(key, value)| key == "AFS_GIT_PASSWORD" && value == "ghp_synthetic")
+        );
+        assert!(credentials("https://user:secret@example.invalid/repo.git?token=oops").is_err());
+        assert!(credentials("ssh://git:secret@example.invalid/repo.git").is_err());
+        assert_eq!(
+            credentials("ssh://git@example.invalid/repo.git").unwrap().0,
+            "ssh://git@example.invalid/repo.git"
+        );
+        assert_eq!(
+            credentials("https://example.invalid/org/@repo.git")
+                .unwrap()
+                .0,
+            "https://example.invalid/org/@repo.git"
+        );
+        assert!(credentials("git://user:secret@example.invalid/repo.git").is_err());
+    }
+    #[test]
+    fn retry_classifier_retries_transport_and_rejects_permanent_index_errors() {
+        assert!(retryable(&Error::new(
+            ErrorKind::Git {
+                exit_code: Some(1),
+                signal: None
+            },
+            "fatal: early EOF"
+        )));
+        assert!(!retryable(&Error::new(
+            ErrorKind::Git {
+                exit_code: Some(1),
+                signal: None
+            },
+            "fatal: index-pack failed"
+        )));
+    }
+    #[test]
+    fn cancellation_during_retry_backoff_preserves_both_failures() {
+        let ctx = OpContext::background();
+        let cancel = ctx.clone();
+        let thread = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(30));
+            cancel.cancel();
+        });
+        let error = store()
+            .retry(&ctx, || -> Result<(), Error> {
+                Err(Error::new(
+                    ErrorKind::Git {
+                        exit_code: Some(1),
+                        signal: None,
+                    },
+                    "early EOF",
+                ))
+            })
+            .unwrap_err();
+        thread.join().unwrap();
+        assert_eq!(error.causes().len(), 2);
+        assert!(matches!(error.causes()[0].kind(), ErrorKind::Git { .. }));
+        assert!(error.causes()[1].is_cancelled());
+    }
+    #[test]
+    fn tree_index_and_binary_cache_round_trip() {
+        let f = GitFixture::new();
+        f.write("nested/data.bin", b"line\n\0\xff");
+        f.commit_all("binary");
+        let oid = String::from_utf8(git(&f.root, &["rev-parse", "HEAD:nested/data.bin"])).unwrap();
+        let repo = config(&f);
+        let s = store();
+        let ctx = OpContext::background();
+        let nodes = s
+            .build_tree_index(
+                &ctx,
+                &repo,
+                String::from_utf8(git(&f.root, &["rev-parse", "HEAD"]))
+                    .unwrap()
+                    .trim(),
+            )
+            .unwrap();
+        let path = model::clean_path(b"nested/data.bin");
+        let entry = nodes.iter().find(|n| n.path == path).unwrap();
+        assert_eq!(entry.size_state, SizeState::Known);
+        assert_eq!(entry.size_bytes, 7);
+        let cache = f.root.join("cache/object");
+        assert_eq!(s.blob_to_cache(&ctx, &repo, oid.trim(), &cache).unwrap(), 7);
+        assert_eq!(fs::read(cache).unwrap(), b"line\n\0\xff");
+    }
+    #[test]
+    fn existing_index_keeps_staged_entries() {
+        let f = GitFixture::new();
+        f.write("README.md", b"staged change\n");
+        git(&f.root, &["add", "README.md"]);
+        let before = git(&f.root, &["ls-files", "--stage"]);
+        let s = store();
+        s.ensure_index_initialized(&OpContext::background(), &config(&f))
+            .unwrap();
+        assert_eq!(git(&f.root, &["ls-files", "--stage"]), before);
+    }
+    #[test]
+    fn ahead_behind_returns_zero_when_remote_branch_is_missing() {
+        let f = GitFixture::new();
+        let (ahead, behind, diverged) = store()
+            .compute_ahead_behind(&OpContext::background(), &config(&f))
+            .unwrap();
+        assert_eq!((ahead, behind, diverged), (0, 0, false));
+    }
+    #[cfg(unix)]
+    #[test]
+    fn status_hook_quotes_repo_name_and_does_not_touch_index_lock() {
+        let f = GitFixture::new();
+        let mut repo = config(&f);
+        let marker = f.root.join("shell-injection-marker");
+        repo.name = format!("x'; touch '{}'; #", marker.display());
+        let lock = repo.git_dir.join("index.lock");
+        fs::write(&lock, b"owned by another Git process").unwrap();
+        let state_root = f.root.join("state");
+        store()
+            .configure_status_optimization(&OpContext::background(), &repo, &state_root)
+            .unwrap();
+        let hook = repo.git_dir.join("hooks").join("artifact-fs-fsmonitor");
+        let _ = Command::new("sh")
+            .arg(&hook)
+            .args(["1", "token"])
+            .output()
+            .unwrap();
+        assert!(!marker.exists(), "hook executed injected shell syntax");
+        assert_eq!(fs::read(&lock).unwrap(), b"owned by another Git process");
+        let configured = git(&repo.git_dir, &["config", "--get", "core.fsmonitor"]);
+        assert_eq!(
+            String::from_utf8(configured).unwrap().trim(),
+            hook.to_str().unwrap()
+        );
+    }
+    #[test]
+    fn fetched_branch_transition_preserves_staged_changes() {
+        let f = GitFixture::new();
+        let branch = String::from_utf8(git(&f.root, &["symbolic-ref", "--short", "HEAD"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+        git(
+            &f.root,
+            &["remote", "add", "origin", f.root.to_str().unwrap()],
+        );
+        git(
+            &f.root,
+            &[
+                "fetch",
+                "origin",
+                &format!("refs/heads/{branch}:refs/remotes/origin/{branch}"),
+            ],
+        );
+        f.write("README.md", b"staged before branch preparation\n");
+        git(&f.root, &["add", "README.md"]);
+        let before = git(&f.root, &["diff", "--cached", "--name-only"]);
+        store()
+            .prepare_fetched_branch(
+                &OpContext::background(),
+                &config(&f),
+                &format!("refs/heads/{branch}"),
+            )
+            .unwrap();
+        assert_eq!(git(&f.root, &["diff", "--cached", "--name-only"]), before);
+        assert_eq!(
+            String::from_utf8(git(&f.root, &["symbolic-ref", "--short", "HEAD"]))
+                .unwrap()
+                .trim(),
+            branch
+        );
+    }
+    #[test]
+    fn blobless_clone_fetches_an_exact_canonical_tag() {
+        let source = GitFixture::new();
+        git(&source.root, &["tag", "release-v1"]);
+        let temp = tempfile::tempdir().unwrap();
+        let mut repo = config(&source);
+        repo.git_dir = temp.path().join("clone").join(".git");
+        repo.remote_url = source.root.to_string_lossy().into_owned();
+        repo.branch = "refs/tags/release-v1".into();
+        store()
+            .clone_blobless(&OpContext::background(), &repo)
+            .unwrap();
+        let (head, reference) = store()
+            .resolve_head(&OpContext::background(), &repo)
+            .unwrap();
+        assert_eq!(
+            head,
+            String::from_utf8(git(&source.root, &["rev-parse", "refs/tags/release-v1"]))
+                .unwrap()
+                .trim()
+        );
+        assert_eq!(reference, "DETACHED");
+        assert_eq!(
+            String::from_utf8(git(&repo.git_dir, &["config", "--get", "core.ignorecase"]))
+                .unwrap()
+                .trim(),
+            "false"
+        );
+        assert!(!git(&repo.git_dir, &["ls-files", "--stage"]).is_empty());
+    }
+    #[test]
+    fn bounded_blob_read_rejects_excess_without_poisoning_followup() {
+        let f = GitFixture::new();
+        f.write("blob", &vec![b'x'; 4096]);
+        f.commit_all("blob");
+        let repo = config(&f);
+        let s = store();
+        let ctx = OpContext::background();
+        let oid = String::from_utf8(git(&f.root, &["rev-parse", "HEAD:blob"])).unwrap();
+        assert_eq!(
+            *s.read_blob(&ctx, &repo, oid.trim(), 4096)
+                .unwrap()
+                .last()
+                .unwrap(),
+            b'x'
+        );
+        assert_eq!(
+            s.read_blob(&ctx, &repo, oid.trim(), 4095)
+                .unwrap_err()
+                .kind(),
+            &ErrorKind::BlobTooLarge
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unix_deadline_kills_git_descendants() {
+        use std::os::unix::fs::PermissionsExt;
+        let temp = tempfile::tempdir().unwrap();
+        let bindir = temp.path().join("bin");
+        fs::create_dir_all(&bindir).unwrap();
+        let child_pid = temp.path().join("descendant.pid");
+        let fake_git = bindir.join("git");
+        fs::write(
+            &fake_git,
+            format!(
+                "#!/bin/sh\nsleep 30 &\necho $! > '{}'\nwait\n",
+                child_pid.display()
+            ),
+        )
+        .unwrap();
+        let mut permissions = fs::metadata(&fake_git).unwrap().permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&fake_git, permissions).unwrap();
+        let inherited_path = std::env::var_os("PATH").unwrap_or_default();
+        let path = std::env::join_paths(
+            std::iter::once(bindir.clone()).chain(std::env::split_paths(&inherited_path)),
+        )
+        .unwrap();
+        let ctx = OpContext::background().with_timeout(Duration::from_millis(100));
+        let start = std::time::Instant::now();
+        let error = run(
+            &ctx,
+            Path::new(""),
+            &["ignored"],
+            &[("PATH".into(), path)],
+            None,
+        )
+        .unwrap_err();
+        assert!(error.is_deadline_exceeded());
+        assert!(start.elapsed() < Duration::from_secs(2));
+        let pid = fs::read_to_string(child_pid)
+            .unwrap()
+            .trim()
+            .parse::<i32>()
+            .unwrap();
+        for _ in 0..50 {
+            // SAFETY: signal 0 only checks whether this test-created process exists.
+            let terminated = fs::read_to_string(format!("/proc/{pid}/stat"))
+                .ok()
+                .and_then(|stat| stat.split(' ').nth(2).map(|state| state == "Z"))
+                .unwrap_or(false);
+            if unsafe { libc::kill(pid, 0) } != 0 || terminated {
+                return;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        panic!("Git descendant {pid} survived cancellation");
+    }
+}
