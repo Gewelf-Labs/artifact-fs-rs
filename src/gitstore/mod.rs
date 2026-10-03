@@ -419,6 +419,21 @@ struct Output {
     stdout: Vec<u8>,
     stderr: Vec<u8>,
 }
+fn kill_and_reap(child: &mut std::process::Child) -> Result<(), Error> {
+    let kill_error = process::kill_group(child).err().map(Error::filesystem);
+    let wait_error = child.wait().err().map(Error::filesystem);
+    match (kill_error, wait_error) {
+        (None, None) => Ok(()),
+        (Some(error), None) | (None, Some(error)) => Err(error),
+        (Some(primary), Some(secondary)) => Err(Error::combine(primary, secondary)),
+    }
+}
+fn include_cleanup_error(primary: Error, cleanup: Result<(), Error>) -> Error {
+    match cleanup {
+        Ok(()) => primary,
+        Err(cleanup_error) => Error::combine(primary, cleanup_error),
+    }
+}
 fn run(
     ctx: &OpContext,
     git_dir: &Path,
@@ -472,38 +487,41 @@ fn run(
                 .join()
                 .unwrap_or_else(|_| Err(io::Error::other("Git stdin writer thread panicked")));
             if let Err(write_error) = result {
-                let _ = process::kill_group(&mut child);
-                let _ = child.wait();
+                let cleanup = kill_and_reap(&mut child);
                 let _ = out_thread.join();
                 let _ = err_thread.join();
-                ctx.check()?;
-                return Err(write_error.into());
+                let write_error = Error::filesystem(write_error);
+                let primary = ctx.check().err().map_or(write_error.clone(), |cancelled| {
+                    Error::combine(cancelled, write_error)
+                });
+                return Err(include_cleanup_error(primary, cleanup));
             }
         }
         match child.try_wait() {
             Ok(Some(s)) => break s,
             Ok(None) => {}
             Err(error) => {
-                let _ = process::kill_group(&mut child);
-                let _ = child.wait();
+                let cleanup = kill_and_reap(&mut child);
                 if let Some(writer) = writer_thread.take() {
                     let _ = writer.join();
                 }
                 let _ = out_thread.join();
                 let _ = err_thread.join();
-                ctx.check()?;
-                return Err(error.into());
+                let wait_error = Error::filesystem(error);
+                let primary = ctx.check().err().map_or(wait_error.clone(), |cancelled| {
+                    Error::combine(cancelled, wait_error)
+                });
+                return Err(include_cleanup_error(primary, cleanup));
             }
         }
         if let Err(e) = ctx.check() {
-            let _ = process::kill_group(&mut child);
-            let _ = child.wait();
+            let cleanup = kill_and_reap(&mut child);
             if let Some(writer) = writer_thread.take() {
                 let _ = writer.join();
             }
             let _ = out_thread.join();
             let _ = err_thread.join();
-            return Err(e);
+            return Err(include_cleanup_error(e, cleanup));
         }
         thread::sleep(Duration::from_millis(10));
     };
