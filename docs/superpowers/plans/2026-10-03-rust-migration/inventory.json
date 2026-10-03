@@ -1,0 +1,4837 @@
+[
+  {
+    "source": "internal/auth/redact_test.go",
+    "plan": "files/internal-auth-redact_test.go.md",
+    "lines": 613,
+    "sha256": "615648019028fbb836546ad79ffaf8dd25d4171ec4887c183522875f5a0a8b86",
+    "symbols": [
+      {
+        "name": "TestRedactRemoteURL",
+        "line": 8,
+        "declaration": "func TestRedactRemoteURL(t *testing.T) {"
+      },
+      {
+        "name": "TestHasInlineCredentials",
+        "line": 319,
+        "declaration": "func TestHasInlineCredentials(t *testing.T) {"
+      },
+      {
+        "name": "TestRedactLogStringRemovesRemoteReferences",
+        "line": 561,
+        "declaration": "func TestRedactLogStringRemovesRemoteReferences(t *testing.T) {"
+      },
+      {
+        "name": "TestRedactLogStringBoundsDiagnostics",
+        "line": 590,
+        "declaration": "func TestRedactLogStringBoundsDiagnostics(t *testing.T) {"
+      },
+      {
+        "name": "containsAny",
+        "line": 597,
+        "declaration": "func containsAny(s string, needles []string) bool {"
+      },
+      {
+        "name": "stringContains",
+        "line": 606,
+        "declaration": "func stringContains(s, sub string) bool {"
+      }
+    ]
+  },
+  {
+    "source": "internal/auth/redact.go",
+    "plan": "files/internal-auth-redact.go.md",
+    "lines": 547,
+    "sha256": "83faa63ebfab7ace7b5f68110233a6c49e93a85112a68413897d0f258f271881",
+    "symbols": [
+      {
+        "name": "RedactRemoteURL",
+        "line": 18,
+        "declaration": "func RedactRemoteURL(raw string) string {"
+      },
+      {
+        "name": "redactMalformedURL",
+        "line": 44,
+        "declaration": "func redactMalformedURL(raw string) string {"
+      },
+      {
+        "name": "redactQueryFragment",
+        "line": 63,
+        "declaration": "func redactQueryFragment(raw string) string {"
+      },
+      {
+        "name": "HasInlineCredentials",
+        "line": 78,
+        "declaration": "func HasInlineCredentials(raw string) bool {"
+      },
+      {
+        "name": "malformedAuthorityStart",
+        "line": 117,
+        "declaration": "func malformedAuthorityStart(raw string) int {"
+      },
+      {
+        "name": "isHTTPRemoteLike",
+        "line": 133,
+        "declaration": "func isHTTPRemoteLike(raw string, scheme string) bool {"
+      },
+      {
+        "name": "isMalformedHTTPUserinfo",
+        "line": 144,
+        "declaration": "func isMalformedHTTPUserinfo(raw string, u *url.URL) bool {"
+      },
+      {
+        "name": "isRealHost",
+        "line": 180,
+        "declaration": "func isRealHost(host string) bool {"
+      },
+      {
+        "name": "validParsedHostPort",
+        "line": 184,
+        "declaration": "func validParsedHostPort(u *url.URL) bool {"
+      },
+      {
+        "name": "isUserLikeHost",
+        "line": 207,
+        "declaration": "func isUserLikeHost(host string) bool {"
+      },
+      {
+        "name": "tokenLikeUsername",
+        "line": 211,
+        "declaration": "func tokenLikeUsername(username string) bool {"
+      },
+      {
+        "name": "isKnownSingleLabelGitHost",
+        "line": 224,
+        "declaration": "func isKnownSingleLabelGitHost(host string) bool {"
+      },
+      {
+        "name": "slashAfterPathAt",
+        "line": 228,
+        "declaration": "func slashAfterPathAt(path string) bool {"
+      },
+      {
+        "name": "pathBeforeAtSegmentCount",
+        "line": 233,
+        "declaration": "func pathBeforeAtSegmentCount(path string) int {"
+      },
+      {
+        "name": "rawUsernameBeforeDelimiter",
+        "line": 246,
+        "declaration": "func rawUsernameBeforeDelimiter(raw string) bool {"
+      },
+      {
+        "name": "userinfoLikeBeforePath",
+        "line": 263,
+        "declaration": "func userinfoLikeBeforePath(candidate string) bool {"
+      },
+      {
+        "name": "schemeLessUserinfoStart",
+        "line": 274,
+        "declaration": "func schemeLessUserinfoStart(raw string) int {"
+      },
+      {
+        "name": "isSCPStyleRemote",
+        "line": 297,
+        "declaration": "func isSCPStyleRemote(raw string) bool {"
+      },
+      {
+        "name": "rawUserinfoCandidateHasPassword",
+        "line": 311,
+        "declaration": "func rawUserinfoCandidateHasPassword(raw string) bool {"
+      },
+      {
+        "name": "RedactString",
+        "line": 328,
+        "declaration": "func RedactString(s string) string {"
+      },
+      {
+        "name": "RedactLogString",
+        "line": 348,
+        "declaration": "func RedactLogString(s string, sensitiveValues ...string) string {"
+      },
+      {
+        "name": "redactTruncatedSensitivePrefix",
+        "line": 385,
+        "declaration": "func redactTruncatedSensitivePrefix(s string, sensitive string) string {"
+      },
+      {
+        "name": "shouldRedactRemoteToken",
+        "line": 400,
+        "declaration": "func shouldRedactRemoteToken(token string) bool {"
+      },
+      {
+        "name": "redactRemoteToken",
+        "line": 404,
+        "declaration": "func redactRemoteToken(token string) string {"
+      },
+      {
+        "name": "redactRemoteCore",
+        "line": 421,
+        "declaration": "func redactRemoteCore(core string) string {"
+      },
+      {
+        "name": "separatorInsideUserinfo",
+        "line": 441,
+        "declaration": "func separatorInsideUserinfo(core string, sep int) bool {"
+      },
+      {
+        "name": "completeURLBeforeSeparator",
+        "line": 467,
+        "declaration": "func completeURLBeforeSeparator(raw string) bool {"
+      },
+      {
+        "name": "authorityStartInCore",
+        "line": 479,
+        "declaration": "func authorityStartInCore(core string, remoteStart int) int {"
+      },
+      {
+        "name": "hasSeparateRemoteMarker",
+        "line": 489,
+        "declaration": "func hasSeparateRemoteMarker(s string) bool {"
+      },
+      {
+        "name": "hasSplitRemoteMarker",
+        "line": 499,
+        "declaration": "func hasSplitRemoteMarker(s string) bool {"
+      },
+      {
+        "name": "hasRemoteMarker",
+        "line": 503,
+        "declaration": "func hasRemoteMarker(s string) bool {"
+      },
+      {
+        "name": "containsRemoteMarker",
+        "line": 516,
+        "declaration": "func containsRemoteMarker(s string) bool {"
+      },
+      {
+        "name": "redactSingleRemoteCore",
+        "line": 526,
+        "declaration": "func redactSingleRemoteCore(core string) string {"
+      },
+      {
+        "name": "remoteStartIndex",
+        "line": 531,
+        "declaration": "func remoteStartIndex(s string) int {"
+      }
+    ]
+  },
+  {
+    "source": "internal/cli/cli_test.go",
+    "plan": "files/internal-cli-cli_test.go.md",
+    "lines": 198,
+    "sha256": "e86217db9606f369d13428b5e006f58cd88073f03ec3eb1e95f3ab27a5b47dab",
+    "symbols": [
+      {
+        "name": "TestFormatStatusLineUsesNeverForUnsetFetch",
+        "line": 13,
+        "declaration": "func TestFormatStatusLineUsesNeverForUnsetFetch(t *testing.T) {"
+      },
+      {
+        "name": "TestFormatStatusLineFormatsFetchTimestamp",
+        "line": 47,
+        "declaration": "func TestFormatStatusLineFormatsFetchTimestamp(t *testing.T) {"
+      },
+      {
+        "name": "TestFormatStatusLineKeepsPrepareErrorSingleLine",
+        "line": 57,
+        "declaration": "func TestFormatStatusLineKeepsPrepareErrorSingleLine(t *testing.T) {"
+      },
+      {
+        "name": "TestFormatStatusLineRedactsPrepareError",
+        "line": 69,
+        "declaration": "func TestFormatStatusLineRedactsPrepareError(t *testing.T) {"
+      },
+      {
+        "name": "TestAddRepoAsyncCLIRegistersWithoutClone",
+        "line": 81,
+        "declaration": "func TestAddRepoAsyncCLIRegistersWithoutClone(t *testing.T) {"
+      },
+      {
+        "name": "TestAddRepoAsyncCLIFlagValidation",
+        "line": 113,
+        "declaration": "func TestAddRepoAsyncCLIFlagValidation(t *testing.T) {"
+      },
+      {
+        "name": "TestPrepareCLIReportsQueuedPrepare",
+        "line": 175,
+        "declaration": "func TestPrepareCLIReportsQueuedPrepare(t *testing.T) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/cli/cli.go",
+    "plan": "files/internal-cli-cli.go.md",
+    "lines": 341,
+    "sha256": "9eaaa4fdea2b486ba28ffd87a70c215de2d15020807cf6fcf812b03944f5d7e2",
+    "symbols": [
+      {
+        "name": "Run",
+        "line": 21,
+        "declaration": "func Run(ctx context.Context, args []string, stdout io.Writer, stderr io.Writer) int {"
+      },
+      {
+        "name": "defaultRoot",
+        "line": 251,
+        "declaration": "func defaultRoot() string {"
+      },
+      {
+        "name": "withService",
+        "line": 261,
+        "declaration": "func withService(ctx context.Context, root string, stderr io.Writer, fn func(*ucli.Context, *daemon.Service) error) ucli.ActionFunc {"
+      },
+      {
+        "name": "nameCommand",
+        "line": 274,
+        "declaration": "func nameCommand(name, usage string, ctx context.Context, root string, stderr io.Writer, stdout io.Writer, fn func(context.Context, *daemon.Service, string, io.Writer) error) ucli.Command {"
+      },
+      {
+        "name": "formatStatusLine",
+        "line": 289,
+        "declaration": "func formatStatusLine(st model.RepoRuntimeState) string {"
+      },
+      {
+        "name": "formatLastFetchAt",
+        "line": 310,
+        "declaration": "func formatLastFetchAt(at time.Time) string {"
+      },
+      {
+        "name": "formatLastFetchResult",
+        "line": 317,
+        "declaration": "func formatLastFetchResult(result string) string {"
+      },
+      {
+        "name": "formatPrepareError",
+        "line": 324,
+        "declaration": "func formatPrepareError(err string) string {"
+      },
+      {
+        "name": "stubCommand",
+        "line": 331,
+        "declaration": "func stubCommand(name, usage string, stdout io.Writer) ucli.Command {"
+      }
+    ]
+  },
+  {
+    "source": "internal/daemon/async_test.go",
+    "plan": "files/internal-daemon-async_test.go.md",
+    "lines": 1586,
+    "sha256": "65161d077048559a84a48e5afc6394b80da3681294894fe8fd17e537bf6bc0ae",
+    "symbols": [
+      {
+        "name": "TestAddRepoAsyncRegistersWithoutClone",
+        "line": 23,
+        "declaration": "func TestAddRepoAsyncRegistersWithoutClone(t *testing.T) {"
+      },
+      {
+        "name": "TestAddRepoSyncReregistrationUpdatesExistingCloneBranch",
+        "line": 59,
+        "declaration": "func TestAddRepoSyncReregistrationUpdatesExistingCloneBranch(t *testing.T) {"
+      },
+      {
+        "name": "TestSyncRegistrationIsNotMountedWhilePreparing",
+        "line": 103,
+        "declaration": "func TestSyncRegistrationIsNotMountedWhilePreparing(t *testing.T) {"
+      },
+      {
+        "name": "TestSupersededPrepareDoesNotMutateExistingClone",
+        "line": 165,
+        "declaration": "func TestSupersededPrepareDoesNotMutateExistingClone(t *testing.T) {"
+      },
+      {
+        "name": "TestRepoPrepareLockSerializesServices",
+        "line": 240,
+        "declaration": "func TestRepoPrepareLockSerializesServices(t *testing.T) {"
+      },
+      {
+        "name": "TestAddRepoAsyncRejectsInlineCredentials",
+        "line": 296,
+        "declaration": "func TestAddRepoAsyncRejectsInlineCredentials(t *testing.T) {"
+      },
+      {
+        "name": "TestRunPrepareRejectsPersistedInlineCredentialsBeforeClone",
+        "line": 321,
+        "declaration": "func TestRunPrepareRejectsPersistedInlineCredentialsBeforeClone(t *testing.T) {"
+      },
+      {
+        "name": "TestAddRepoPreparedGitDirValidation",
+        "line": 367,
+        "declaration": "func TestAddRepoPreparedGitDirValidation(t *testing.T) {"
+      },
+      {
+        "name": "TestSameBranchRefPreservesNonBranchNamespaces",
+        "line": 390,
+        "declaration": "func TestSameBranchRefPreservesNonBranchNamespaces(t *testing.T) {"
+      },
+      {
+        "name": "TestSyncReposSkipsResetWhilePrepareWorkerInFlight",
+        "line": 408,
+        "declaration": "func TestSyncReposSkipsResetWhilePrepareWorkerInFlight(t *testing.T) {"
+      },
+      {
+        "name": "TestRestartRunningPrepareSkipsStalePreparingSnapshot",
+        "line": 463,
+        "declaration": "func TestRestartRunningPrepareSkipsStalePreparingSnapshot(t *testing.T) {"
+      },
+      {
+        "name": "TestRunPrepareFailurePersistsRedactedError",
+        "line": 526,
+        "declaration": "func TestRunPrepareFailurePersistsRedactedError(t *testing.T) {"
+      },
+      {
+        "name": "TestStartPrepareWorkerTimesOutAndPersistsFailed",
+        "line": 576,
+        "declaration": "func TestStartPrepareWorkerTimesOutAndPersistsFailed(t *testing.T) {"
+      },
+      {
+        "name": "TestMountRepoPreparationTimesOutAndReleasesLock",
+        "line": 633,
+        "declaration": "func TestMountRepoPreparationTimesOutAndReleasesLock(t *testing.T) {"
+      },
+      {
+        "name": "TestAddRepoSyncFailureIsLoggedAndPersisted",
+        "line": 688,
+        "declaration": "func TestAddRepoSyncFailureIsLoggedAndPersisted(t *testing.T) {"
+      },
+      {
+        "name": "TestAddRepoSyncTimeoutIsLoggedAndPersisted",
+        "line": 750,
+        "declaration": "func TestAddRepoSyncTimeoutIsLoggedAndPersisted(t *testing.T) {"
+      },
+      {
+        "name": "TestAddRepoSyncCancellationIsLoggedAndPersisted",
+        "line": 789,
+        "declaration": "func TestAddRepoSyncCancellationIsLoggedAndPersisted(t *testing.T) {"
+      },
+      {
+        "name": "TestAddRepoSyncBuildTreeCancellationIsPersisted",
+        "line": 837,
+        "declaration": "func TestAddRepoSyncBuildTreeCancellationIsPersisted(t *testing.T) {"
+      },
+      {
+        "name": "TestSyncPrepareRetryPersistsCurrentFailure",
+        "line": 894,
+        "declaration": "func TestSyncPrepareRetryPersistsCurrentFailure(t *testing.T) {"
+      },
+      {
+        "name": "TestRunPrepareReportsRemoteConfigurationPhase",
+        "line": 929,
+        "declaration": "func TestRunPrepareReportsRemoteConfigurationPhase(t *testing.T) {"
+      },
+      {
+        "name": "TestAddRepoSyncFailureDoesNotOverwriteNewerConfig",
+        "line": 969,
+        "declaration": "func TestAddRepoSyncFailureDoesNotOverwriteNewerConfig(t *testing.T) {"
+      },
+      {
+        "name": "TestRunPreparePreparedGitDirPublishesSnapshotAndMarksReady",
+        "line": 1018,
+        "declaration": "func TestRunPreparePreparedGitDirPublishesSnapshotAndMarksReady(t *testing.T) {"
+      },
+      {
+        "name": "TestSyncPrepareRetainsPreviousGenerationForDaemonHandoff",
+        "line": 1107,
+        "declaration": "func TestSyncPrepareRetainsPreviousGenerationForDaemonHandoff(t *testing.T) {"
+      },
+      {
+        "name": "TestSizeUpdateBatcherFlushesOnStop",
+        "line": 1160,
+        "declaration": "func TestSizeUpdateBatcherFlushesOnStop(t *testing.T) {"
+      },
+      {
+        "name": "TestRunPrepareFreshCloneSkipsSecondFetchForBranchFetchRef",
+        "line": 1201,
+        "declaration": "func TestRunPrepareFreshCloneSkipsSecondFetchForBranchFetchRef(t *testing.T) {"
+      },
+      {
+        "name": "TestRunPrepareDoesNotOpenGateWhenReadyPersistenceFails",
+        "line": 1277,
+        "declaration": "func TestRunPrepareDoesNotOpenGateWhenReadyPersistenceFails(t *testing.T) {"
+      },
+      {
+        "name": "TestRunPrepareDoesNotMarkSupersededConfigReady",
+        "line": 1328,
+        "declaration": "func TestRunPrepareDoesNotMarkSupersededConfigReady(t *testing.T) {"
+      },
+      {
+        "name": "TestRunPrepareDoesNotMarkSupersededConfigFailed",
+        "line": 1378,
+        "declaration": "func TestRunPrepareDoesNotMarkSupersededConfigFailed(t *testing.T) {"
+      },
+      {
+        "name": "TestPrepareRequeuesReadyVerifiedSourceForRecovery",
+        "line": 1424,
+        "declaration": "func TestPrepareRequeuesReadyVerifiedSourceForRecovery(t *testing.T) {"
+      },
+      {
+        "name": "createPreparedGitDir",
+        "line": 1509,
+        "declaration": "func createPreparedGitDir(t *testing.T, tmp string) string {"
+      },
+      {
+        "name": "waitForPrepareState",
+        "line": 1531,
+        "declaration": "func waitForPrepareState(t *testing.T, svc *Service, name string, state string) model.RepoConfig {"
+      },
+      {
+        "name": "waitFor",
+        "line": 1542,
+        "declaration": "func waitFor(t *testing.T, timeout time.Duration, ready func() bool) {"
+      },
+      {
+        "name": "findJSONLogRecord",
+        "line": 1554,
+        "declaration": "func findJSONLogRecord(t *testing.T, data []byte, message string) map[string]any {"
+      },
+      {
+        "name": "runCmd",
+        "line": 1573,
+        "declaration": "func runCmd(t *testing.T, name string, args ...string) {"
+      },
+      {
+        "name": "runCmdOutput",
+        "line": 1578,
+        "declaration": "func runCmdOutput(t *testing.T, name string, args ...string) string {"
+      }
+    ]
+  },
+  {
+    "source": "internal/daemon/daemon.go",
+    "plan": "files/internal-daemon-daemon.go.md",
+    "lines": 2360,
+    "sha256": "74493cb5e4c8929cbf02b01e3dde2123324b0ea37c76e7cc9186d1d09e9c288e",
+    "symbols": [
+      {
+        "name": "Error",
+        "line": 148,
+        "declaration": "func (e *preparationPhaseError) Error() string { return e.err.Error() }"
+      },
+      {
+        "name": "Unwrap",
+        "line": 149,
+        "declaration": "func (e *preparationPhaseError) Unwrap() error { return e.err }"
+      },
+      {
+        "name": "withPreparationPhase",
+        "line": 151,
+        "declaration": "func withPreparationPhase(phase string, err error) error {"
+      },
+      {
+        "name": "preparationFailurePhase",
+        "line": 158,
+        "declaration": "func preparationFailurePhase(err error) string {"
+      },
+      {
+        "name": "withRepoConfigLock",
+        "line": 165,
+        "declaration": "func (s *Service) withRepoConfigLock(ctx context.Context, repoName string, fn func() error) error {"
+      },
+      {
+        "name": "withRepoPrepareLock",
+        "line": 169,
+        "declaration": "func (s *Service) withRepoPrepareLock(ctx context.Context, repoName string, fn func() error) error {"
+      },
+      {
+        "name": "withRepoLock",
+        "line": 173,
+        "declaration": "func (s *Service) withRepoLock(ctx context.Context, lockName string, fn func() error) error {"
+      },
+      {
+        "name": "configVersionIsCurrent",
+        "line": 203,
+        "declaration": "func (s *Service) configVersionIsCurrent(ctx context.Context, cfg model.RepoConfig) (bool, error) {"
+      },
+      {
+        "name": "New",
+        "line": 211,
+        "declaration": "func New(ctx context.Context, root string, logger *slog.Logger) (*Service, error) {"
+      },
+      {
+        "name": "SetMountRoot",
+        "line": 231,
+        "declaration": "func (s *Service) SetMountRoot(root string) {"
+      },
+      {
+        "name": "SetHydrationConcurrency",
+        "line": 237,
+        "declaration": "func (s *Service) SetHydrationConcurrency(n int) {"
+      },
+      {
+        "name": "hydrationWorkers",
+        "line": 244,
+        "declaration": "func (s *Service) hydrationWorkers() int {"
+      },
+      {
+        "name": "Close",
+        "line": 251,
+        "declaration": "func (s *Service) Close() error {"
+      },
+      {
+        "name": "Start",
+        "line": 273,
+        "declaration": "func (s *Service) Start(ctx context.Context) error {"
+      },
+      {
+        "name": "syncRepos",
+        "line": 296,
+        "declaration": "func (s *Service) syncRepos(ctx context.Context) error {"
+      },
+      {
+        "name": "restartRunningPrepareIfCurrent",
+        "line": 397,
+        "declaration": "func (s *Service) restartRunningPrepareIfCurrent(ctx context.Context, repo model.RepoConfig, rt *repoRuntime, alreadyPreparing bool) {"
+      },
+      {
+        "name": "samePrepareConfig",
+        "line": 442,
+        "declaration": "func samePrepareConfig(a model.RepoConfig, b model.RepoConfig) bool {"
+      },
+      {
+        "name": "normalizeSourceConfig",
+        "line": 459,
+        "declaration": "func normalizeSourceConfig(cfg *model.RepoConfig) error {"
+      },
+      {
+        "name": "prepareConfigStillCurrent",
+        "line": 484,
+        "declaration": "func (s *Service) prepareConfigStillCurrent(ctx context.Context, cfg model.RepoConfig) bool {"
+      },
+      {
+        "name": "AddRepo",
+        "line": 497,
+        "declaration": "func (s *Service) AddRepo(ctx context.Context, cfg model.RepoConfig) error {"
+      },
+      {
+        "name": "AddRepoWithOptions",
+        "line": 501,
+        "declaration": "func (s *Service) AddRepoWithOptions(ctx context.Context, cfg model.RepoConfig, opts AddRepoOptions) error {"
+      },
+      {
+        "name": "persistSyncPrepareFailure",
+        "line": 572,
+        "declaration": "func (s *Service) persistSyncPrepareFailure(ctx context.Context, cfg model.RepoConfig, registeredCfg model.RepoConfig, prepareErr error) error {"
+      },
+      {
+        "name": "persistSyncPrepareSuccess",
+        "line": 591,
+        "declaration": "func (s *Service) persistSyncPrepareSuccess(ctx context.Context, cfg model.RepoConfig) error {"
+      },
+      {
+        "name": "RemoveRepo",
+        "line": 601,
+        "declaration": "func (s *Service) RemoveRepo(ctx context.Context, name string) error {"
+      },
+      {
+        "name": "ListRepos",
+        "line": 621,
+        "declaration": "func (s *Service) ListRepos(ctx context.Context) ([]model.RepoConfig, error) {"
+      },
+      {
+        "name": "SetRefresh",
+        "line": 625,
+        "declaration": "func (s *Service) SetRefresh(ctx context.Context, name string, interval time.Duration, disabled bool) error {"
+      },
+      {
+        "name": "updateRuntimeRefresh",
+        "line": 645,
+        "declaration": "func (s *Service) updateRuntimeRefresh(rt *repoRuntime, interval time.Duration, disabled bool) {"
+      },
+      {
+        "name": "Status",
+        "line": 674,
+        "declaration": "func (s *Service) Status(ctx context.Context, name string) (model.RepoRuntimeState, error) {"
+      },
+      {
+        "name": "FetchNow",
+        "line": 697,
+        "declaration": "func (s *Service) FetchNow(ctx context.Context, name string) error {"
+      },
+      {
+        "name": "Prepare",
+        "line": 726,
+        "declaration": "func (s *Service) Prepare(ctx context.Context, name string) error {"
+      },
+      {
+        "name": "Remount",
+        "line": 768,
+        "declaration": "func (s *Service) Remount(ctx context.Context, name string) error {"
+      },
+      {
+        "name": "Unmount",
+        "line": 788,
+        "declaration": "func (s *Service) Unmount(ctx context.Context, name string) error {"
+      },
+      {
+        "name": "prepareRepo",
+        "line": 799,
+        "declaration": "func (s *Service) prepareRepo(ctx context.Context, cfg model.RepoConfig) (retErr error) {"
+      },
+      {
+        "name": "prepareSource",
+        "line": 882,
+        "declaration": "func (s *Service) prepareSource(ctx context.Context, cfg model.RepoConfig) (model.PreparedSource, error) {"
+      },
+      {
+        "name": "recordAcquisition",
+        "line": 900,
+        "declaration": "func (s *Service) recordAcquisition(ctx context.Context, cfg model.RepoConfig, source model.PreparedSource) error {"
+      },
+      {
+        "name": "ensurePreparedRepo",
+        "line": 910,
+        "declaration": "func (s *Service) ensurePreparedRepo(ctx context.Context, cfg model.RepoConfig, pruneOldGenerations bool) (*snapshot.Store, string, string, int64, error) {"
+      },
+      {
+        "name": "mountRepo",
+        "line": 965,
+        "declaration": "func (s *Service) mountRepo(ctx context.Context, cfg model.RepoConfig) error {"
+      },
+      {
+        "name": "mountAsyncRepo",
+        "line": 1065,
+        "declaration": "func (s *Service) mountAsyncRepo(ctx context.Context, cfg model.RepoConfig) error {"
+      },
+      {
+        "name": "startPrepareWorker",
+        "line": 1141,
+        "declaration": "func (s *Service) startPrepareWorker(ctx context.Context, cfg model.RepoConfig) {"
+      },
+      {
+        "name": "supersedePrepare",
+        "line": 1184,
+        "declaration": "func (s *Service) supersedePrepare(id model.RepoID) {"
+      },
+      {
+        "name": "prepareTimeoutDuration",
+        "line": 1190,
+        "declaration": "func (s *Service) prepareTimeoutDuration() time.Duration {"
+      },
+      {
+        "name": "resetRunningPrepareState",
+        "line": 1197,
+        "declaration": "func (s *Service) resetRunningPrepareState(cfg model.RepoConfig) bool {"
+      },
+      {
+        "name": "runPrepare",
+        "line": 1211,
+        "declaration": "func (s *Service) runPrepare(ctx context.Context, cfg model.RepoConfig) error {"
+      },
+      {
+        "name": "runPrepareAttempt",
+        "line": 1215,
+        "declaration": "func (s *Service) runPrepareAttempt(ctx context.Context, cfg model.RepoConfig, attempt int64) (retErr error) {"
+      },
+      {
+        "name": "defaultFetchRef",
+        "line": 1449,
+        "declaration": "func defaultFetchRef(sourceRef string) string {"
+      },
+      {
+        "name": "sameBranchRef",
+        "line": 1456,
+        "declaration": "func sameBranchRef(fetchRef string, branch string) bool {"
+      },
+      {
+        "name": "canonicalFetchRef",
+        "line": 1460,
+        "declaration": "func canonicalFetchRef(ref string) string {"
+      },
+      {
+        "name": "branchRefName",
+        "line": 1467,
+        "declaration": "func branchRefName(ref string) string {"
+      },
+      {
+        "name": "snapshotForPrepare",
+        "line": 1480,
+        "declaration": "func (s *Service) snapshotForPrepare(ctx context.Context, cfg model.RepoConfig) (*snapshot.Store, bool, error) {"
+      },
+      {
+        "name": "completePreparedRuntime",
+        "line": 1494,
+        "declaration": "func (s *Service) completePreparedRuntime(ctx context.Context, cfg model.RepoConfig, headOID string, headRef string, gen int64) error {"
+      },
+      {
+        "name": "setPrepareState",
+        "line": 1547,
+        "declaration": "func (s *Service) setPrepareState(ctx context.Context, cfg model.RepoConfig, state string, stateErr error) error {"
+      },
+      {
+        "name": "setPrepareStateBeforeReadyGate",
+        "line": 1551,
+        "declaration": "func (s *Service) setPrepareStateBeforeReadyGate(ctx context.Context, cfg model.RepoConfig) error {"
+      },
+      {
+        "name": "applyPrepareState",
+        "line": 1555,
+        "declaration": "func (s *Service) applyPrepareState(ctx context.Context, cfg model.RepoConfig, state string, stateErr error, applyReadyRuntime bool) error {"
+      },
+      {
+        "name": "onHEADChanged",
+        "line": 1592,
+        "declaration": "func (s *Service) onHEADChanged(ctx context.Context, rt *repoRuntime) {"
+      },
+      {
+        "name": "scheduleHEADRetry",
+        "line": 1676,
+        "declaration": "func (s *Service) scheduleHEADRetry(rt *repoRuntime) {"
+      },
+      {
+        "name": "configureStatusOptimization",
+        "line": 1697,
+        "declaration": "func (s *Service) configureStatusOptimization(ctx context.Context, cfg model.RepoConfig) {"
+      },
+      {
+        "name": "FSMonitorHook",
+        "line": 1706,
+        "declaration": "func (s *Service) FSMonitorHook(ctx context.Context, name string, w io.Writer) error {"
+      },
+      {
+        "name": "writeHookField",
+        "line": 1734,
+        "declaration": "func writeHookField(w io.Writer, value string) error {"
+      },
+      {
+        "name": "fsMonitorDirtyPaths",
+        "line": 1752,
+        "declaration": "func fsMonitorDirtyPaths(entries []model.OverlayEntry) []string {"
+      },
+      {
+        "name": "refreshLoop",
+        "line": 1775,
+        "declaration": "func (s *Service) refreshLoop(rt *repoRuntime) {"
+      },
+      {
+        "name": "readPersistedStatus",
+        "line": 1835,
+        "declaration": "func (s *Service) readPersistedStatus(ctx context.Context, cfg model.RepoConfig) model.RepoRuntimeState {"
+      },
+      {
+        "name": "applySourceStatus",
+        "line": 1877,
+        "declaration": "func applySourceStatus(st *model.RepoRuntimeState, cfg model.RepoConfig) {"
+      },
+      {
+        "name": "publishSnapshot",
+        "line": 1891,
+        "declaration": "func (s *Service) publishSnapshot(ctx context.Context, cfg model.RepoConfig, snap *snapshot.Store, oid string, ref string) (int64, string, error) {"
+      },
+      {
+        "name": "newSizeUpdateBatcher",
+        "line": 1916,
+        "declaration": "func newSizeUpdateBatcher(snap *snapshot.Store, logger *slog.Logger, repoName string) *sizeUpdateBatcher {"
+      },
+      {
+        "name": "Start",
+        "line": 1928,
+        "declaration": "func (b *sizeUpdateBatcher) Start(ctx context.Context) {"
+      },
+      {
+        "name": "Add",
+        "line": 1932,
+        "declaration": "func (b *sizeUpdateBatcher) Add(generation int64, objectOID string, size int64) {"
+      },
+      {
+        "name": "Stop",
+        "line": 1947,
+        "declaration": "func (b *sizeUpdateBatcher) Stop() {"
+      },
+      {
+        "name": "run",
+        "line": 1958,
+        "declaration": "func (b *sizeUpdateBatcher) run(ctx context.Context) {"
+      },
+      {
+        "name": "Flush",
+        "line": 1975,
+        "declaration": "func (b *sizeUpdateBatcher) Flush() {"
+      },
+      {
+        "name": "refreshCommitTime",
+        "line": 1987,
+        "declaration": "func (s *Service) refreshCommitTime(ctx context.Context, cfg model.RepoConfig, oid string, resolver *fusefs.Resolver, warnMsg string) {"
+      },
+      {
+        "name": "fetchState",
+        "line": 1995,
+        "declaration": "func (s *Service) fetchState(ctx context.Context, cfg model.RepoConfig) (aheadBehind, error) {"
+      },
+      {
+        "name": "startRuntime",
+        "line": 2003,
+        "declaration": "func (s *Service) startRuntime(rt *repoRuntime) {"
+      },
+      {
+        "name": "joinRuntimeMount",
+        "line": 2011,
+        "declaration": "func (s *Service) joinRuntimeMount(rt *repoRuntime) {"
+      },
+      {
+        "name": "retryRuntimeMount",
+        "line": 2034,
+        "declaration": "func (s *Service) retryRuntimeMount(rt *repoRuntime) {"
+      },
+      {
+        "name": "startRepoBackground",
+        "line": 2086,
+        "declaration": "func (s *Service) startRepoBackground(rt *repoRuntime) {"
+      },
+      {
+        "name": "newRuntimeState",
+        "line": 2118,
+        "declaration": "func newRuntimeState(repoID model.RepoID, headOID string, headRef string, gen int64) model.RepoRuntimeState {"
+      },
+      {
+        "name": "setHeadState",
+        "line": 2129,
+        "declaration": "func setHeadState(st *model.RepoRuntimeState, oid string, ref string, gen int64) {"
+      },
+      {
+        "name": "applyAheadBehind",
+        "line": 2135,
+        "declaration": "func applyAheadBehind(st *model.RepoRuntimeState, state aheadBehind) {"
+      },
+      {
+        "name": "markFetchSuccess",
+        "line": 2141,
+        "declaration": "func markFetchSuccess(st *model.RepoRuntimeState, at time.Time, state aheadBehind, mounted bool) {"
+      },
+      {
+        "name": "markFetchResult",
+        "line": 2146,
+        "declaration": "func markFetchResult(st *model.RepoRuntimeState, at time.Time, result string, mounted bool) {"
+      },
+      {
+        "name": "markFetchFailure",
+        "line": 2154,
+        "declaration": "func markFetchFailure(st *model.RepoRuntimeState, result string) {"
+      },
+      {
+        "name": "applyHydrationStats",
+        "line": 2159,
+        "declaration": "func applyHydrationStats(st *model.RepoRuntimeState, cacheDir string) {"
+      },
+      {
+        "name": "blobCacheStats",
+        "line": 2165,
+        "declaration": "func blobCacheStats(cacheDir string) (int64, int64) {"
+      },
+      {
+        "name": "isObjectOIDName",
+        "line": 2195,
+        "declaration": "func isObjectOIDName(name string) bool {"
+      },
+      {
+        "name": "unmount",
+        "line": 2207,
+        "declaration": "func (s *Service) unmount(id model.RepoID) error {"
+      },
+      {
+        "name": "stopRuntime",
+        "line": 2232,
+        "declaration": "func (s *Service) stopRuntime(rt *repoRuntime) error {"
+      },
+      {
+        "name": "fillPaths",
+        "line": 2281,
+        "declaration": "func (s *Service) fillPaths(cfg *model.RepoConfig) {"
+      },
+      {
+        "name": "ParseRefresh",
+        "line": 2309,
+        "declaration": "func ParseRefresh(v string) (time.Duration, error) {"
+      },
+      {
+        "name": "isAsyncRepo",
+        "line": 2323,
+        "declaration": "func isAsyncRepo(cfg model.RepoConfig) bool {"
+      },
+      {
+        "name": "shouldMountAsync",
+        "line": 2335,
+        "declaration": "func shouldMountAsync(cfg model.RepoConfig) bool {"
+      },
+      {
+        "name": "isPendingOrFailedPrepareState",
+        "line": 2339,
+        "declaration": "func isPendingOrFailedPrepareState(state string) bool {"
+      },
+      {
+        "name": "runtimeStateForPrepareState",
+        "line": 2348,
+        "declaration": "func runtimeStateForPrepareState(state string) string {"
+      },
+      {
+        "name": "prepareGateError",
+        "line": 2355,
+        "declaration": "func prepareGateError(msg string) error {"
+      }
+    ]
+  },
+  {
+    "source": "internal/daemon/mount_check_darwin.go",
+    "plan": "files/internal-daemon-mount_check_darwin.go.md",
+    "lines": 23,
+    "sha256": "212d6ed7659157a6e339f092cd3e27f01f7b67e8e445569aa97d25c5cd9292ae",
+    "symbols": [
+      {
+        "name": "isMounted",
+        "line": 12,
+        "declaration": "func isMounted(path string) bool {"
+      }
+    ]
+  },
+  {
+    "source": "internal/daemon/mount_check_linux.go",
+    "plan": "files/internal-daemon-mount_check_linux.go.md",
+    "lines": 44,
+    "sha256": "022ad90c03f451cc8a56aac1bfe94b1cabbda87a75f5a51bf3c313e33e40541c",
+    "symbols": [
+      {
+        "name": "isMounted",
+        "line": 11,
+        "declaration": "func isMounted(path string) bool {"
+      },
+      {
+        "name": "matchProcMounts",
+        "line": 25,
+        "declaration": "func matchProcMounts(output, path string) bool {"
+      },
+      {
+        "name": "matchMountOutput",
+        "line": 37,
+        "declaration": "func matchMountOutput(output, path string) bool {"
+      }
+    ]
+  },
+  {
+    "source": "internal/daemon/status_test.go",
+    "plan": "files/internal-daemon-status_test.go.md",
+    "lines": 293,
+    "sha256": "d3c63a274e8d880e3f23349ae5785b2d6622de22ac7fc730a5d304a77736b6fe",
+    "symbols": [
+      {
+        "name": "TestVerifiedSourceStatusAndRefreshPolicy",
+        "line": 20,
+        "declaration": "func TestVerifiedSourceStatusAndRefreshPolicy(t *testing.T) {"
+      },
+      {
+        "name": "TestRequiredCommitIgnoresHEADWatcher",
+        "line": 62,
+        "declaration": "func TestRequiredCommitIgnoresHEADWatcher(t *testing.T) {"
+      },
+      {
+        "name": "TestPersistedVerifiedStatusDoesNotCountAcquisitionAsRefresh",
+        "line": 75,
+        "declaration": "func TestPersistedVerifiedStatusDoesNotCountAcquisitionAsRefresh(t *testing.T) {"
+      },
+      {
+        "name": "TestReadPersistedStatusIncludesHydrationStats",
+        "line": 115,
+        "declaration": "func TestReadPersistedStatusIncludesHydrationStats(t *testing.T) {"
+      },
+      {
+        "name": "Write",
+        "line": 155,
+        "declaration": "func (shortWriter) Write(p []byte) (int, error) {"
+      },
+      {
+        "name": "TestWriteHookFieldRejectsShortWrite",
+        "line": 162,
+        "declaration": "func TestWriteHookFieldRejectsShortWrite(t *testing.T) {"
+      },
+      {
+        "name": "Join",
+        "line": 174,
+        "declaration": "func (m *blockingMountedFS) Join(ctx context.Context) error {"
+      },
+      {
+        "name": "Unmount",
+        "line": 184,
+        "declaration": "func (m *blockingMountedFS) Unmount() error { return m.unmountErr }"
+      },
+      {
+        "name": "TestJoinRuntimeMountIsNotCanceledWithWorkers",
+        "line": 186,
+        "declaration": "func TestJoinRuntimeMountIsNotCanceledWithWorkers(t *testing.T) {"
+      },
+      {
+        "name": "TestStopRuntimeKeepsWorkersAliveWhenUnmountFails",
+        "line": 207,
+        "declaration": "func TestStopRuntimeKeepsWorkersAliveWhenUnmountFails(t *testing.T) {"
+      },
+      {
+        "name": "TestFSMonitorDirtyPathsIncludesChangedPathsAndRenameEndpoints",
+        "line": 223,
+        "declaration": "func TestFSMonitorDirtyPathsIncludesChangedPathsAndRenameEndpoints(t *testing.T) {"
+      },
+      {
+        "name": "TestFSMonitorHookOutputsDirtyOverlayPaths",
+        "line": 241,
+        "declaration": "func TestFSMonitorHookOutputsDirtyOverlayPaths(t *testing.T) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/fusefs/fuse_darwin.go",
+    "plan": "files/internal-fusefs-fuse_darwin.go.md",
+    "lines": 9,
+    "sha256": "c65c8391f06b1ffed3b8022c93cc0c8181170ea51aa697498e23a7a076de4a58",
+    "symbols": [
+      {
+        "name": "platformMountConfig",
+        "line": 7,
+        "declaration": "func platformMountConfig(cfg *fuse.MountConfig) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/fusefs/fuse_linux.go",
+    "plan": "files/internal-fusefs-fuse_linux.go.md",
+    "lines": 10,
+    "sha256": "846a10307b2444296adc0648708bf9343093acc1f008bcb5671986ed1322c67a",
+    "symbols": [
+      {
+        "name": "platformMountConfig",
+        "line": 7,
+        "declaration": "func platformMountConfig(cfg *fuse.MountConfig) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/fusefs/fuse_unix_test.go",
+    "plan": "files/internal-fusefs-fuse_unix_test.go.md",
+    "lines": 723,
+    "sha256": "d6beda8cf41ef2138d9fe81307805271ccdb9586be5b32495e5fc114693f5ac6",
+    "symbols": [
+      {
+        "name": "TestInodeAttrsPreservesSeparateTimes",
+        "line": 18,
+        "declaration": "func TestInodeAttrsPreservesSeparateTimes(t *testing.T) {"
+      },
+      {
+        "name": "TestInodeAttrsPreservesExplicitZeroDirMode",
+        "line": 34,
+        "declaration": "func TestInodeAttrsPreservesExplicitZeroDirMode(t *testing.T) {"
+      },
+      {
+        "name": "TestGitFileAttrsUsesOneTimestamp",
+        "line": 46,
+        "declaration": "func TestGitFileAttrsUsesOneTimestamp(t *testing.T) {"
+      },
+      {
+        "name": "TestRootInodeAttributesDoNotRequireResolver",
+        "line": 58,
+        "declaration": "func TestRootInodeAttributesDoNotRequireResolver(t *testing.T) {"
+      },
+      {
+        "name": "TestDetachedFileHandleRemainsReadableWritableAndSyncable",
+        "line": 73,
+        "declaration": "func TestDetachedFileHandleRemainsReadableWritableAndSyncable(t *testing.T) {"
+      },
+      {
+        "name": "TestWriteThroughOpenedBaseHandlePromotesAndWrites",
+        "line": 107,
+        "declaration": "func TestWriteThroughOpenedBaseHandlePromotesAndWrites(t *testing.T) {"
+      },
+      {
+        "name": "TestSetInodeAttributesAppliesExecutableBit",
+        "line": 136,
+        "declaration": "func TestSetInodeAttributesAppliesExecutableBit(t *testing.T) {"
+      },
+      {
+        "name": "TestCreateAndReadOverlaySymlink",
+        "line": 165,
+        "declaration": "func TestCreateAndReadOverlaySymlink(t *testing.T) {"
+      },
+      {
+        "name": "TestMoveInodePathPreservesSourceIdentityAndStalesReplacement",
+        "line": 191,
+        "declaration": "func TestMoveInodePathPreservesSourceIdentityAndStalesReplacement(t *testing.T) {"
+      },
+      {
+        "name": "TestMoveInodePathRewritesDirectoryDescendants",
+        "line": 222,
+        "declaration": "func TestMoveInodePathRewritesDirectoryDescendants(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameReturnsNativeErrorsBeforeMutatingOverlay",
+        "line": 273,
+        "declaration": "func TestRenameReturnsNativeErrorsBeforeMutatingOverlay(t *testing.T) {"
+      },
+      {
+        "name": "TestInodeAndHandleCreationWaitForNamespaceMutation",
+        "line": 336,
+        "declaration": "func TestInodeAndHandleCreationWaitForNamespaceMutation(t *testing.T) {"
+      },
+      {
+        "name": "TestRootInodeAttributesUseStableResolverAttrsWhenReady",
+        "line": 386,
+        "declaration": "func TestRootInodeAttributesUseStableResolverAttrsWhenReady(t *testing.T) {"
+      },
+      {
+        "name": "TestLookUpInodeHydratesUnknownSizeBaseFileAttributes",
+        "line": 416,
+        "declaration": "func TestLookUpInodeHydratesUnknownSizeBaseFileAttributes(t *testing.T) {"
+      },
+      {
+        "name": "TestGetInodeAttributesHydratesUnknownSizeBaseFileAttributes",
+        "line": 445,
+        "declaration": "func TestGetInodeAttributesHydratesUnknownSizeBaseFileAttributes(t *testing.T) {"
+      },
+      {
+        "name": "TestGetInodeAttributesHydrationFailureReturnsEIO",
+        "line": 479,
+        "declaration": "func TestGetInodeAttributesHydrationFailureReturnsEIO(t *testing.T) {"
+      },
+      {
+        "name": "TestLookUpInodeResolvesUnknownBaseAttributeSizes",
+        "line": 507,
+        "declaration": "func TestLookUpInodeResolvesUnknownBaseAttributeSizes(t *testing.T) {"
+      },
+      {
+        "name": "TestReadDirPlusUsesReaddirMetadataWithoutHydration",
+        "line": 569,
+        "declaration": "func TestReadDirPlusUsesReaddirMetadataWithoutHydration(t *testing.T) {"
+      },
+      {
+        "name": "TestReadDirPlusDoesNotHydrateUnknownSizeBaseFile",
+        "line": 600,
+        "declaration": "func TestReadDirPlusDoesNotHydrateUnknownSizeBaseFile(t *testing.T) {"
+      },
+      {
+        "name": "TestReadDirPlusUsesOpenDirGeneration",
+        "line": 629,
+        "declaration": "func TestReadDirPlusUsesOpenDirGeneration(t *testing.T) {"
+      },
+      {
+        "name": "TestReadDirPlusDropsLookupWhenEntryDoesNotFit",
+        "line": 658,
+        "declaration": "func TestReadDirPlusDropsLookupWhenEntryDoesNotFit(t *testing.T) {"
+      },
+      {
+        "name": "Enqueue",
+        "line": 694,
+        "declaration": "func (f *fakeLookupHydrator) Enqueue(model.HydrationTask) {}"
+      },
+      {
+        "name": "EnqueueBatch",
+        "line": 696,
+        "declaration": "func (f *fakeLookupHydrator) EnqueueBatch([]model.HydrationTask) {}"
+      },
+      {
+        "name": "EnsureHydrated",
+        "line": 698,
+        "declaration": "func (f *fakeLookupHydrator) EnsureHydrated(_ context.Context, _ model.RepoConfig, _ model.BaseNode) (string, int64, error) {"
+      },
+      {
+        "name": "OpenHydrated",
+        "line": 706,
+        "declaration": "func (f *fakeLookupHydrator) OpenHydrated(ctx context.Context, repo model.RepoConfig, node model.BaseNode) (*os.File, int64, error) {"
+      },
+      {
+        "name": "ReadBlob",
+        "line": 715,
+        "declaration": "func (f *fakeLookupHydrator) ReadBlob(_ context.Context, _ model.RepoConfig, _ model.BaseNode, _ int64) ([]byte, error) {"
+      },
+      {
+        "name": "QueueDepth",
+        "line": 723,
+        "declaration": "func (f *fakeLookupHydrator) QueueDepth(model.RepoID) int { return 0 }"
+      }
+    ]
+  },
+  {
+    "source": "internal/fusefs/fuse_unix.go",
+    "plan": "files/internal-fusefs-fuse_unix.go.md",
+    "lines": 1224,
+    "sha256": "af7d4ef97a18e49793b3b9941afb371f7713b7b0b591b9ced1403cd7177329b2",
+    "symbols": [
+      {
+        "name": "direntType",
+        "line": 90,
+        "declaration": "func (e ReaddirEntry) direntType() fuseutil.DirentType {"
+      },
+      {
+        "name": "NewArtifactFuse",
+        "line": 101,
+        "declaration": "func NewArtifactFuse(repo model.RepoConfig, resolver *Resolver, engine *Engine) *ArtifactFuse {"
+      },
+      {
+        "name": "allocInode",
+        "line": 120,
+        "declaration": "func (fs *ArtifactFuse) allocInode(path, typ string, mode uint32, gen int64) *InodeRef {"
+      },
+      {
+        "name": "requireInode",
+        "line": 136,
+        "declaration": "func (fs *ArtifactFuse) requireInode(id fuseops.InodeID, missing error) (*InodeRef, error) {"
+      },
+      {
+        "name": "dropInodeLookup",
+        "line": 148,
+        "declaration": "func (fs *ArtifactFuse) dropInodeLookup(id fuseops.InodeID) {"
+      },
+      {
+        "name": "moveInodePath",
+        "line": 163,
+        "declaration": "func (fs *ArtifactFuse) moveInodePath(oldPath, newPath string) {"
+      },
+      {
+        "name": "samePathOrDescendant",
+        "line": 207,
+        "declaration": "func samePathOrDescendant(path, root string) bool {"
+      },
+      {
+        "name": "childPath",
+        "line": 211,
+        "declaration": "func (fs *ArtifactFuse) childPath(parentID fuseops.InodeID, name string) (*InodeRef, string, error) {"
+      },
+      {
+        "name": "dirHandle",
+        "line": 219,
+        "declaration": "func (fs *ArtifactFuse) dirHandle(handleID fuseops.HandleID) (*DirHandle, error) {"
+      },
+      {
+        "name": "fileHandle",
+        "line": 229,
+        "declaration": "func (fs *ArtifactFuse) fileHandle(handleID fuseops.HandleID) (*FileHandle, error) {"
+      },
+      {
+        "name": "closeCachedFilesForPath",
+        "line": 239,
+        "declaration": "func (fs *ArtifactFuse) closeCachedFilesForPath(path string) {"
+      },
+      {
+        "name": "pinOpenHandles",
+        "line": 256,
+        "declaration": "func (fs *ArtifactFuse) pinOpenHandles(path string) error {"
+      },
+      {
+        "name": "detachOpenHandles",
+        "line": 295,
+        "declaration": "func (fs *ArtifactFuse) detachOpenHandles(path string) {"
+      },
+      {
+        "name": "moveOpenHandles",
+        "line": 314,
+        "declaration": "func (fs *ArtifactFuse) moveOpenHandles(oldPath, newPath string) {"
+      },
+      {
+        "name": "read",
+        "line": 333,
+        "declaration": "func (fh *FileHandle) read(ctx context.Context, engine *Engine, off int64, size int) ([]byte, error) {"
+      },
+      {
+        "name": "closeCachedFile",
+        "line": 386,
+        "declaration": "func (fh *FileHandle) closeCachedFile() {"
+      },
+      {
+        "name": "release",
+        "line": 402,
+        "declaration": "func (fh *FileHandle) release() {"
+      },
+      {
+        "name": "StatFS",
+        "line": 414,
+        "declaration": "func (fs *ArtifactFuse) StatFS(_ context.Context, op *fuseops.StatFSOp) error {"
+      },
+      {
+        "name": "LookUpInode",
+        "line": 428,
+        "declaration": "func (fs *ArtifactFuse) LookUpInode(ctx context.Context, op *fuseops.LookUpInodeOp) error {"
+      },
+      {
+        "name": "GetInodeAttributes",
+        "line": 467,
+        "declaration": "func (fs *ArtifactFuse) GetInodeAttributes(ctx context.Context, op *fuseops.GetInodeAttributesOp) error {"
+      },
+      {
+        "name": "resolveAttrs",
+        "line": 507,
+        "declaration": "func (fs *ArtifactFuse) resolveAttrs(ctx context.Context, path string) (mode uint32, size int64, nodeType string, mtime time.Time, ctime time.Time, err error) {"
+      },
+      {
+        "name": "SetInodeAttributes",
+        "line": 545,
+        "declaration": "func (fs *ArtifactFuse) SetInodeAttributes(ctx context.Context, op *fuseops.SetInodeAttributesOp) error {"
+      },
+      {
+        "name": "ForgetInode",
+        "line": 590,
+        "declaration": "func (fs *ArtifactFuse) ForgetInode(_ context.Context, op *fuseops.ForgetInodeOp) error {"
+      },
+      {
+        "name": "OpenDir",
+        "line": 606,
+        "declaration": "func (fs *ArtifactFuse) OpenDir(ctx context.Context, op *fuseops.OpenDirOp) error {"
+      },
+      {
+        "name": "ReadDir",
+        "line": 632,
+        "declaration": "func (fs *ArtifactFuse) ReadDir(_ context.Context, op *fuseops.ReadDirOp) error {"
+      },
+      {
+        "name": "ReadDirPlus",
+        "line": 656,
+        "declaration": "func (fs *ArtifactFuse) ReadDirPlus(_ context.Context, op *fuseops.ReadDirPlusOp) error {"
+      },
+      {
+        "name": "childEntryFromReaddir",
+        "line": 694,
+        "declaration": "func (fs *ArtifactFuse) childEntryFromReaddir(path string, gen, commitTime int64, e ReaddirEntry) (fuseops.ChildInodeEntry, error) {"
+      },
+      {
+        "name": "readdirAttrs",
+        "line": 715,
+        "declaration": "func readdirAttrs(e ReaddirEntry, gen, commitTime int64) (mode uint32, size int64, typ string, mtime time.Time, ctime time.Time) {"
+      },
+      {
+        "name": "ReleaseDirHandle",
+        "line": 730,
+        "declaration": "func (fs *ArtifactFuse) ReleaseDirHandle(_ context.Context, op *fuseops.ReleaseDirHandleOp) error {"
+      },
+      {
+        "name": "OpenFile",
+        "line": 737,
+        "declaration": "func (fs *ArtifactFuse) OpenFile(ctx context.Context, op *fuseops.OpenFileOp) error {"
+      },
+      {
+        "name": "ReadFile",
+        "line": 779,
+        "declaration": "func (fs *ArtifactFuse) ReadFile(ctx context.Context, op *fuseops.ReadFileOp) error {"
+      },
+      {
+        "name": "WriteFile",
+        "line": 814,
+        "declaration": "func (fs *ArtifactFuse) WriteFile(ctx context.Context, op *fuseops.WriteFileOp) error {"
+      },
+      {
+        "name": "CreateFile",
+        "line": 847,
+        "declaration": "func (fs *ArtifactFuse) CreateFile(ctx context.Context, op *fuseops.CreateFileOp) error {"
+      },
+      {
+        "name": "CreateSymlink",
+        "line": 873,
+        "declaration": "func (fs *ArtifactFuse) CreateSymlink(ctx context.Context, op *fuseops.CreateSymlinkOp) error {"
+      },
+      {
+        "name": "MkDir",
+        "line": 897,
+        "declaration": "func (fs *ArtifactFuse) MkDir(ctx context.Context, op *fuseops.MkDirOp) error {"
+      },
+      {
+        "name": "RmDir",
+        "line": 918,
+        "declaration": "func (fs *ArtifactFuse) RmDir(ctx context.Context, op *fuseops.RmDirOp) error {"
+      },
+      {
+        "name": "Unlink",
+        "line": 934,
+        "declaration": "func (fs *ArtifactFuse) Unlink(ctx context.Context, op *fuseops.UnlinkOp) error {"
+      },
+      {
+        "name": "Rename",
+        "line": 954,
+        "declaration": "func (fs *ArtifactFuse) Rename(ctx context.Context, op *fuseops.RenameOp) error {"
+      },
+      {
+        "name": "ReadSymlink",
+        "line": 1021,
+        "declaration": "func (fs *ArtifactFuse) ReadSymlink(ctx context.Context, op *fuseops.ReadSymlinkOp) error {"
+      },
+      {
+        "name": "validateKnownSymlinkTargetSize",
+        "line": 1056,
+        "declaration": "func validateKnownSymlinkTargetSize(node model.BaseNode) error {"
+      },
+      {
+        "name": "FlushFile",
+        "line": 1069,
+        "declaration": "func (fs *ArtifactFuse) FlushFile(_ context.Context, _ *fuseops.FlushFileOp) error {"
+      },
+      {
+        "name": "SyncFile",
+        "line": 1073,
+        "declaration": "func (fs *ArtifactFuse) SyncFile(ctx context.Context, op *fuseops.SyncFileOp) error {"
+      },
+      {
+        "name": "ReleaseFileHandle",
+        "line": 1101,
+        "declaration": "func (fs *ArtifactFuse) ReleaseFileHandle(_ context.Context, op *fuseops.ReleaseFileHandleOp) error {"
+      },
+      {
+        "name": "GetXattr",
+        "line": 1114,
+        "declaration": "func (fs *ArtifactFuse) GetXattr(_ context.Context, _ *fuseops.GetXattrOp) error {"
+      },
+      {
+        "name": "ListXattr",
+        "line": 1117,
+        "declaration": "func (fs *ArtifactFuse) ListXattr(_ context.Context, _ *fuseops.ListXattrOp) error {"
+      },
+      {
+        "name": "SetXattr",
+        "line": 1120,
+        "declaration": "func (fs *ArtifactFuse) SetXattr(_ context.Context, _ *fuseops.SetXattrOp) error {"
+      },
+      {
+        "name": "RemoveXattr",
+        "line": 1123,
+        "declaration": "func (fs *ArtifactFuse) RemoveXattr(_ context.Context, _ *fuseops.RemoveXattrOp) error {"
+      },
+      {
+        "name": "Unmount",
+        "line": 1134,
+        "declaration": "func (m *mountedFSWrapper) Unmount() error {"
+      },
+      {
+        "name": "MountRepo",
+        "line": 1138,
+        "declaration": "func MountRepo(repo model.RepoConfig, resolver *Resolver, engine *Engine) (MountedFS, error) {"
+      },
+      {
+        "name": "MountRepoWithGate",
+        "line": 1142,
+        "declaration": "func MountRepoWithGate(repo model.RepoConfig, resolver *Resolver, engine *Engine, gate *ReadyGate) (MountedFS, error) {"
+      },
+      {
+        "name": "TryUnmount",
+        "line": 1163,
+        "declaration": "func TryUnmount(mountPoint string) error {"
+      },
+      {
+        "name": "inodeAttrs",
+        "line": 1175,
+        "declaration": "func inodeAttrs(mode uint32, size uint64, typ string, mtime time.Time, ctime time.Time) fuseops.InodeAttributes {"
+      },
+      {
+        "name": "cleanChildPath",
+        "line": 1198,
+        "declaration": "func cleanChildPath(parentPath string, name string) string {"
+      },
+      {
+        "name": "attrExpiry",
+        "line": 1202,
+        "declaration": "func attrExpiry(ttl time.Duration) time.Time {"
+      },
+      {
+        "name": "setChildEntryExpiry",
+        "line": 1206,
+        "declaration": "func setChildEntryExpiry(entry *fuseops.ChildInodeEntry, ttl time.Duration) {"
+      },
+      {
+        "name": "gitFileAttrs",
+        "line": 1212,
+        "declaration": "func (fs *ArtifactFuse) gitFileAttrs() fuseops.InodeAttributes {"
+      }
+    ]
+  },
+  {
+    "source": "internal/fusefs/gated_fs_test.go",
+    "plan": "files/internal-fusefs-gated_fs_test.go.md",
+    "lines": 68,
+    "sha256": "0f0d94eb4486a1ee5c8194272ad89135c384911170c91a4c90b3943f5c4f2e73",
+    "symbols": [
+      {
+        "name": "LookUpInode",
+        "line": 22,
+        "declaration": "func (fs *recordingFS) LookUpInode(context.Context, *fuseops.LookUpInodeOp) error {"
+      },
+      {
+        "name": "TestGatedFileSystemBlocksUntilReady",
+        "line": 27,
+        "declaration": "func TestGatedFileSystemBlocksUntilReady(t *testing.T) {"
+      },
+      {
+        "name": "TestGatedFileSystemFailedGateReturnsEIO",
+        "line": 55,
+        "declaration": "func TestGatedFileSystemFailedGateReturnsEIO(t *testing.T) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/fusefs/gated_fs.go",
+    "plan": "files/internal-fusefs-gated_fs.go.md",
+    "lines": 232,
+    "sha256": "a7240e13d67e25498877416ff0d0aaff4153d03cccf60c8e28f52471f56278a5",
+    "symbols": [
+      {
+        "name": "NewGatedFileSystem",
+        "line": 18,
+        "declaration": "func NewGatedFileSystem(next fuseutil.FileSystem, gate *ReadyGate) fuseutil.FileSystem {"
+      },
+      {
+        "name": "wait",
+        "line": 25,
+        "declaration": "func (fs *gatedFileSystem) wait(ctx context.Context) error {"
+      },
+      {
+        "name": "StatFS",
+        "line": 32,
+        "declaration": "func (fs *gatedFileSystem) StatFS(ctx context.Context, op *fuseops.StatFSOp) error {"
+      },
+      {
+        "name": "LookUpInode",
+        "line": 36,
+        "declaration": "func (fs *gatedFileSystem) LookUpInode(ctx context.Context, op *fuseops.LookUpInodeOp) error {"
+      },
+      {
+        "name": "GetInodeAttributes",
+        "line": 43,
+        "declaration": "func (fs *gatedFileSystem) GetInodeAttributes(ctx context.Context, op *fuseops.GetInodeAttributesOp) error {"
+      },
+      {
+        "name": "SetInodeAttributes",
+        "line": 52,
+        "declaration": "func (fs *gatedFileSystem) SetInodeAttributes(ctx context.Context, op *fuseops.SetInodeAttributesOp) error {"
+      },
+      {
+        "name": "ForgetInode",
+        "line": 59,
+        "declaration": "func (fs *gatedFileSystem) ForgetInode(ctx context.Context, op *fuseops.ForgetInodeOp) error {"
+      },
+      {
+        "name": "BatchForget",
+        "line": 63,
+        "declaration": "func (fs *gatedFileSystem) BatchForget(ctx context.Context, op *fuseops.BatchForgetOp) error {"
+      },
+      {
+        "name": "MkDir",
+        "line": 67,
+        "declaration": "func (fs *gatedFileSystem) MkDir(ctx context.Context, op *fuseops.MkDirOp) error {"
+      },
+      {
+        "name": "MkNode",
+        "line": 74,
+        "declaration": "func (fs *gatedFileSystem) MkNode(ctx context.Context, op *fuseops.MkNodeOp) error {"
+      },
+      {
+        "name": "CreateFile",
+        "line": 81,
+        "declaration": "func (fs *gatedFileSystem) CreateFile(ctx context.Context, op *fuseops.CreateFileOp) error {"
+      },
+      {
+        "name": "CreateLink",
+        "line": 88,
+        "declaration": "func (fs *gatedFileSystem) CreateLink(ctx context.Context, op *fuseops.CreateLinkOp) error {"
+      },
+      {
+        "name": "CreateSymlink",
+        "line": 95,
+        "declaration": "func (fs *gatedFileSystem) CreateSymlink(ctx context.Context, op *fuseops.CreateSymlinkOp) error {"
+      },
+      {
+        "name": "Rename",
+        "line": 102,
+        "declaration": "func (fs *gatedFileSystem) Rename(ctx context.Context, op *fuseops.RenameOp) error {"
+      },
+      {
+        "name": "RmDir",
+        "line": 109,
+        "declaration": "func (fs *gatedFileSystem) RmDir(ctx context.Context, op *fuseops.RmDirOp) error {"
+      },
+      {
+        "name": "Unlink",
+        "line": 116,
+        "declaration": "func (fs *gatedFileSystem) Unlink(ctx context.Context, op *fuseops.UnlinkOp) error {"
+      },
+      {
+        "name": "OpenDir",
+        "line": 123,
+        "declaration": "func (fs *gatedFileSystem) OpenDir(ctx context.Context, op *fuseops.OpenDirOp) error {"
+      },
+      {
+        "name": "ReadDir",
+        "line": 130,
+        "declaration": "func (fs *gatedFileSystem) ReadDir(ctx context.Context, op *fuseops.ReadDirOp) error {"
+      },
+      {
+        "name": "ReadDirPlus",
+        "line": 137,
+        "declaration": "func (fs *gatedFileSystem) ReadDirPlus(ctx context.Context, op *fuseops.ReadDirPlusOp) error {"
+      },
+      {
+        "name": "ReleaseDirHandle",
+        "line": 144,
+        "declaration": "func (fs *gatedFileSystem) ReleaseDirHandle(ctx context.Context, op *fuseops.ReleaseDirHandleOp) error {"
+      },
+      {
+        "name": "OpenFile",
+        "line": 148,
+        "declaration": "func (fs *gatedFileSystem) OpenFile(ctx context.Context, op *fuseops.OpenFileOp) error {"
+      },
+      {
+        "name": "ReadFile",
+        "line": 155,
+        "declaration": "func (fs *gatedFileSystem) ReadFile(ctx context.Context, op *fuseops.ReadFileOp) error {"
+      },
+      {
+        "name": "WriteFile",
+        "line": 162,
+        "declaration": "func (fs *gatedFileSystem) WriteFile(ctx context.Context, op *fuseops.WriteFileOp) error {"
+      },
+      {
+        "name": "SyncFile",
+        "line": 169,
+        "declaration": "func (fs *gatedFileSystem) SyncFile(ctx context.Context, op *fuseops.SyncFileOp) error {"
+      },
+      {
+        "name": "FlushFile",
+        "line": 173,
+        "declaration": "func (fs *gatedFileSystem) FlushFile(ctx context.Context, op *fuseops.FlushFileOp) error {"
+      },
+      {
+        "name": "ReleaseFileHandle",
+        "line": 177,
+        "declaration": "func (fs *gatedFileSystem) ReleaseFileHandle(ctx context.Context, op *fuseops.ReleaseFileHandleOp) error {"
+      },
+      {
+        "name": "ReadSymlink",
+        "line": 181,
+        "declaration": "func (fs *gatedFileSystem) ReadSymlink(ctx context.Context, op *fuseops.ReadSymlinkOp) error {"
+      },
+      {
+        "name": "RemoveXattr",
+        "line": 188,
+        "declaration": "func (fs *gatedFileSystem) RemoveXattr(ctx context.Context, op *fuseops.RemoveXattrOp) error {"
+      },
+      {
+        "name": "GetXattr",
+        "line": 195,
+        "declaration": "func (fs *gatedFileSystem) GetXattr(ctx context.Context, op *fuseops.GetXattrOp) error {"
+      },
+      {
+        "name": "ListXattr",
+        "line": 202,
+        "declaration": "func (fs *gatedFileSystem) ListXattr(ctx context.Context, op *fuseops.ListXattrOp) error {"
+      },
+      {
+        "name": "SetXattr",
+        "line": 209,
+        "declaration": "func (fs *gatedFileSystem) SetXattr(ctx context.Context, op *fuseops.SetXattrOp) error {"
+      },
+      {
+        "name": "Fallocate",
+        "line": 216,
+        "declaration": "func (fs *gatedFileSystem) Fallocate(ctx context.Context, op *fuseops.FallocateOp) error {"
+      },
+      {
+        "name": "SyncFS",
+        "line": 223,
+        "declaration": "func (fs *gatedFileSystem) SyncFS(ctx context.Context, op *fuseops.SyncFSOp) error {"
+      },
+      {
+        "name": "Destroy",
+        "line": 230,
+        "declaration": "func (fs *gatedFileSystem) Destroy() {"
+      }
+    ]
+  },
+  {
+    "source": "internal/fusefs/merged_test.go",
+    "plan": "files/internal-fusefs-merged_test.go.md",
+    "lines": 691,
+    "sha256": "b90028ed9fa4e6ae04669eadd1424066fd4bdb3f9c858865636253bb4e3a0aa5",
+    "symbols": [
+      {
+        "name": "PublishGeneration",
+        "line": 21,
+        "declaration": "func (f *fakeSnapshot) PublishGeneration(_ context.Context, _ string, _ string, _ []model.BaseNode) (int64, error) {"
+      },
+      {
+        "name": "GetNode",
+        "line": 25,
+        "declaration": "func (f *fakeSnapshot) GetNode(_ int64, path string) (model.BaseNode, bool) {"
+      },
+      {
+        "name": "LookupNode",
+        "line": 29,
+        "declaration": "func (f *fakeSnapshot) LookupNode(_ context.Context, generation int64, path string) (model.BaseNode, bool, error) {"
+      },
+      {
+        "name": "ListChildren",
+        "line": 34,
+        "declaration": "func (f *fakeSnapshot) ListChildren(_ int64, path string) ([]model.BaseNode, error) {"
+      },
+      {
+        "name": "Get",
+        "line": 49,
+        "declaration": "func (f *fakeOverlay) Get(path string) (model.OverlayEntry, bool) {"
+      },
+      {
+        "name": "Lookup",
+        "line": 53,
+        "declaration": "func (f *fakeOverlay) Lookup(_ context.Context, path string) (model.OverlayEntry, bool, error) {"
+      },
+      {
+        "name": "ListByPrefix",
+        "line": 57,
+        "declaration": "func (f *fakeOverlay) ListByPrefix(_ context.Context, prefix string) ([]model.OverlayEntry, error) {"
+      },
+      {
+        "name": "EnsureCopyOnWrite",
+        "line": 70,
+        "declaration": "func (f *fakeOverlay) EnsureCopyOnWrite(_ context.Context, _ model.RepoConfig, path string, base model.BaseNode) (model.OverlayEntry, error) {"
+      },
+      {
+        "name": "EnsureCopyOnWriteFrom",
+        "line": 79,
+        "declaration": "func (f *fakeOverlay) EnsureCopyOnWriteFrom(ctx context.Context, repo model.RepoConfig, path string, base model.BaseNode, _ *os.File) (model.OverlayEntry, error) {"
+      },
+      {
+        "name": "CreateFile",
+        "line": 82,
+        "declaration": "func (f *fakeOverlay) CreateFile(_ context.Context, _ string, _ uint32) (model.OverlayEntry, error) {"
+      },
+      {
+        "name": "CreateSymlink",
+        "line": 85,
+        "declaration": "func (f *fakeOverlay) CreateSymlink(_ context.Context, path string, target string) (model.OverlayEntry, error) {"
+      },
+      {
+        "name": "WriteFile",
+        "line": 93,
+        "declaration": "func (f *fakeOverlay) WriteFile(_ context.Context, _ string, _ int64, data []byte) (int, error) {"
+      },
+      {
+        "name": "SyncFile",
+        "line": 98,
+        "declaration": "func (f *fakeOverlay) SyncFile(_ context.Context, _ string) error          { return nil }"
+      },
+      {
+        "name": "Truncate",
+        "line": 99,
+        "declaration": "func (f *fakeOverlay) Truncate(_ context.Context, _ string, _ int64) error { return nil }"
+      },
+      {
+        "name": "Remove",
+        "line": 100,
+        "declaration": "func (f *fakeOverlay) Remove(_ context.Context, _ string) error            { return nil }"
+      },
+      {
+        "name": "Rename",
+        "line": 101,
+        "declaration": "func (f *fakeOverlay) Rename(_ context.Context, oldPath, newPath string) error {"
+      },
+      {
+        "name": "RenameAndMarkModifiedFromBase",
+        "line": 110,
+        "declaration": "func (f *fakeOverlay) RenameAndMarkModifiedFromBase(_ context.Context, oldPath, newPath string, sourceOID string, sourceMode uint32) error {"
+      },
+      {
+        "name": "RenameTree",
+        "line": 123,
+        "declaration": "func (f *fakeOverlay) RenameTree(_ context.Context, oldPath, newPath string, sourceBasePaths, destinationBasePaths []string) error {"
+      },
+      {
+        "name": "Mkdir",
+        "line": 154,
+        "declaration": "func (f *fakeOverlay) Mkdir(_ context.Context, path string, mode uint32) error {"
+      },
+      {
+        "name": "SetMtime",
+        "line": 162,
+        "declaration": "func (f *fakeOverlay) SetMtime(_ context.Context, path string, t time.Time) error {"
+      },
+      {
+        "name": "SetMode",
+        "line": 169,
+        "declaration": "func (f *fakeOverlay) SetMode(_ context.Context, path string, mode uint32) error {"
+      },
+      {
+        "name": "Reconcile",
+        "line": 175,
+        "declaration": "func (f *fakeOverlay) Reconcile(_ context.Context, _ func(string) (model.BaseNode, bool)) error {"
+      },
+      {
+        "name": "ReconcileChecked",
+        "line": 178,
+        "declaration": "func (f *fakeOverlay) ReconcileChecked(_ context.Context, _ func(string) (model.BaseNode, bool, error)) error {"
+      },
+      {
+        "name": "DirtyCount",
+        "line": 181,
+        "declaration": "func (f *fakeOverlay) DirtyCount(_ context.Context) (int64, error) { return 0, nil }"
+      },
+      {
+        "name": "newResolver",
+        "line": 183,
+        "declaration": "func newResolver(snap *fakeSnapshot, ov *fakeOverlay) *Resolver {"
+      },
+      {
+        "name": "TestResolvePrefersWhiteout",
+        "line": 189,
+        "declaration": "func TestResolvePrefersWhiteout(t *testing.T) {"
+      },
+      {
+        "name": "TestResolveOverlayTakesPrecedence",
+        "line": 200,
+        "declaration": "func TestResolveOverlayTakesPrecedence(t *testing.T) {"
+      },
+      {
+        "name": "TestGetattrReturnsMtime",
+        "line": 214,
+        "declaration": "func TestGetattrReturnsMtime(t *testing.T) {"
+      },
+      {
+        "name": "TestGetattrBaseFileUsesCommitTime",
+        "line": 235,
+        "declaration": "func TestGetattrBaseFileUsesCommitTime(t *testing.T) {"
+      },
+      {
+        "name": "TestGetattrBaseFileFallsBackToGeneration",
+        "line": 257,
+        "declaration": "func TestGetattrBaseFileFallsBackToGeneration(t *testing.T) {"
+      },
+      {
+        "name": "TestSetMtimePromotesBaseFileWithSeparateCtime",
+        "line": 276,
+        "declaration": "func TestSetMtimePromotesBaseFileWithSeparateCtime(t *testing.T) {"
+      },
+      {
+        "name": "TestSetMtimeRejectsRootAndBaseSymlink",
+        "line": 300,
+        "declaration": "func TestSetMtimeRejectsRootAndBaseSymlink(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameMovesBaseDirectoryTree",
+        "line": 323,
+        "declaration": "func TestRenameMovesBaseDirectoryTree(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameMovesNonEmptyOverlayDirectoryTree",
+        "line": 362,
+        "declaration": "func TestRenameMovesNonEmptyOverlayDirectoryTree(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameDirectoryRejectsDescendantDestination",
+        "line": 382,
+        "declaration": "func TestRenameDirectoryRejectsDescendantDestination(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameDirectoryRejectsNonEmptyDestination",
+        "line": 394,
+        "declaration": "func TestRenameDirectoryRejectsNonEmptyDestination(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameBaseFileRejectsBaseDirectoryDestination",
+        "line": 408,
+        "declaration": "func TestRenameBaseFileRejectsBaseDirectoryDestination(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameAllowsOverlayFileShadowingBaseDirectory",
+        "line": 427,
+        "declaration": "func TestRenameAllowsOverlayFileShadowingBaseDirectory(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameCreateOverBaseBecomesModify",
+        "line": 442,
+        "declaration": "func TestRenameCreateOverBaseBecomesModify(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameModifyRejectsBaseDirectoryDestination",
+        "line": 464,
+        "declaration": "func TestRenameModifyRejectsBaseDirectoryDestination(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameAllowsPromotedBaseDirectory",
+        "line": 479,
+        "declaration": "func TestRenameAllowsPromotedBaseDirectory(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameAllowsOverlayDirectoryReplacingBaseFileAtSource",
+        "line": 500,
+        "declaration": "func TestRenameAllowsOverlayDirectoryReplacingBaseFileAtSource(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameOverlayMkdirRejectsBaseFileDestination",
+        "line": 518,
+        "declaration": "func TestRenameOverlayMkdirRejectsBaseFileDestination(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameSameBasePathNoop",
+        "line": 533,
+        "declaration": "func TestRenameSameBasePathNoop(t *testing.T) {"
+      },
+      {
+        "name": "TestReaddirMergesSnapshotAndOverlay",
+        "line": 555,
+        "declaration": "func TestReaddirMergesSnapshotAndOverlay(t *testing.T) {"
+      },
+      {
+        "name": "TestReaddirSkipsOverlayEntryForListedDirectory",
+        "line": 583,
+        "declaration": "func TestReaddirSkipsOverlayEntryForListedDirectory(t *testing.T) {"
+      },
+      {
+        "name": "TestReaddirWhiteoutRemovesEntry",
+        "line": 603,
+        "declaration": "func TestReaddirWhiteoutRemovesEntry(t *testing.T) {"
+      },
+      {
+        "name": "TestReaddirTypedReturnsTypes",
+        "line": 635,
+        "declaration": "func TestReaddirTypedReturnsTypes(t *testing.T) {"
+      },
+      {
+        "name": "TestChildName",
+        "line": 670,
+        "declaration": "func TestChildName(t *testing.T) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/fusefs/merged.go",
+    "plan": "files/internal-fusefs-merged.go.md",
+    "lines": 244,
+    "sha256": "bb82cead1a7b4f526544d9b222b617adf2bca315856146e6a6bdf90c238f6a08",
+    "symbols": [
+      {
+        "name": "childName",
+        "line": 19,
+        "declaration": "func childName(parent, entryPath string) (string, bool) {"
+      },
+      {
+        "name": "SetGeneration",
+        "line": 45,
+        "declaration": "func (r *Resolver) SetGeneration(gen int64) { r.generation.Store(gen) }"
+      },
+      {
+        "name": "Generation",
+        "line": 46,
+        "declaration": "func (r *Resolver) Generation() int64       { return r.generation.Load() }"
+      },
+      {
+        "name": "SetCommitTime",
+        "line": 47,
+        "declaration": "func (r *Resolver) SetCommitTime(ts int64)  { r.commitTime.Store(ts) }"
+      },
+      {
+        "name": "CommitTime",
+        "line": 48,
+        "declaration": "func (r *Resolver) CommitTime() int64       { return r.commitTime.Load() }"
+      },
+      {
+        "name": "Transition",
+        "line": 50,
+        "declaration": "func (r *Resolver) Transition(fn func() error) error {"
+      },
+      {
+        "name": "ResolvePath",
+        "line": 62,
+        "declaration": "func (r *Resolver) ResolvePath(path string) (ResolvedNode, error) {"
+      },
+      {
+        "name": "ResolvePathState",
+        "line": 68,
+        "declaration": "func (r *Resolver) ResolvePathState(path string) (ResolvedNode, int64, int64, error) {"
+      },
+      {
+        "name": "resolvePath",
+        "line": 75,
+        "declaration": "func (r *Resolver) resolvePath(path string) (ResolvedNode, error) {"
+      },
+      {
+        "name": "Lookup",
+        "line": 93,
+        "declaration": "func (r *Resolver) Lookup(parent, name string) (ResolvedNode, error) {"
+      },
+      {
+        "name": "Getattr",
+        "line": 103,
+        "declaration": "func (r *Resolver) Getattr(path string) (mode uint32, size int64, nodeType string, mtime time.Time, ctime time.Time, err error) {"
+      },
+      {
+        "name": "normalizeMode",
+        "line": 129,
+        "declaration": "func normalizeMode(mode uint32, typ string) uint32 {"
+      },
+      {
+        "name": "Readdir",
+        "line": 140,
+        "declaration": "func (r *Resolver) Readdir(ctx context.Context, path string) ([]string, error) {"
+      },
+      {
+        "name": "ReaddirTyped",
+        "line": 154,
+        "declaration": "func (r *Resolver) ReaddirTyped(ctx context.Context, path string) ([]ReaddirEntry, error) {"
+      },
+      {
+        "name": "ReaddirSnapshot",
+        "line": 160,
+        "declaration": "func (r *Resolver) ReaddirSnapshot(ctx context.Context, path string) ([]ReaddirEntry, int64, int64, error) {"
+      },
+      {
+        "name": "ReaddirTypedAt",
+        "line": 168,
+        "declaration": "func (r *Resolver) ReaddirTypedAt(ctx context.Context, path string, generation int64) ([]ReaddirEntry, error) {"
+      },
+      {
+        "name": "readdirTypedAt",
+        "line": 174,
+        "declaration": "func (r *Resolver) readdirTypedAt(ctx context.Context, path string, generation int64) ([]ReaddirEntry, error) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/fusefs/ops_test.go",
+    "plan": "files/internal-fusefs-ops_test.go.md",
+    "lines": 581,
+    "sha256": "d862e2619a0640c58b3412edb4f3091ccab4a3ea0b9d4b3b2bc5fa50074ca17d",
+    "symbols": [
+      {
+        "name": "Enqueue",
+        "line": 43,
+        "declaration": "func (f *fakeBatchHydrator) Enqueue(task model.HydrationTask) {"
+      },
+      {
+        "name": "EnqueueBatch",
+        "line": 47,
+        "declaration": "func (f *fakeBatchHydrator) EnqueueBatch(tasks []model.HydrationTask) {"
+      },
+      {
+        "name": "EnsureHydrated",
+        "line": 51,
+        "declaration": "func (f *fakeBatchHydrator) EnsureHydrated(_ context.Context, _ model.RepoConfig, node model.BaseNode) (string, int64, error) {"
+      },
+      {
+        "name": "OpenHydrated",
+        "line": 62,
+        "declaration": "func (f *fakeBatchHydrator) OpenHydrated(ctx context.Context, repo model.RepoConfig, node model.BaseNode) (*os.File, int64, error) {"
+      },
+      {
+        "name": "ReadBlob",
+        "line": 71,
+        "declaration": "func (f *fakeBatchHydrator) ReadBlob(context.Context, model.RepoConfig, model.BaseNode, int64) ([]byte, error) {"
+      },
+      {
+        "name": "QueueDepth",
+        "line": 75,
+        "declaration": "func (f *fakeBatchHydrator) QueueDepth(model.RepoID) int { return len(f.tasks) }"
+      },
+      {
+        "name": "OpenHydrated",
+        "line": 77,
+        "declaration": "func (h *blockingRenameHydrator) OpenHydrated(ctx context.Context, repo model.RepoConfig, node model.BaseNode) (*os.File, int64, error) {"
+      },
+      {
+        "name": "PublishGeneration",
+        "line": 87,
+        "declaration": "func (g *generationSnapshot) PublishGeneration(context.Context, string, string, []model.BaseNode) (int64, error) {"
+      },
+      {
+        "name": "GetNode",
+        "line": 91,
+        "declaration": "func (g *generationSnapshot) GetNode(gen int64, path string) (model.BaseNode, bool) {"
+      },
+      {
+        "name": "LookupNode",
+        "line": 96,
+        "declaration": "func (g *generationSnapshot) LookupNode(_ context.Context, gen int64, path string) (model.BaseNode, bool, error) {"
+      },
+      {
+        "name": "ListChildren",
+        "line": 101,
+        "declaration": "func (g *generationSnapshot) ListChildren(gen int64, path string) ([]model.BaseNode, error) {"
+      },
+      {
+        "name": "EnsureCopyOnWrite",
+        "line": 105,
+        "declaration": "func (o *blockingCopyOverlay) EnsureCopyOnWrite(_ context.Context, _ model.RepoConfig, path string, base model.BaseNode) (model.OverlayEntry, error) {"
+      },
+      {
+        "name": "EnsureCopyOnWriteFrom",
+        "line": 114,
+        "declaration": "func (o *blockingCopyOverlay) EnsureCopyOnWriteFrom(ctx context.Context, repo model.RepoConfig, path string, base model.BaseNode, _ *os.File) (model.OverlayEntry, error) {"
+      },
+      {
+        "name": "WriteFile",
+        "line": 118,
+        "declaration": "func (o *blockingCopyOverlay) WriteFile(_ context.Context, path string, off int64, data []byte) (int, error) {"
+      },
+      {
+        "name": "TestPrefetchDirBatchesReaddirMetadata",
+        "line": 135,
+        "declaration": "func TestPrefetchDirBatchesReaddirMetadata(t *testing.T) {"
+      },
+      {
+        "name": "TestPrefetchDirCapsAndPrioritizesTasks",
+        "line": 157,
+        "declaration": "func TestPrefetchDirCapsAndPrioritizesTasks(t *testing.T) {"
+      },
+      {
+        "name": "TestFileHandleCachesHydratedBaseFile",
+        "line": 185,
+        "declaration": "func TestFileHandleCachesHydratedBaseFile(t *testing.T) {"
+      },
+      {
+        "name": "TestFileHandleRehydratesAfterGenerationChange",
+        "line": 218,
+        "declaration": "func TestFileHandleRehydratesAfterGenerationChange(t *testing.T) {"
+      },
+      {
+        "name": "TestFileHandleInvalidatesCacheAfterOverlappingWrite",
+        "line": 259,
+        "declaration": "func TestFileHandleInvalidatesCacheAfterOverlappingWrite(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameBaseDirectoryHydratesAndMovesContents",
+        "line": 320,
+        "declaration": "func TestRenameBaseDirectoryHydratesAndMovesContents(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameBaseDirectoryHydratesBeforeMutatingOverlay",
+        "line": 370,
+        "declaration": "func TestRenameBaseDirectoryHydratesBeforeMutatingOverlay(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameBaseDirectoryDoesNotResurrectReplacedDestinationDescendants",
+        "line": 447,
+        "declaration": "func TestRenameBaseDirectoryDoesNotResurrectReplacedDestinationDescendants(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameDirectoryRejectsDestinationChildCreatedDuringHydration",
+        "line": 507,
+        "declaration": "func TestRenameDirectoryRejectsDestinationChildCreatedDuringHydration(t *testing.T) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/fusefs/ops.go",
+    "plan": "files/internal-fusefs-ops.go.md",
+    "lines": 452,
+    "sha256": "ab447c5dda7f6ae39479abb5bf9222034584ce19f49712968e1788db3f8b4016",
+    "symbols": [
+      {
+        "name": "ensureOverlay",
+        "line": 29,
+        "declaration": "func (e *Engine) ensureOverlay(ctx context.Context, path string) error {"
+      },
+      {
+        "name": "Read",
+        "line": 52,
+        "declaration": "func (e *Engine) Read(ctx context.Context, path string, off int64, size int) ([]byte, error) {"
+      },
+      {
+        "name": "BaseCacheFile",
+        "line": 75,
+        "declaration": "func (e *Engine) BaseCacheFile(ctx context.Context, path string) (*os.File, int64, bool, error) {"
+      },
+      {
+        "name": "Write",
+        "line": 102,
+        "declaration": "func (e *Engine) Write(ctx context.Context, path string, off int64, data []byte) (int, error) {"
+      },
+      {
+        "name": "Sync",
+        "line": 117,
+        "declaration": "func (e *Engine) Sync(ctx context.Context, path string) error {"
+      },
+      {
+        "name": "Create",
+        "line": 121,
+        "declaration": "func (e *Engine) Create(ctx context.Context, path string, mode uint32) error {"
+      },
+      {
+        "name": "Symlink",
+        "line": 128,
+        "declaration": "func (e *Engine) Symlink(ctx context.Context, path string, target string) error {"
+      },
+      {
+        "name": "Unlink",
+        "line": 135,
+        "declaration": "func (e *Engine) Unlink(ctx context.Context, path string) error {"
+      },
+      {
+        "name": "Rename",
+        "line": 141,
+        "declaration": "func (e *Engine) Rename(ctx context.Context, oldPath, newPath string) error {"
+      },
+      {
+        "name": "resolvedNodeType",
+        "line": 182,
+        "declaration": "func resolvedNodeType(n ResolvedNode) string {"
+      },
+      {
+        "name": "renameDirectory",
+        "line": 189,
+        "declaration": "func (e *Engine) renameDirectory(ctx context.Context, oldPath, newPath string) error {"
+      },
+      {
+        "name": "mergedTree",
+        "line": 250,
+        "declaration": "func (e *Engine) mergedTree(ctx context.Context, root string) ([]resolvedTreeNode, error) {"
+      },
+      {
+        "name": "snapshotTreePaths",
+        "line": 279,
+        "declaration": "func (e *Engine) snapshotTreePaths(ctx context.Context, root string) ([]string, error) {"
+      },
+      {
+        "name": "Mkdir",
+        "line": 309,
+        "declaration": "func (e *Engine) Mkdir(ctx context.Context, path string, mode uint32) error {"
+      },
+      {
+        "name": "Rmdir",
+        "line": 315,
+        "declaration": "func (e *Engine) Rmdir(ctx context.Context, path string) error {"
+      },
+      {
+        "name": "SetMtime",
+        "line": 331,
+        "declaration": "func (e *Engine) SetMtime(ctx context.Context, path string, t time.Time) error {"
+      },
+      {
+        "name": "SetMode",
+        "line": 361,
+        "declaration": "func (e *Engine) SetMode(ctx context.Context, path string, mode uint32) error {"
+      },
+      {
+        "name": "Truncate",
+        "line": 391,
+        "declaration": "func (e *Engine) Truncate(ctx context.Context, path string, size int64) error {"
+      },
+      {
+        "name": "PrefetchDir",
+        "line": 402,
+        "declaration": "func (e *Engine) PrefetchDir(dirPath string, entries []ReaddirEntry) {"
+      },
+      {
+        "name": "readFileChunk",
+        "line": 433,
+        "declaration": "func readFileChunk(path string, off int64, size int) ([]byte, error) {"
+      },
+      {
+        "name": "readFileChunkFrom",
+        "line": 442,
+        "declaration": "func readFileChunkFrom(f *os.File, off int64, size int) ([]byte, error) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/fusefs/readsymlink_unix_test.go",
+    "plan": "files/internal-fusefs-readsymlink_unix_test.go.md",
+    "lines": 198,
+    "sha256": "549eb9b28156c98bf5a6c3d9c0d23ec6fc6c2611f034eefd928fcf4d3fe01989",
+    "symbols": [
+      {
+        "name": "Enqueue",
+        "line": 26,
+        "declaration": "func (f *fakeSymlinkHydrator) Enqueue(model.HydrationTask) {}"
+      },
+      {
+        "name": "EnqueueBatch",
+        "line": 28,
+        "declaration": "func (f *fakeSymlinkHydrator) EnqueueBatch([]model.HydrationTask) {}"
+      },
+      {
+        "name": "EnsureHydrated",
+        "line": 30,
+        "declaration": "func (f *fakeSymlinkHydrator) EnsureHydrated(_ context.Context, _ model.RepoConfig, _ model.BaseNode) (string, int64, error) {"
+      },
+      {
+        "name": "OpenHydrated",
+        "line": 35,
+        "declaration": "func (f *fakeSymlinkHydrator) OpenHydrated(context.Context, model.RepoConfig, model.BaseNode) (*os.File, int64, error) {"
+      },
+      {
+        "name": "ReadBlob",
+        "line": 39,
+        "declaration": "func (f *fakeSymlinkHydrator) ReadBlob(_ context.Context, _ model.RepoConfig, _ model.BaseNode, _ int64) ([]byte, error) {"
+      },
+      {
+        "name": "QueueDepth",
+        "line": 44,
+        "declaration": "func (f *fakeSymlinkHydrator) QueueDepth(model.RepoID) int { return 0 }"
+      },
+      {
+        "name": "TestReadSymlinkRejectsKnownOversizedBlobBeforeHydration",
+        "line": 46,
+        "declaration": "func TestReadSymlinkRejectsKnownOversizedBlobBeforeHydration(t *testing.T) {"
+      },
+      {
+        "name": "TestReadSymlinkRejectsNegativeKnownBlobBeforeHydration",
+        "line": 85,
+        "declaration": "func TestReadSymlinkRejectsNegativeKnownBlobBeforeHydration(t *testing.T) {"
+      },
+      {
+        "name": "TestReadSymlinkRejectsUnknownOversizedBlobWithoutHydration",
+        "line": 124,
+        "declaration": "func TestReadSymlinkRejectsUnknownOversizedBlobWithoutHydration(t *testing.T) {"
+      },
+      {
+        "name": "TestReadSymlinkReadsUnknownBlobThroughBoundedRead",
+        "line": 162,
+        "declaration": "func TestReadSymlinkReadsUnknownBlobThroughBoundedRead(t *testing.T) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/fusefs/ready_gate_test.go",
+    "plan": "files/internal-fusefs-ready_gate_test.go.md",
+    "lines": 54,
+    "sha256": "6edb6998e2a3670d8138dddb35ac9eff8ef3ba2924c27d937498d0a344814274",
+    "symbols": [
+      {
+        "name": "TestReadyGateWaitsUntilReady",
+        "line": 10,
+        "declaration": "func TestReadyGateWaitsUntilReady(t *testing.T) {"
+      },
+      {
+        "name": "TestReadyGateFailureFailsFastAndCanReset",
+        "line": 32,
+        "declaration": "func TestReadyGateFailureFailsFastAndCanReset(t *testing.T) {"
+      },
+      {
+        "name": "TestReadyGateMarkReadyAfterFailureRecovers",
+        "line": 47,
+        "declaration": "func TestReadyGateMarkReadyAfterFailureRecovers(t *testing.T) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/fusefs/ready_gate.go",
+    "plan": "files/internal-fusefs-ready_gate.go.md",
+    "lines": 115,
+    "sha256": "83938d7bc4d8424acfa5cfe0b92c9b6b73a19e53a7c9c9aa2635ff5a6bbebf84",
+    "symbols": [
+      {
+        "name": "NewReadyGate",
+        "line": 19,
+        "declaration": "func NewReadyGate(ready bool) *ReadyGate {"
+      },
+      {
+        "name": "Wait",
+        "line": 28,
+        "declaration": "func (g *ReadyGate) Wait(ctx context.Context) error {"
+      },
+      {
+        "name": "Reset",
+        "line": 62,
+        "declaration": "func (g *ReadyGate) Reset() {"
+      },
+      {
+        "name": "MarkReady",
+        "line": 77,
+        "declaration": "func (g *ReadyGate) MarkReady() {"
+      },
+      {
+        "name": "MarkFailed",
+        "line": 94,
+        "declaration": "func (g *ReadyGate) MarkFailed(err error) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/gitstore/gitstore_benchmark_test.go",
+    "plan": "files/internal-gitstore-gitstore_benchmark_test.go.md",
+    "lines": 73,
+    "sha256": "388452b8c156e621bdd5d21fa6f294d5d23cfc0ee63d5b38ad522636efe3ff06",
+    "symbols": [
+      {
+        "name": "BenchmarkBuildTreeIndexSynthetic",
+        "line": 15,
+        "declaration": "func BenchmarkBuildTreeIndexSynthetic(b *testing.B) {"
+      },
+      {
+        "name": "createBuildTreeBenchmarkRepo",
+        "line": 40,
+        "declaration": "func createBuildTreeBenchmarkRepo(b *testing.B, objects int) (workDir string, gitDir string) {"
+      },
+      {
+        "name": "runBuildTreeBenchmarkGit",
+        "line": 65,
+        "declaration": "func runBuildTreeBenchmarkGit(b *testing.B, dir string, args ...string) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/gitstore/gitstore_test.go",
+    "plan": "files/internal-gitstore-gitstore_test.go.md",
+    "lines": 2893,
+    "sha256": "64994894e3ac8f0a0050d68c7fc1ae415667385218e1e06d6c88f875db7a6079",
+    "symbols": [
+      {
+        "name": "Err",
+        "line": 27,
+        "declaration": "func (c *stagedErrorContext) Err() error {"
+      },
+      {
+        "name": "TestResolveHEADAndBuildTreeIndex",
+        "line": 35,
+        "declaration": "func TestResolveHEADAndBuildTreeIndex(t *testing.T) {"
+      },
+      {
+        "name": "TestBuildTreeIndexPropagatesBatchCancellation",
+        "line": 73,
+        "declaration": "func TestBuildTreeIndexPropagatesBatchCancellation(t *testing.T) {"
+      },
+      {
+        "name": "TestBatchResolveSizesDisablesLazyFetch",
+        "line": 94,
+        "declaration": "func TestBatchResolveSizesDisablesLazyFetch(t *testing.T) {"
+      },
+      {
+        "name": "TestBuildTreeIndexPreservesGitlinkAsDirectory",
+        "line": 137,
+        "declaration": "func TestBuildTreeIndexPreservesGitlinkAsDirectory(t *testing.T) {"
+      },
+      {
+        "name": "TestConfigureStatusOptimizationDoesNotWriteIndex",
+        "line": 172,
+        "declaration": "func TestConfigureStatusOptimizationDoesNotWriteIndex(t *testing.T) {"
+      },
+      {
+        "name": "TestFSMonitorHookScriptQuotesArgs",
+        "line": 205,
+        "declaration": "func TestFSMonitorHookScriptQuotesArgs(t *testing.T) {"
+      },
+      {
+        "name": "TestBlobToCacheBinarySafe",
+        "line": 220,
+        "declaration": "func TestBlobToCacheBinarySafe(t *testing.T) {"
+      },
+      {
+        "name": "TestBlobToCacheHonorsCanceledContext",
+        "line": 258,
+        "declaration": "func TestBlobToCacheHonorsCanceledContext(t *testing.T) {"
+      },
+      {
+        "name": "TestReadBlobRespectsMaxBytes",
+        "line": 298,
+        "declaration": "func TestReadBlobRespectsMaxBytes(t *testing.T) {"
+      },
+      {
+        "name": "TestBuildTreeIndexNonASCIIPaths",
+        "line": 342,
+        "declaration": "func TestBuildTreeIndexNonASCIIPaths(t *testing.T) {"
+      },
+      {
+        "name": "TestCommitTimestamp",
+        "line": 377,
+        "declaration": "func TestCommitTimestamp(t *testing.T) {"
+      },
+      {
+        "name": "TestReadTreeHEAD",
+        "line": 405,
+        "declaration": "func TestReadTreeHEAD(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureIndexInitializedPreservesStagedEntries",
+        "line": 423,
+        "declaration": "func TestEnsureIndexInitializedPreservesStagedEntries(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureIndexInitializedDoesNotReadTreeWhenIndexExists",
+        "line": 457,
+        "declaration": "func TestEnsureIndexInitializedDoesNotReadTreeWhenIndexExists(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureIndexInitializedHonorsCanceledContext",
+        "line": 495,
+        "declaration": "func TestEnsureIndexInitializedHonorsCanceledContext(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureIndexInitializedRejectsEmptyAlternateIndexPath",
+        "line": 504,
+        "declaration": "func TestEnsureIndexInitializedRejectsEmptyAlternateIndexPath(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureIndexInitializedCreatesMissingIndex",
+        "line": 512,
+        "declaration": "func TestEnsureIndexInitializedCreatesMissingIndex(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureIndexInitializedPreservesAlternateIndex",
+        "line": 537,
+        "declaration": "func TestEnsureIndexInitializedPreservesAlternateIndex(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureIndexInitializedCreatesMissingAlternateIndex",
+        "line": 591,
+        "declaration": "func TestEnsureIndexInitializedCreatesMissingAlternateIndex(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureIndexInitializedRejectsCorruptIndex",
+        "line": 613,
+        "declaration": "func TestEnsureIndexInitializedRejectsCorruptIndex(t *testing.T) {"
+      },
+      {
+        "name": "TestPrepareFetchedBranchPreservesStagedEntries",
+        "line": 643,
+        "declaration": "func TestPrepareFetchedBranchPreservesStagedEntries(t *testing.T) {"
+      },
+      {
+        "name": "TestPrepareFetchedBranchConflictDoesNotMoveHEAD",
+        "line": 686,
+        "declaration": "func TestPrepareFetchedBranchConflictDoesNotMoveHEAD(t *testing.T) {"
+      },
+      {
+        "name": "TestFetchRefNonInteractiveAndPrepareFetchedBranch",
+        "line": 734,
+        "declaration": "func TestFetchRefNonInteractiveAndPrepareFetchedBranch(t *testing.T) {"
+      },
+      {
+        "name": "TestPrepareFetchedBranchRefusesPreparedGitDirRewind",
+        "line": 789,
+        "declaration": "func TestPrepareFetchedBranchRefusesPreparedGitDirRewind(t *testing.T) {"
+      },
+      {
+        "name": "TestZeroOIDForGitDirMatchesObjectFormat",
+        "line": 845,
+        "declaration": "func TestZeroOIDForGitDirMatchesObjectFormat(t *testing.T) {"
+      },
+      {
+        "name": "TestPrepareExistingCloneNonInteractiveUpdatesBranch",
+        "line": 886,
+        "declaration": "func TestPrepareExistingCloneNonInteractiveUpdatesBranch(t *testing.T) {"
+      },
+      {
+        "name": "TestPrepareSourceIsShallowAndVerifiesRequiredCommit",
+        "line": 943,
+        "declaration": "func TestPrepareSourceIsShallowAndVerifiesRequiredCommit(t *testing.T) {"
+      },
+      {
+        "name": "TestPrepareSourceSupportsSHA256Remote",
+        "line": 1120,
+        "declaration": "func TestPrepareSourceSupportsSHA256Remote(t *testing.T) {"
+      },
+      {
+        "name": "TestPrepareSourceReacquiresMissingOrCorruptReceiptGitDir",
+        "line": 1177,
+        "declaration": "func TestPrepareSourceReacquiresMissingOrCorruptReceiptGitDir(t *testing.T) {"
+      },
+      {
+        "name": "TestPrepareSourceReceiptPreservesIndexAndRestoresHEAD",
+        "line": 1284,
+        "declaration": "func TestPrepareSourceReceiptPreservesIndexAndRestoresHEAD(t *testing.T) {"
+      },
+      {
+        "name": "TestCloneBloblessUsesExactCanonicalTag",
+        "line": 1360,
+        "declaration": "func TestCloneBloblessUsesExactCanonicalTag(t *testing.T) {"
+      },
+      {
+        "name": "TestCloneAndFetchRefSkipTags",
+        "line": 1440,
+        "declaration": "func TestCloneAndFetchRefSkipTags(t *testing.T) {"
+      },
+      {
+        "name": "TestCloneBloblessRetriesTransientTransportErrors",
+        "line": 1514,
+        "declaration": "func TestCloneBloblessRetriesTransientTransportErrors(t *testing.T) {"
+      },
+      {
+        "name": "TestCloneBloblessDoesNotRetryPermanentError",
+        "line": 1582,
+        "declaration": "func TestCloneBloblessDoesNotRetryPermanentError(t *testing.T) {"
+      },
+      {
+        "name": "TestCloneBloblessPreservesTransportFailureAtCallerDeadline",
+        "line": 1618,
+        "declaration": "func TestCloneBloblessPreservesTransportFailureAtCallerDeadline(t *testing.T) {"
+      },
+      {
+        "name": "TestRetryGitOperationCancellationRacePreservesBothCauses",
+        "line": 1669,
+        "declaration": "func TestRetryGitOperationCancellationRacePreservesBothCauses(t *testing.T) {"
+      },
+      {
+        "name": "TestRetryGitOperationCancellationBeforeNextAttemptPreservesFailure",
+        "line": 1690,
+        "declaration": "func TestRetryGitOperationCancellationBeforeNextAttemptPreservesFailure(t *testing.T) {"
+      },
+      {
+        "name": "TestRetryGitOperationLogsCancellationDuringBackoff",
+        "line": 1716,
+        "declaration": "func TestRetryGitOperationLogsCancellationDuringBackoff(t *testing.T) {"
+      },
+      {
+        "name": "TestTransientGitErrorIndependentSignatures",
+        "line": 1735,
+        "declaration": "func TestTransientGitErrorIndependentSignatures(t *testing.T) {"
+      },
+      {
+        "name": "TestTransientGitErrorRejectsStandaloneLocalIndexPackFailure",
+        "line": 1762,
+        "declaration": "func TestTransientGitErrorRejectsStandaloneLocalIndexPackFailure(t *testing.T) {"
+      },
+      {
+        "name": "TestBoundedGitErrorPreservesClassificationAfterTruncation",
+        "line": 1769,
+        "declaration": "func TestBoundedGitErrorPreservesClassificationAfterTruncation(t *testing.T) {"
+      },
+      {
+        "name": "TestRedactTruncatedCredentialPrefix",
+        "line": 1790,
+        "declaration": "func TestRedactTruncatedCredentialPrefix(t *testing.T) {"
+      },
+      {
+        "name": "TestRunGitClassifiesBeforeCredentialRedaction",
+        "line": 1799,
+        "declaration": "func TestRunGitClassifiesBeforeCredentialRedaction(t *testing.T) {"
+      },
+      {
+        "name": "TestRunGitCancellationKillsDescendants",
+        "line": 1820,
+        "declaration": "func TestRunGitCancellationKillsDescendants(t *testing.T) {"
+      },
+      {
+        "name": "TestKillCommandProcessGroupReportsExitedProcess",
+        "line": 1862,
+        "declaration": "func TestKillCommandProcessGroupReportsExitedProcess(t *testing.T) {"
+      },
+      {
+        "name": "TestRetryGitOperationBoundedExhaustion",
+        "line": 1873,
+        "declaration": "func TestRetryGitOperationBoundedExhaustion(t *testing.T) {"
+      },
+      {
+        "name": "TestRetryGitOperationRedactsExactLocalRemote",
+        "line": 1890,
+        "declaration": "func TestRetryGitOperationRedactsExactLocalRemote(t *testing.T) {"
+      },
+      {
+        "name": "TestFetchStartsBeforeRemoteLookupCompletes",
+        "line": 1913,
+        "declaration": "func TestFetchStartsBeforeRemoteLookupCompletes(t *testing.T) {"
+      },
+      {
+        "name": "TestRemoteLookupIncludesConfiguredAndActualOrigin",
+        "line": 1952,
+        "declaration": "func TestRemoteLookupIncludesConfiguredAndActualOrigin(t *testing.T) {"
+      },
+      {
+        "name": "TestRetryGitOperationPermanentFailures",
+        "line": 1977,
+        "declaration": "func TestRetryGitOperationPermanentFailures(t *testing.T) {"
+      },
+      {
+        "name": "TestFetchRefNonInteractiveRetriesTransientFailures",
+        "line": 2009,
+        "declaration": "func TestFetchRefNonInteractiveRetriesTransientFailures(t *testing.T) {"
+      },
+      {
+        "name": "TestPrepareExistingCloneRejectsCredentialedRemoteBeforeSetURL",
+        "line": 2043,
+        "declaration": "func TestPrepareExistingCloneRejectsCredentialedRemoteBeforeSetURL(t *testing.T) {"
+      },
+      {
+        "name": "TestExistingCloneCredentialOperationsKeepCredentialsOutOfArguments",
+        "line": 2085,
+        "declaration": "func TestExistingCloneCredentialOperationsKeepCredentialsOutOfArguments(t *testing.T) {"
+      },
+      {
+        "name": "TestValidatePreparedGitDirRejectsCredentialedOrigin",
+        "line": 2138,
+        "declaration": "func TestValidatePreparedGitDirRejectsCredentialedOrigin(t *testing.T) {"
+      },
+      {
+        "name": "TestValidatePreparedGitDirRejectsMalformedCredentialedOrigin",
+        "line": 2157,
+        "declaration": "func TestValidatePreparedGitDirRejectsMalformedCredentialedOrigin(t *testing.T) {"
+      },
+      {
+        "name": "TestValidatePreparedGitDirAllowsAtInHTTPSOriginPath",
+        "line": 2178,
+        "declaration": "func TestValidatePreparedGitDirAllowsAtInHTTPSOriginPath(t *testing.T) {"
+      },
+      {
+        "name": "TestFetchRefNonInteractiveFullRefPreparesDetachedHEAD",
+        "line": 2193,
+        "declaration": "func TestFetchRefNonInteractiveFullRefPreparesDetachedHEAD(t *testing.T) {"
+      },
+      {
+        "name": "TestCredentialEnvKeepsSecretsOutOfHelperCommand",
+        "line": 2253,
+        "declaration": "func TestCredentialEnvKeepsSecretsOutOfHelperCommand(t *testing.T) {"
+      },
+      {
+        "name": "TestCredentialEnvScopesCredentialsToOriginalAuthority",
+        "line": 2300,
+        "declaration": "func TestCredentialEnvScopesCredentialsToOriginalAuthority(t *testing.T) {"
+      },
+      {
+        "name": "TestCredentialEnvRejectsCredentialedHTTPWithoutAuthority",
+        "line": 2326,
+        "declaration": "func TestCredentialEnvRejectsCredentialedHTTPWithoutAuthority(t *testing.T) {"
+      },
+      {
+        "name": "TestCredentialEnvNoCredentials",
+        "line": 2333,
+        "declaration": "func TestCredentialEnvNoCredentials(t *testing.T) {"
+      },
+      {
+        "name": "TestCredentialEnvAllowsFileURLPathWithAtSign",
+        "line": 2347,
+        "declaration": "func TestCredentialEnvAllowsFileURLPathWithAtSign(t *testing.T) {"
+      },
+      {
+        "name": "TestCredentialEnvAllowsSCPStyleRootPathWithAtSign",
+        "line": 2362,
+        "declaration": "func TestCredentialEnvAllowsSCPStyleRootPathWithAtSign(t *testing.T) {"
+      },
+      {
+        "name": "TestCredentialEnvRejectsQueryAndFragment",
+        "line": 2377,
+        "declaration": "func TestCredentialEnvRejectsQueryAndFragment(t *testing.T) {"
+      },
+      {
+        "name": "TestCredentialEnvTokenAsUsername",
+        "line": 2394,
+        "declaration": "func TestCredentialEnvTokenAsUsername(t *testing.T) {"
+      },
+      {
+        "name": "TestCredentialEnvPreservesSSHUsername",
+        "line": 2413,
+        "declaration": "func TestCredentialEnvPreservesSSHUsername(t *testing.T) {"
+      },
+      {
+        "name": "TestCredentialEnvRejectsGitProtocolUsername",
+        "line": 2427,
+        "declaration": "func TestCredentialEnvRejectsGitProtocolUsername(t *testing.T) {"
+      },
+      {
+        "name": "TestCredentialEnvRejectsSSHTokenUsername",
+        "line": 2434,
+        "declaration": "func TestCredentialEnvRejectsSSHTokenUsername(t *testing.T) {"
+      },
+      {
+        "name": "TestCredentialEnvRejectsSSHPassword",
+        "line": 2441,
+        "declaration": "func TestCredentialEnvRejectsSSHPassword(t *testing.T) {"
+      },
+      {
+        "name": "TestCredentialEnvRejectsMalformedSSHPassword",
+        "line": 2448,
+        "declaration": "func TestCredentialEnvRejectsMalformedSSHPassword(t *testing.T) {"
+      },
+      {
+        "name": "TestCloneBloblessRejectsMalformedCredentialURLBeforeGit",
+        "line": 2466,
+        "declaration": "func TestCloneBloblessRejectsMalformedCredentialURLBeforeGit(t *testing.T) {"
+      },
+      {
+        "name": "TestCloneBloblessRejectsMalformedHTTPSUserinfoBeforeGit",
+        "line": 2498,
+        "declaration": "func TestCloneBloblessRejectsMalformedHTTPSUserinfoBeforeGit(t *testing.T) {"
+      },
+      {
+        "name": "TestCloneBloblessRejectsMalformedHTTPParseErrorBeforeGit",
+        "line": 2530,
+        "declaration": "func TestCloneBloblessRejectsMalformedHTTPParseErrorBeforeGit(t *testing.T) {"
+      },
+      {
+        "name": "TestCloneBloblessRejectsMalformedGitStyleCredentialBeforeGit",
+        "line": 2562,
+        "declaration": "func TestCloneBloblessRejectsMalformedGitStyleCredentialBeforeGit(t *testing.T) {"
+      },
+      {
+        "name": "TestCloneBloblessRejectsPathSplitHTTPCredentialsBeforeGit",
+        "line": 2594,
+        "declaration": "func TestCloneBloblessRejectsPathSplitHTTPCredentialsBeforeGit(t *testing.T) {"
+      },
+      {
+        "name": "TestCredentialEnvRejectsHTTPSLikeUserinfoTypos",
+        "line": 2626,
+        "declaration": "func TestCredentialEnvRejectsHTTPSLikeUserinfoTypos(t *testing.T) {"
+      },
+      {
+        "name": "TestCredentialEnvAllowsAtInHTTPSPath",
+        "line": 2640,
+        "declaration": "func TestCredentialEnvAllowsAtInHTTPSPath(t *testing.T) {"
+      },
+      {
+        "name": "TestNonInteractiveGitEnvForcesSSHBatchMode",
+        "line": 2654,
+        "declaration": "func TestNonInteractiveGitEnvForcesSSHBatchMode(t *testing.T) {"
+      },
+      {
+        "name": "TestNonInteractiveGitEnvDefaultSSHBatchMode",
+        "line": 2674,
+        "declaration": "func TestNonInteractiveGitEnvDefaultSSHBatchMode(t *testing.T) {"
+      },
+      {
+        "name": "TestNonInteractiveGitEnvStripsQuotedBatchMode",
+        "line": 2683,
+        "declaration": "func TestNonInteractiveGitEnvStripsQuotedBatchMode(t *testing.T) {"
+      },
+      {
+        "name": "TestNonInteractiveGitEnvPreservesProxyCommand",
+        "line": 2711,
+        "declaration": "func TestNonInteractiveGitEnvPreservesProxyCommand(t *testing.T) {"
+      },
+      {
+        "name": "TestNonInteractiveGitEnvQuotesShellMetacharacters",
+        "line": 2728,
+        "declaration": "func TestNonInteractiveGitEnvQuotesShellMetacharacters(t *testing.T) {"
+      },
+      {
+        "name": "TestNonInteractiveGitEnvPreservesShellExpansion",
+        "line": 2745,
+        "declaration": "func TestNonInteractiveGitEnvPreservesShellExpansion(t *testing.T) {"
+      },
+      {
+        "name": "TestNonInteractiveGitEnvPreservesEscapedDollar",
+        "line": 2762,
+        "declaration": "func TestNonInteractiveGitEnvPreservesEscapedDollar(t *testing.T) {"
+      },
+      {
+        "name": "TestSetBatchPoolSizeUpdatesExistingAndNewPools",
+        "line": 2779,
+        "declaration": "func TestSetBatchPoolSizeUpdatesExistingAndNewPools(t *testing.T) {"
+      },
+      {
+        "name": "TestReadNullDelimitedRejectsPartialFinalRecord",
+        "line": 2803,
+        "declaration": "func TestReadNullDelimitedRejectsPartialFinalRecord(t *testing.T) {"
+      },
+      {
+        "name": "TestStreamTreeRecordsPreservesDeadline",
+        "line": 2816,
+        "declaration": "func TestStreamTreeRecordsPreservesDeadline(t *testing.T) {"
+      },
+      {
+        "name": "TestBatchPoolBoundsConcurrentProcesses",
+        "line": 2835,
+        "declaration": "func TestBatchPoolBoundsConcurrentProcesses(t *testing.T) {"
+      },
+      {
+        "name": "run",
+        "line": 2863,
+        "declaration": "func run(t *testing.T, name string, args ...string) {"
+      },
+      {
+        "name": "assertArtifactWorktreeConfig",
+        "line": 2868,
+        "declaration": "func assertArtifactWorktreeConfig(t *testing.T, ctx context.Context, gitDir string) {"
+      },
+      {
+        "name": "runOutput",
+        "line": 2885,
+        "declaration": "func runOutput(t *testing.T, name string, args ...string) string {"
+      }
+    ]
+  },
+  {
+    "source": "internal/gitstore/gitstore.go",
+    "plan": "files/internal-gitstore-gitstore.go.md",
+    "lines": 2415,
+    "sha256": "03ddde865d501919ba69e10bcc88436676fe29b8d5ba9666845b3adf92991a9e",
+    "symbols": [
+      {
+        "name": "Error",
+        "line": 61,
+        "declaration": "func (e *GitOperationError) Error() string {"
+      },
+      {
+        "name": "Unwrap",
+        "line": 88,
+        "declaration": "func (e *GitOperationError) Unwrap() []error {"
+      },
+      {
+        "name": "Error",
+        "line": 115,
+        "declaration": "func (e *redactedCause) Error() string { return e.message }"
+      },
+      {
+        "name": "Unwrap",
+        "line": 116,
+        "declaration": "func (e *redactedCause) Unwrap() error { return e.cause }"
+      },
+      {
+        "name": "Error",
+        "line": 118,
+        "declaration": "func (e *gitCommandError) Error() string {"
+      },
+      {
+        "name": "Unwrap",
+        "line": 135,
+        "declaration": "func (e *gitCommandError) Unwrap() []error {"
+      },
+      {
+        "name": "Write",
+        "line": 178,
+        "declaration": "func (b *boundedGitError) Write(p []byte) (int, error) {"
+      },
+      {
+        "name": "String",
+        "line": 199,
+        "declaration": "func (b *boundedGitError) String() string {"
+      },
+      {
+        "name": "Retryable",
+        "line": 206,
+        "declaration": "func (b *boundedGitError) Retryable() bool {"
+      },
+      {
+        "name": "redactTruncatedCredentialPrefix",
+        "line": 210,
+        "declaration": "func redactTruncatedCredentialPrefix(message string, credentials []string) string {"
+      },
+      {
+        "name": "New",
+        "line": 236,
+        "declaration": "func New(logger *slog.Logger) *Store {"
+      },
+      {
+        "name": "Close",
+        "line": 249,
+        "declaration": "func (s *Store) Close() {"
+      },
+      {
+        "name": "SetBatchPoolSize",
+        "line": 267,
+        "declaration": "func (s *Store) SetBatchPoolSize(n int) {"
+      },
+      {
+        "name": "CloneBlobless",
+        "line": 282,
+        "declaration": "func (s *Store) CloneBlobless(ctx context.Context, cfg model.RepoConfig) error {"
+      },
+      {
+        "name": "CloneBloblessNonInteractive",
+        "line": 286,
+        "declaration": "func (s *Store) CloneBloblessNonInteractive(ctx context.Context, cfg model.RepoConfig) error {"
+      },
+      {
+        "name": "cloneBlobless",
+        "line": 290,
+        "declaration": "func (s *Store) cloneBlobless(ctx context.Context, cfg model.RepoConfig, extraEnv []string) error {"
+      },
+      {
+        "name": "PrepareSource",
+        "line": 364,
+        "declaration": "func (s *Store) PrepareSource(ctx context.Context, cfg model.RepoConfig, requirement model.SourceRequirement) (model.PreparedSource, error) {"
+      },
+      {
+        "name": "configureArtifactWorktree",
+        "line": 472,
+        "declaration": "func configureArtifactWorktree(ctx context.Context, gitDir string) error {"
+      },
+      {
+        "name": "cloneExactRef",
+        "line": 488,
+        "declaration": "func cloneExactRef(ctx context.Context, target string, safeURL string, env []string, ref string, depth int) error {"
+      },
+      {
+        "name": "requiredCommitAvailable",
+        "line": 540,
+        "declaration": "func requiredCommitAvailable(ctx context.Context, gitDir string, commit string) (bool, error) {"
+      },
+      {
+        "name": "prepareFixedHEAD",
+        "line": 563,
+        "declaration": "func prepareFixedHEAD(ctx context.Context, gitDir string, commit string, resetIndex bool) error {"
+      },
+      {
+        "name": "installGitDir",
+        "line": 581,
+        "declaration": "func installGitDir(candidate string, destination string) error {"
+      },
+      {
+        "name": "invalidateBatchPool",
+        "line": 605,
+        "declaration": "func (s *Store) invalidateBatchPool(gitDir string) {"
+      },
+      {
+        "name": "retryGitOperation",
+        "line": 615,
+        "declaration": "func (s *Store) retryGitOperation(ctx context.Context, operation GitOperation, repoName string, attempt func() error) error {"
+      },
+      {
+        "name": "retryGitOperationForRemotes",
+        "line": 619,
+        "declaration": "func (s *Store) retryGitOperationForRemotes(ctx context.Context, operation GitOperation, repoName string, remotes []string, attempt func() error) error {"
+      },
+      {
+        "name": "retryGitOperationForRemoteLookup",
+        "line": 625,
+        "declaration": "func (s *Store) retryGitOperationForRemoteLookup(ctx context.Context, operation GitOperation, repoName string, remotesForLogging func() ([]string, bool), attempt func() error) error {"
+      },
+      {
+        "name": "gitOperationCauses",
+        "line": 710,
+        "declaration": "func gitOperationCauses(err error) (cause error, contextErr error, retryable bool) {"
+      },
+      {
+        "name": "equalJitter",
+        "line": 717,
+        "declaration": "func equalJitter(maximum time.Duration) time.Duration {"
+      },
+      {
+        "name": "waitForGitRetry",
+        "line": 725,
+        "declaration": "func waitForGitRetry(ctx context.Context, delay time.Duration) error {"
+      },
+      {
+        "name": "isTransientGitError",
+        "line": 736,
+        "declaration": "func isTransientGitError(err error) bool {"
+      },
+      {
+        "name": "containsGitSymptom",
+        "line": 783,
+        "declaration": "func containsGitSymptom(message string, symptoms []string) bool {"
+      },
+      {
+        "name": "isTransientGitMessage",
+        "line": 792,
+        "declaration": "func isTransientGitMessage(message string) bool {"
+      },
+      {
+        "name": "Fetch",
+        "line": 798,
+        "declaration": "func (s *Store) Fetch(ctx context.Context, repo model.RepoConfig) error {"
+      },
+      {
+        "name": "FetchRefNonInteractive",
+        "line": 812,
+        "declaration": "func (s *Store) FetchRefNonInteractive(ctx context.Context, repo model.RepoConfig, ref string) error {"
+      },
+      {
+        "name": "FetchRefWithCredentials",
+        "line": 816,
+        "declaration": "func (s *Store) FetchRefWithCredentials(ctx context.Context, repo model.RepoConfig, ref string) error {"
+      },
+      {
+        "name": "fetchRef",
+        "line": 824,
+        "declaration": "func (s *Store) fetchRef(ctx context.Context, repo model.RepoConfig, ref string, env []string) error {"
+      },
+      {
+        "name": "startRemotesForLogging",
+        "line": 841,
+        "declaration": "func (s *Store) startRemotesForLogging(ctx context.Context, repo model.RepoConfig) (func() ([]string, bool), context.CancelFunc) {"
+      },
+      {
+        "name": "PrepareExistingCloneNonInteractive",
+        "line": 874,
+        "declaration": "func (s *Store) PrepareExistingCloneNonInteractive(ctx context.Context, repo model.RepoConfig) error {"
+      },
+      {
+        "name": "ConfigureRemoteNonInteractive",
+        "line": 887,
+        "declaration": "func (s *Store) ConfigureRemoteNonInteractive(ctx context.Context, repo model.RepoConfig) error {"
+      },
+      {
+        "name": "ConfigureRemoteWithCredentials",
+        "line": 891,
+        "declaration": "func (s *Store) ConfigureRemoteWithCredentials(ctx context.Context, repo model.RepoConfig) error {"
+      },
+      {
+        "name": "configureRemote",
+        "line": 899,
+        "declaration": "func (s *Store) configureRemote(ctx context.Context, repo model.RepoConfig, targetRemote string, env []string) error {"
+      },
+      {
+        "name": "ValidateAmbientRemote",
+        "line": 912,
+        "declaration": "func (s *Store) ValidateAmbientRemote(repo model.RepoConfig) error {"
+      },
+      {
+        "name": "PrepareFetchedBranch",
+        "line": 926,
+        "declaration": "func (s *Store) PrepareFetchedBranch(ctx context.Context, repo model.RepoConfig, ref string) error {"
+      },
+      {
+        "name": "refOIDOrZero",
+        "line": 984,
+        "declaration": "func refOIDOrZero(ctx context.Context, gitDir string, refName string) (string, error) {"
+      },
+      {
+        "name": "rollbackIndexTransition",
+        "line": 992,
+        "declaration": "func rollbackIndexTransition(ctx context.Context, gitDir string, fromOID string, toOID string, cause error) error {"
+      },
+      {
+        "name": "restoreRef",
+        "line": 999,
+        "declaration": "func restoreRef(ctx context.Context, gitDir string, refName string, oldOID string, newOID string) error {"
+      },
+      {
+        "name": "currentOrEmptyTreeOID",
+        "line": 1006,
+        "declaration": "func currentOrEmptyTreeOID(ctx context.Context, gitDir string) (string, error) {"
+      },
+      {
+        "name": "readTreeTransition",
+        "line": 1021,
+        "declaration": "func readTreeTransition(ctx context.Context, gitDir string, oldOID string, newOID string) error {"
+      },
+      {
+        "name": "preparedBranchExpectedOID",
+        "line": 1026,
+        "declaration": "func (s *Store) preparedBranchExpectedOID(ctx context.Context, repo model.RepoConfig, branch string, oid string) (string, error) {"
+      },
+      {
+        "name": "zeroOIDForGitDir",
+        "line": 1041,
+        "declaration": "func zeroOIDForGitDir(ctx context.Context, gitDir string) (string, error) {"
+      },
+      {
+        "name": "ValidatePreparedGitDir",
+        "line": 1056,
+        "declaration": "func (s *Store) ValidatePreparedGitDir(ctx context.Context, repo model.RepoConfig) error {"
+      },
+      {
+        "name": "ResolveHEAD",
+        "line": 1077,
+        "declaration": "func (s *Store) ResolveHEAD(ctx context.Context, repo model.RepoConfig) (oid string, ref string, err error) {"
+      },
+      {
+        "name": "BuildTreeIndex",
+        "line": 1090,
+        "declaration": "func (s *Store) BuildTreeIndex(ctx context.Context, repo model.RepoConfig, headOID string) ([]model.BaseNode, error) {"
+      },
+      {
+        "name": "streamTreeRecords",
+        "line": 1135,
+        "declaration": "func streamTreeRecords(ctx context.Context, gitDir string, headOID string, fn func(string)) error {"
+      },
+      {
+        "name": "readNullDelimited",
+        "line": 1176,
+        "declaration": "func readNullDelimited(r io.Reader, fn func(string)) error {"
+      },
+      {
+        "name": "parseTreeRecord",
+        "line": 1198,
+        "declaration": "func parseTreeRecord(repoID model.RepoID, line string) (model.BaseNode, string, bool) {"
+      },
+      {
+        "name": "batchResolveSizes",
+        "line": 1242,
+        "declaration": "func (s *Store) batchResolveSizes(ctx context.Context, repo model.RepoConfig, nodes []model.BaseNode, oids []string, index map[string][]int) error {"
+      },
+      {
+        "name": "applyBatchCheckLine",
+        "line": 1312,
+        "declaration": "func applyBatchCheckLine(nodes []model.BaseNode, index map[string][]int, line string) {"
+      },
+      {
+        "name": "BlobToCache",
+        "line": 1332,
+        "declaration": "func (s *Store) BlobToCache(ctx context.Context, repo model.RepoConfig, objectOID string, dstPath string) (size int64, err error) {"
+      },
+      {
+        "name": "fetchBatchToFile",
+        "line": 1373,
+        "declaration": "func fetchBatchToFile(ctx context.Context, batch *batchCatFile, objectOID string, dstPath string) (int64, error) {"
+      },
+      {
+        "name": "ReadBlob",
+        "line": 1389,
+        "declaration": "func (s *Store) ReadBlob(ctx context.Context, repo model.RepoConfig, objectOID string, maxBytes int64) ([]byte, error) {"
+      },
+      {
+        "name": "readBatchBlob",
+        "line": 1429,
+        "declaration": "func readBatchBlob(ctx context.Context, batch *batchCatFile, objectOID string, maxBytes int64) ([]byte, error) {"
+      },
+      {
+        "name": "VerifyBlob",
+        "line": 1444,
+        "declaration": "func (s *Store) VerifyBlob(ctx context.Context, repo model.RepoConfig, objectOID string, cachePath string) (bool, error) {"
+      },
+      {
+        "name": "getPool",
+        "line": 1452,
+        "declaration": "func (s *Store) getPool(gitDir string) (*batchPool, error) {"
+      },
+      {
+        "name": "acquire",
+        "line": 1480,
+        "declaration": "func (p *batchPool) acquire(ctx context.Context) (*batchCatFile, error) {"
+      },
+      {
+        "name": "release",
+        "line": 1528,
+        "declaration": "func (p *batchPool) release(b *batchCatFile) {"
+      },
+      {
+        "name": "discard",
+        "line": 1546,
+        "declaration": "func (p *batchPool) discard(b *batchCatFile) {"
+      },
+      {
+        "name": "signalLocked",
+        "line": 1556,
+        "declaration": "func (p *batchPool) signalLocked() {"
+      },
+      {
+        "name": "closeAll",
+        "line": 1561,
+        "declaration": "func (p *batchPool) closeAll() {"
+      },
+      {
+        "name": "setMaxSize",
+        "line": 1581,
+        "declaration": "func (p *batchPool) setMaxSize(n int) {"
+      },
+      {
+        "name": "newBatchCatFile",
+        "line": 1612,
+        "declaration": "func newBatchCatFile(gitDir string, logger *slog.Logger) (*batchCatFile, error) {"
+      },
+      {
+        "name": "alive",
+        "line": 1638,
+        "declaration": "func (b *batchCatFile) alive() bool {"
+      },
+      {
+        "name": "close",
+        "line": 1642,
+        "declaration": "func (b *batchCatFile) close() {"
+      },
+      {
+        "name": "kill",
+        "line": 1646,
+        "declaration": "func (b *batchCatFile) kill() {"
+      },
+      {
+        "name": "shutdown",
+        "line": 1651,
+        "declaration": "func (b *batchCatFile) shutdown(kill bool) {"
+      },
+      {
+        "name": "fetchToFile",
+        "line": 1671,
+        "declaration": "func (b *batchCatFile) fetchToFile(oid string, dstPath string) (int64, error) {"
+      },
+      {
+        "name": "readBlob",
+        "line": 1727,
+        "declaration": "func (b *batchCatFile) readBlob(oid string, maxBytes int64) ([]byte, error) {"
+      },
+      {
+        "name": "readObjectSize",
+        "line": 1761,
+        "declaration": "func (b *batchCatFile) readObjectSize(oid string) (int64, error) {"
+      },
+      {
+        "name": "CommitTimestamp",
+        "line": 1792,
+        "declaration": "func (s *Store) CommitTimestamp(ctx context.Context, repo model.RepoConfig, oid string) (int64, error) {"
+      },
+      {
+        "name": "ReadTreeHEAD",
+        "line": 1806,
+        "declaration": "func (s *Store) ReadTreeHEAD(ctx context.Context, repo model.RepoConfig) error {"
+      },
+      {
+        "name": "EnsureIndexInitialized",
+        "line": 1812,
+        "declaration": "func (s *Store) EnsureIndexInitialized(ctx context.Context, repo model.RepoConfig) error {"
+      },
+      {
+        "name": "ConfigureStatusOptimization",
+        "line": 1842,
+        "declaration": "func (s *Store) ConfigureStatusOptimization(ctx context.Context, repo model.RepoConfig, stateRoot string) error {"
+      },
+      {
+        "name": "ComputeAheadBehind",
+        "line": 1880,
+        "declaration": "func (s *Store) ComputeAheadBehind(ctx context.Context, repo model.RepoConfig) (ahead int, behind int, diverged bool, err error) {"
+      },
+      {
+        "name": "runGit",
+        "line": 1903,
+        "declaration": "func runGit(ctx context.Context, gitDir string, args ...string) (string, error) {"
+      },
+      {
+        "name": "runGitWithEnv",
+        "line": 1907,
+        "declaration": "func runGitWithEnv(ctx context.Context, gitDir string, extraEnv []string, args ...string) (string, error) {"
+      },
+      {
+        "name": "runGitDiscardOutputWithEnv",
+        "line": 1911,
+        "declaration": "func runGitDiscardOutputWithEnv(ctx context.Context, gitDir string, extraEnv []string, args ...string) error {"
+      },
+      {
+        "name": "runGitWithEnvCapture",
+        "line": 1916,
+        "declaration": "func runGitWithEnvCapture(ctx context.Context, gitDir string, extraEnv []string, captureOutput bool, args ...string) (string, error) {"
+      },
+      {
+        "name": "configureCancelableCommand",
+        "line": 1968,
+        "declaration": "func configureCancelableCommand(cmd *exec.Cmd) {"
+      },
+      {
+        "name": "credentialEnv",
+        "line": 1976,
+        "declaration": "func credentialEnv(rawURL string) (safeURL string, env []string, err error) {"
+      },
+      {
+        "name": "isHTTPRemote",
+        "line": 2047,
+        "declaration": "func isHTTPRemote(rawURL string, scheme string) bool {"
+      },
+      {
+        "name": "isMalformedHTTPUserinfo",
+        "line": 2058,
+        "declaration": "func isMalformedHTTPUserinfo(rawURL string, u *url.URL) bool {"
+      },
+      {
+        "name": "remoteHasInlineCredentials",
+        "line": 2068,
+        "declaration": "func remoteHasInlineCredentials(rawURL string) bool {"
+      },
+      {
+        "name": "malformedUserinfoInRemote",
+        "line": 2086,
+        "declaration": "func malformedUserinfoInRemote(rawURL string, u *url.URL) bool {"
+      },
+      {
+        "name": "rawUserinfoCandidateHasPassword",
+        "line": 2099,
+        "declaration": "func rawUserinfoCandidateHasPassword(raw string) bool {"
+      },
+      {
+        "name": "schemeLessUserinfoHasPassword",
+        "line": 2136,
+        "declaration": "func schemeLessUserinfoHasPassword(raw string) bool {"
+      },
+      {
+        "name": "isSCPStyleRemote",
+        "line": 2156,
+        "declaration": "func isSCPStyleRemote(raw string) bool {"
+      },
+      {
+        "name": "nonInteractiveGitEnv",
+        "line": 2170,
+        "declaration": "func nonInteractiveGitEnv() []string {"
+      },
+      {
+        "name": "sshBatchModeCommand",
+        "line": 2174,
+        "declaration": "func sshBatchModeCommand(existing string) string {"
+      },
+      {
+        "name": "splitShellFields",
+        "line": 2203,
+        "declaration": "func splitShellFields(s string) []string {"
+      },
+      {
+        "name": "isBatchModeOption",
+        "line": 2251,
+        "declaration": "func isBatchModeOption(opt string) bool {"
+      },
+      {
+        "name": "shellQuote",
+        "line": 2259,
+        "declaration": "func shellQuote(s string) string {"
+      },
+      {
+        "name": "fsmonitorHookScript",
+        "line": 2272,
+        "declaration": "func fsmonitorHookScript(stateRoot, exe, repoName string) string {"
+      },
+      {
+        "name": "shellScriptQuote",
+        "line": 2276,
+        "declaration": "func shellScriptQuote(s string) string {"
+      },
+      {
+        "name": "doubleQuote",
+        "line": 2286,
+        "declaration": "func doubleQuote(s string) string {"
+      },
+      {
+        "name": "isShellSafe",
+        "line": 2305,
+        "declaration": "func isShellSafe(s string) bool {"
+      },
+      {
+        "name": "isShellSafeScriptValue",
+        "line": 2318,
+        "declaration": "func isShellSafeScriptValue(s string) bool {"
+      },
+      {
+        "name": "fetchRefTarget",
+        "line": 2331,
+        "declaration": "func fetchRefTarget(repo model.RepoConfig, ref string) (fetchRefInfo, error) {"
+      },
+      {
+        "name": "branchName",
+        "line": 2352,
+        "declaration": "func branchName(ref string) string {"
+      },
+      {
+        "name": "rootNode",
+        "line": 2369,
+        "declaration": "func rootNode(repoID model.RepoID) model.BaseNode {"
+      },
+      {
+        "name": "normalizeGitType",
+        "line": 2380,
+        "declaration": "func normalizeGitType(t string, mode uint32) string {"
+      },
+      {
+        "name": "addImplicitDirs",
+        "line": 2395,
+        "declaration": "func addImplicitDirs(repoID model.RepoID, nodes []model.BaseNode) []model.BaseNode {"
+      }
+    ]
+  },
+  {
+    "source": "internal/gitstore/process_unix_test.go",
+    "plan": "files/internal-gitstore-process_unix_test.go.md",
+    "lines": 128,
+    "sha256": "578ebbd017296670dfec6d6c9f4026c55eb33ab560e7e867e0c8d1fd00ff6c0a",
+    "symbols": [
+      {
+        "name": "TestRunGitCancellationClosesEscapedDescriptorPipes",
+        "line": 20,
+        "declaration": "func TestRunGitCancellationClosesEscapedDescriptorPipes(t *testing.T) {"
+      },
+      {
+        "name": "TestStreamTreeRecordsCancellationClosesEscapedDescriptorPipes",
+        "line": 27,
+        "declaration": "func TestStreamTreeRecordsCancellationClosesEscapedDescriptorPipes(t *testing.T) {"
+      },
+      {
+        "name": "TestBatchResolveSizesCancellationClosesEscapedDescriptorPipes",
+        "line": 33,
+        "declaration": "func TestBatchResolveSizesCancellationClosesEscapedDescriptorPipes(t *testing.T) {"
+      },
+      {
+        "name": "assertEscapedGitCancellationIsBounded",
+        "line": 45,
+        "declaration": "func assertEscapedGitCancellationIsBounded(t *testing.T, call func(context.Context) error) {"
+      },
+      {
+        "name": "TestRunGitEscapedDescriptorHelper",
+        "line": 109,
+        "declaration": "func TestRunGitEscapedDescriptorHelper(t *testing.T) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/gitstore/process_unix.go",
+    "plan": "files/internal-gitstore-process_unix.go.md",
+    "lines": 25,
+    "sha256": "97cda01dbc7c715816a4131e01c877a02223f0e70c323bfa5145fda701625e8c",
+    "symbols": [
+      {
+        "name": "configureCommandProcessGroup",
+        "line": 11,
+        "declaration": "func configureCommandProcessGroup(cmd *exec.Cmd) {"
+      },
+      {
+        "name": "killCommandProcessGroup",
+        "line": 15,
+        "declaration": "func killCommandProcessGroup(cmd *exec.Cmd) error {"
+      }
+    ]
+  },
+  {
+    "source": "internal/gitstore/process_windows.go",
+    "plan": "files/internal-gitstore-process_windows.go.md",
+    "lines": 17,
+    "sha256": "18e73e3f0d309c502c69907911e6ce986738abf6eec6127595ec71c3cc55e5f7",
+    "symbols": [
+      {
+        "name": "configureCommandProcessGroup",
+        "line": 10,
+        "declaration": "func configureCommandProcessGroup(_ *exec.Cmd) {}"
+      },
+      {
+        "name": "killCommandProcessGroup",
+        "line": 12,
+        "declaration": "func killCommandProcessGroup(cmd *exec.Cmd) error {"
+      }
+    ]
+  },
+  {
+    "source": "internal/hydrator/hydrator_benchmark_test.go",
+    "plan": "files/internal-hydrator-hydrator_benchmark_test.go.md",
+    "lines": 337,
+    "sha256": "f5053d635f88809245e05030719622ac9d6b56adb5435a8be4cbd7023066c6d5",
+    "symbols": [
+      {
+        "name": "BenchmarkAsyncHydration",
+        "line": 17,
+        "declaration": "func BenchmarkAsyncHydration(b *testing.B) {"
+      },
+      {
+        "name": "BenchmarkAsyncHydrationDuplicateReads",
+        "line": 65,
+        "declaration": "func BenchmarkAsyncHydrationDuplicateReads(b *testing.B) {"
+      },
+      {
+        "name": "BenchmarkQueuedDuplicatePrefetch",
+        "line": 99,
+        "declaration": "func BenchmarkQueuedDuplicatePrefetch(b *testing.B) {"
+      },
+      {
+        "name": "BenchmarkQueuedCachedPrefetch",
+        "line": 137,
+        "declaration": "func BenchmarkQueuedCachedPrefetch(b *testing.B) {"
+      },
+      {
+        "name": "BenchmarkQueuedPrefetchWorkerRamp",
+        "line": 181,
+        "declaration": "func BenchmarkQueuedPrefetchWorkerRamp(b *testing.B) {"
+      },
+      {
+        "name": "BenchmarkAsyncHydrationGitStore",
+        "line": 215,
+        "declaration": "func BenchmarkAsyncHydrationGitStore(b *testing.B) {"
+      },
+      {
+        "name": "hydrateBenchmarkNodes",
+        "line": 262,
+        "declaration": "func hydrateBenchmarkNodes(b *testing.B, h *Service, cfg model.RepoConfig, nodes []model.BaseNode, callerWorkers int) {"
+      },
+      {
+        "name": "waitBenchmarkHydratorIdle",
+        "line": 283,
+        "declaration": "func waitBenchmarkHydratorIdle(b *testing.B, h *Service, repoID model.RepoID) {"
+      },
+      {
+        "name": "createBenchmarkGitRepo",
+        "line": 304,
+        "declaration": "func createBenchmarkGitRepo(b *testing.B, objects int) (workDir string, gitDir string) {"
+      },
+      {
+        "name": "runBenchmarkGit",
+        "line": 329,
+        "declaration": "func runBenchmarkGit(b *testing.B, dir string, args ...string) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/hydrator/hydrator_test.go",
+    "plan": "files/internal-hydrator-hydrator_test.go.md",
+    "lines": 774,
+    "sha256": "4dcf37375a533dbc64090283192b4e35a19e3dc7dec160498ca7d9ec0e1ae0fe",
+    "symbols": [
+      {
+        "name": "TestClassifyPriority",
+        "line": 17,
+        "declaration": "func TestClassifyPriority(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureHydratedRefetchesTruncatedKnownBlob",
+        "line": 29,
+        "declaration": "func TestEnsureHydratedRefetchesTruncatedKnownBlob(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureHydratedUsesValidKnownBlobCacheHit",
+        "line": 68,
+        "declaration": "func TestEnsureHydratedUsesValidKnownBlobCacheHit(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureHydratedUsesValidUnknownSizeCacheHit",
+        "line": 99,
+        "declaration": "func TestEnsureHydratedUsesValidUnknownSizeCacheHit(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureHydratedRefetchesUnknownSizeCacheHit",
+        "line": 130,
+        "declaration": "func TestEnsureHydratedRefetchesUnknownSizeCacheHit(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureHydratedVerifiesUnknownCacheHitOnce",
+        "line": 159,
+        "declaration": "func TestEnsureHydratedVerifiesUnknownCacheHitOnce(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureHydratedJoinsActiveFetch",
+        "line": 204,
+        "declaration": "func TestEnsureHydratedJoinsActiveFetch(t *testing.T) {"
+      },
+      {
+        "name": "TestEnqueueDedupesAndUpgradesPriority",
+        "line": 244,
+        "declaration": "func TestEnqueueDedupesAndUpgradesPriority(t *testing.T) {"
+      },
+      {
+        "name": "TestQueuedHydrationUsesValidCacheHit",
+        "line": 267,
+        "declaration": "func TestQueuedHydrationUsesValidCacheHit(t *testing.T) {"
+      },
+      {
+        "name": "TestQueuedHydrationWakesWorkersForBacklog",
+        "line": 316,
+        "declaration": "func TestQueuedHydrationWakesWorkersForBacklog(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureHydratedVerificationIgnoresLeaderTimeout",
+        "line": 341,
+        "declaration": "func TestEnsureHydratedVerificationIgnoresLeaderTimeout(t *testing.T) {"
+      },
+      {
+        "name": "TestValidateCachedBlobKeepsFileOnVerifyError",
+        "line": 387,
+        "declaration": "func TestValidateCachedBlobKeepsFileOnVerifyError(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureHydratedRevalidatesChangedCacheFile",
+        "line": 431,
+        "declaration": "func TestEnsureHydratedRevalidatesChangedCacheFile(t *testing.T) {"
+      },
+      {
+        "name": "TestValidateCachedBlobRejectsReplacementDuringVerification",
+        "line": 469,
+        "declaration": "func TestValidateCachedBlobRejectsReplacementDuringVerification(t *testing.T) {"
+      },
+      {
+        "name": "TestOpenHydratedPinsVerifiedCacheFile",
+        "line": 509,
+        "declaration": "func TestOpenHydratedPinsVerifiedCacheFile(t *testing.T) {"
+      },
+      {
+        "name": "TestReadCachedBlobRejectsShortRead",
+        "line": 539,
+        "declaration": "func TestReadCachedBlobRejectsShortRead(t *testing.T) {"
+      },
+      {
+        "name": "TestStopWaitsForWorkerAndRejectsLaterWork",
+        "line": 549,
+        "declaration": "func TestStopWaitsForWorkerAndRejectsLaterWork(t *testing.T) {"
+      },
+      {
+        "name": "TestReadBlobRejectsKnownOversizedWithoutFetch",
+        "line": 586,
+        "declaration": "func TestReadBlobRejectsKnownOversizedWithoutFetch(t *testing.T) {"
+      },
+      {
+        "name": "TestReadBlobUsesBoundedFetcherForUnknownSize",
+        "line": 606,
+        "declaration": "func TestReadBlobUsesBoundedFetcherForUnknownSize(t *testing.T) {"
+      },
+      {
+        "name": "TestReadBlobSkipsVerificationForOversizedCache",
+        "line": 626,
+        "declaration": "func TestReadBlobSkipsVerificationForOversizedCache(t *testing.T) {"
+      },
+      {
+        "name": "waitForFetchCalls",
+        "line": 656,
+        "declaration": "func waitForFetchCalls(t *testing.T, fetcher *fakeBlobFetcher, want int) {"
+      },
+      {
+        "name": "waitForHydratorIdle",
+        "line": 668,
+        "declaration": "func waitForHydratorIdle(t *testing.T, h *Service, repoID model.RepoID) {"
+      },
+      {
+        "name": "BlobToCache",
+        "line": 707,
+        "declaration": "func (f *fakeBlobFetcher) BlobToCache(_ context.Context, _ model.RepoConfig, _ string, dstPath string) (int64, error) {"
+      },
+      {
+        "name": "ReadBlob",
+        "line": 729,
+        "declaration": "func (f *fakeBlobFetcher) ReadBlob(_ context.Context, _ model.RepoConfig, _ string, maxBytes int64) ([]byte, error) {"
+      },
+      {
+        "name": "VerifyBlob",
+        "line": 742,
+        "declaration": "func (f *fakeBlobFetcher) VerifyBlob(_ context.Context, _ model.RepoConfig, _ string, _ string) (bool, error) {"
+      },
+      {
+        "name": "Calls",
+        "line": 758,
+        "declaration": "func (f *fakeBlobFetcher) Calls() int {"
+      },
+      {
+        "name": "ReadBlobCalls",
+        "line": 764,
+        "declaration": "func (f *fakeBlobFetcher) ReadBlobCalls() int {"
+      },
+      {
+        "name": "VerifyCalls",
+        "line": 770,
+        "declaration": "func (f *fakeBlobFetcher) VerifyCalls() int {"
+      }
+    ]
+  },
+  {
+    "source": "internal/hydrator/hydrator.go",
+    "plan": "files/internal-hydrator-hydrator.go.md",
+    "lines": 689,
+    "sha256": "4763bd3c1b681656bc8aa7a7700794be0f21d36afb015334121a9123a7e93b90",
+    "symbols": [
+      {
+        "name": "New",
+        "line": 58,
+        "declaration": "func New(fetcher BlobFetcher) *Service {"
+      },
+      {
+        "name": "SetOnHydrated",
+        "line": 72,
+        "declaration": "func (s *Service) SetOnHydrated(fn OnHydratedFunc) {"
+      },
+      {
+        "name": "signalWork",
+        "line": 79,
+        "declaration": "func (s *Service) signalWork() {"
+      },
+      {
+        "name": "Start",
+        "line": 86,
+        "declaration": "func (s *Service) Start(workers int, repo model.RepoConfig) {"
+      },
+      {
+        "name": "Stop",
+        "line": 103,
+        "declaration": "func (s *Service) Stop() {"
+      },
+      {
+        "name": "Enqueue",
+        "line": 117,
+        "declaration": "func (s *Service) Enqueue(task model.HydrationTask) {"
+      },
+      {
+        "name": "EnqueueBatch",
+        "line": 130,
+        "declaration": "func (s *Service) EnqueueBatch(tasks []model.HydrationTask) {"
+      },
+      {
+        "name": "enqueueLocked",
+        "line": 151,
+        "declaration": "func (s *Service) enqueueLocked(task model.HydrationTask) bool {"
+      },
+      {
+        "name": "EnsureHydrated",
+        "line": 170,
+        "declaration": "func (s *Service) EnsureHydrated(ctx context.Context, repo model.RepoConfig, node model.BaseNode) (cachePath string, size int64, err error) {"
+      },
+      {
+        "name": "joinInflight",
+        "line": 209,
+        "declaration": "func (s *Service) joinInflight(key string) (chan result, bool) {"
+      },
+      {
+        "name": "awaitHydration",
+        "line": 220,
+        "declaration": "func (s *Service) awaitHydration(ctx context.Context, key string, ch chan result) (cachePath string, size int64, err error) {"
+      },
+      {
+        "name": "OpenHydrated",
+        "line": 234,
+        "declaration": "func (s *Service) OpenHydrated(ctx context.Context, repo model.RepoConfig, node model.BaseNode) (*os.File, int64, error) {"
+      },
+      {
+        "name": "ReadBlob",
+        "line": 263,
+        "declaration": "func (s *Service) ReadBlob(ctx context.Context, repo model.RepoConfig, node model.BaseNode, maxBytes int64) ([]byte, error) {"
+      },
+      {
+        "name": "readCachedBlob",
+        "line": 310,
+        "declaration": "func readCachedBlob(cachePath string, size int64, maxBytes int64) ([]byte, error) {"
+      },
+      {
+        "name": "readCachedBlobFrom",
+        "line": 322,
+        "declaration": "func readCachedBlobFrom(f *os.File, size int64, maxBytes int64) ([]byte, error) {"
+      },
+      {
+        "name": "validateCachedBlob",
+        "line": 336,
+        "declaration": "func (s *Service) validateCachedBlob(ctx context.Context, repo model.RepoConfig, cachePath string, node model.BaseNode) (size int64, ok bool, err error) {"
+      },
+      {
+        "name": "isVerified",
+        "line": 381,
+        "declaration": "func (s *Service) isVerified(key string, current os.FileInfo) bool {"
+      },
+      {
+        "name": "sameFileInfo",
+        "line": 395,
+        "declaration": "func sameFileInfo(a, b os.FileInfo) bool {"
+      },
+      {
+        "name": "rememberVerified",
+        "line": 399,
+        "declaration": "func (s *Service) rememberVerified(key string, info os.FileInfo) {"
+      },
+      {
+        "name": "clearVerified",
+        "line": 405,
+        "declaration": "func (s *Service) clearVerified(key string) {"
+      },
+      {
+        "name": "verifyBlobOnce",
+        "line": 411,
+        "declaration": "func (s *Service) verifyBlobOnce(ctx context.Context, key string, file os.FileInfo, cachePath string, verify func(context.Context) (bool, error)) (bool, error) {"
+      },
+      {
+        "name": "awaitVerification",
+        "line": 433,
+        "declaration": "func (s *Service) awaitVerification(ctx context.Context, key string, ch chan verifyResult) (bool, error) {"
+      },
+      {
+        "name": "runVerification",
+        "line": 445,
+        "declaration": "func (s *Service) runVerification(key string, file os.FileInfo, cachePath string, verify func(context.Context) (bool, error)) {"
+      },
+      {
+        "name": "QueueDepth",
+        "line": 475,
+        "declaration": "func (s *Service) QueueDepth(repoID model.RepoID) int {"
+      },
+      {
+        "name": "worker",
+        "line": 487,
+        "declaration": "func (s *Service) worker(repo model.RepoConfig) {"
+      },
+      {
+        "name": "step",
+        "line": 508,
+        "declaration": "func (s *Service) step(repo model.RepoConfig) bool {"
+      },
+      {
+        "name": "taskBaseNode",
+        "line": 575,
+        "declaration": "func taskBaseNode(task model.HydrationTask) model.BaseNode {"
+      },
+      {
+        "name": "notifyHydrated",
+        "line": 585,
+        "declaration": "func (s *Service) notifyHydrated(repoID model.RepoID, objectOID string, size int64) {"
+      },
+      {
+        "name": "finishHydration",
+        "line": 594,
+        "declaration": "func (s *Service) finishHydration(key string, r result) {"
+      },
+      {
+        "name": "taskKey",
+        "line": 602,
+        "declaration": "func taskKey(repoID model.RepoID, oid string) string {"
+      },
+      {
+        "name": "cachePathFor",
+        "line": 606,
+        "declaration": "func cachePathFor(repo model.RepoConfig, oid string) string {"
+      },
+      {
+        "name": "explicitReadTask",
+        "line": 610,
+        "declaration": "func explicitReadTask(repoID model.RepoID, node model.BaseNode) model.HydrationTask {"
+      },
+      {
+        "name": "ClassifyPriority",
+        "line": 632,
+        "declaration": "func ClassifyPriority(path string) int {"
+      },
+      {
+        "name": "isCodeExtension",
+        "line": 649,
+        "declaration": "func isCodeExtension(ext string) bool {"
+      },
+      {
+        "name": "Len",
+        "line": 666,
+        "declaration": "func (p priorityQueue) Len() int { return len(p) }"
+      },
+      {
+        "name": "Less",
+        "line": 667,
+        "declaration": "func (p priorityQueue) Less(i, j int) bool {"
+      },
+      {
+        "name": "Swap",
+        "line": 673,
+        "declaration": "func (p priorityQueue) Swap(i, j int) {"
+      },
+      {
+        "name": "Push",
+        "line": 677,
+        "declaration": "func (p *priorityQueue) Push(x any) {"
+      },
+      {
+        "name": "Pop",
+        "line": 682,
+        "declaration": "func (p *priorityQueue) Pop() any {"
+      }
+    ]
+  },
+  {
+    "source": "internal/hydrator/inflight.go",
+    "plan": "files/internal-hydrator-inflight.go.md",
+    "lines": 50,
+    "sha256": "e51f58145620696a429fcb768b6a99326aabf814a5f97c39830bcde610fa1734",
+    "symbols": [
+      {
+        "name": "newInflight",
+        "line": 5,
+        "declaration": "func newInflight[T any]() inflight[T] {"
+      },
+      {
+        "name": "add",
+        "line": 9,
+        "declaration": "func (f inflight[T]) add(key string, ch chan T) bool {"
+      },
+      {
+        "name": "remove",
+        "line": 14,
+        "declaration": "func (f inflight[T]) remove(key string, ch chan T) {"
+      },
+      {
+        "name": "take",
+        "line": 33,
+        "declaration": "func (f inflight[T]) take(key string) []chan T {"
+      },
+      {
+        "name": "closeAll",
+        "line": 39,
+        "declaration": "func (f inflight[T]) closeAll(value T) {"
+      },
+      {
+        "name": "notifyWaiters",
+        "line": 45,
+        "declaration": "func notifyWaiters[T any](waiters []chan T, value T) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/logging/logging_test.go",
+    "plan": "files/internal-logging-logging_test.go.md",
+    "lines": 47,
+    "sha256": "a072c8320789ff598b4b44bb81fe77e18c22ea772a337c6e73df5e4e76528854",
+    "symbols": [
+      {
+        "name": "String",
+        "line": 16,
+        "declaration": "func (s credentialStringer) String() string { return string(s) }"
+      },
+      {
+        "name": "TestNewJSONLoggerRedactsEveryStringBoundary",
+        "line": 18,
+        "declaration": "func TestNewJSONLoggerRedactsEveryStringBoundary(t *testing.T) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/logging/logging.go",
+    "plan": "files/internal-logging-logging.go.md",
+    "lines": 31,
+    "sha256": "4b8d43d87cd8d68b1e70bf409243a7fa1f5d07556df84bc3d19595ce8d416b67",
+    "symbols": [
+      {
+        "name": "NewJSONLogger",
+        "line": 11,
+        "declaration": "func NewJSONLogger(w io.Writer, level slog.Level) *slog.Logger {"
+      }
+    ]
+  },
+  {
+    "source": "internal/meta/sqlite_test.go",
+    "plan": "files/internal-meta-sqlite_test.go.md",
+    "lines": 46,
+    "sha256": "db0ed190b7e45206fb31a074c3a537b4e0efa60529ccf3e04ff1e7280788c91a",
+    "symbols": [
+      {
+        "name": "TestOpenDBConfiguresEveryConnection",
+        "line": 10,
+        "declaration": "func TestOpenDBConfiguresEveryConnection(t *testing.T) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/meta/sqlite.go",
+    "plan": "files/internal-meta-sqlite.go.md",
+    "lines": 45,
+    "sha256": "9efbd9cdfa5e62abbc8da3238b907b250af7b77bf37cbeee9a1db7f2a66e44cc",
+    "symbols": [
+      {
+        "name": "OpenDB",
+        "line": 14,
+        "declaration": "func OpenDB(path string) (*sql.DB, error) {"
+      },
+      {
+        "name": "ExecMigrations",
+        "line": 33,
+        "declaration": "func ExecMigrations(ctx context.Context, db *sql.DB, stmts []string) error {"
+      }
+    ]
+  },
+  {
+    "source": "internal/model/types.go",
+    "plan": "files/internal-model-types.go.md",
+    "lines": 244,
+    "sha256": "a5f201aa7a86f8e12c6bfda46423214a2dc0ddf3cf342cbb91045dcc686b3433",
+    "symbols": [
+      {
+        "name": "IsDeleted",
+        "line": 129,
+        "declaration": "func (e OverlayEntry) IsDeleted() bool {"
+      },
+      {
+        "name": "NodeType",
+        "line": 133,
+        "declaration": "func (e OverlayEntry) NodeType() string {"
+      },
+      {
+        "name": "CleanPath",
+        "line": 157,
+        "declaration": "func CleanPath(path string) string {"
+      },
+      {
+        "name": "ValidateRepoName",
+        "line": 173,
+        "declaration": "func ValidateRepoName(name string) error {"
+      }
+    ]
+  },
+  {
+    "source": "internal/overlay/store_test.go",
+    "plan": "files/internal-overlay-store_test.go.md",
+    "lines": 1491,
+    "sha256": "a54c18ba409ba903ac2a91b98a3017115a4f3b7ea56de2dae379a021fde9a740",
+    "symbols": [
+      {
+        "name": "testStore",
+        "line": 16,
+        "declaration": "func testStore(t *testing.T) (*Store, model.RepoConfig) {"
+      },
+      {
+        "name": "cacheTestBlob",
+        "line": 35,
+        "declaration": "func cacheTestBlob(t *testing.T, cfg model.RepoConfig, oid string) {"
+      },
+      {
+        "name": "TestCreateAndGet",
+        "line": 42,
+        "declaration": "func TestCreateAndGet(t *testing.T) {"
+      },
+      {
+        "name": "TestCreateSymlinkReconcilesAfterCommit",
+        "line": 63,
+        "declaration": "func TestCreateSymlinkReconcilesAfterCommit(t *testing.T) {"
+      },
+      {
+        "name": "TestSetModePreservesUncommittedModeAndReconcilesCommittedMode",
+        "line": 98,
+        "declaration": "func TestSetModePreservesUncommittedModeAndReconcilesCommittedMode(t *testing.T) {"
+      },
+      {
+        "name": "TestReconcilePreservesUnstagedModeAfterContentCommit",
+        "line": 147,
+        "declaration": "func TestReconcilePreservesUnstagedModeAfterContentCommit(t *testing.T) {"
+      },
+      {
+        "name": "TestReconcileDoesNotDeleteConcurrentModeChange",
+        "line": 185,
+        "declaration": "func TestReconcileDoesNotDeleteConcurrentModeChange(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameBaseSymlinkReconcilesAfterCommit",
+        "line": 231,
+        "declaration": "func TestRenameBaseSymlinkReconcilesAfterCommit(t *testing.T) {"
+      },
+      {
+        "name": "TestNewBackfillsOverlayMetadata",
+        "line": 288,
+        "declaration": "func TestNewBackfillsOverlayMetadata(t *testing.T) {"
+      },
+      {
+        "name": "TestWriteAndRead",
+        "line": 322,
+        "declaration": "func TestWriteAndRead(t *testing.T) {"
+      },
+      {
+        "name": "TestRemoveCreatesWhiteout",
+        "line": 352,
+        "declaration": "func TestRemoveCreatesWhiteout(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameDBFirst",
+        "line": 368,
+        "declaration": "func TestRenameDBFirst(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameSamePathNoop",
+        "line": 428,
+        "declaration": "func TestRenameSamePathNoop(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameThenRecreateSourceUsesDistinctBacking",
+        "line": 447,
+        "declaration": "func TestRenameThenRecreateSourceUsesDistinctBacking(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameSameMissingPathReturnsNotExist",
+        "line": 479,
+        "declaration": "func TestRenameSameMissingPathReturnsNotExist(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameCreateRemainsCreateAcrossReconcile",
+        "line": 488,
+        "declaration": "func TestRenameCreateRemainsCreateAcrossReconcile(t *testing.T) {"
+      },
+      {
+        "name": "TestRenamePreservesDirectoryKindAndRepairsMode",
+        "line": 523,
+        "declaration": "func TestRenamePreservesDirectoryKindAndRepairsMode(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameMovesNonEmptyOverlayDirectory",
+        "line": 560,
+        "declaration": "func TestRenameMovesNonEmptyOverlayDirectory(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameTreeWhiteoutsEveryTrackedSourcePath",
+        "line": 602,
+        "declaration": "func TestRenameTreeWhiteoutsEveryTrackedSourcePath(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameTreeReplacesEmptyOverlayDestination",
+        "line": 654,
+        "declaration": "func TestRenameTreeReplacesEmptyOverlayDestination(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameTreeRejectsNonEmptyOverlayDestinationWithoutMutation",
+        "line": 681,
+        "declaration": "func TestRenameTreeRejectsNonEmptyOverlayDestinationWithoutMutation(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameTreeAllowsDeletedDestinationDescendants",
+        "line": 721,
+        "declaration": "func TestRenameTreeAllowsDeletedDestinationDescendants(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameTreeKeepsReplacedBaseDescendantsHidden",
+        "line": 749,
+        "declaration": "func TestRenameTreeKeepsReplacedBaseDescendantsHidden(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameTreePersistsAcrossReopen",
+        "line": 795,
+        "declaration": "func TestRenameTreePersistsAcrossReopen(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameTreeReconcilesAcrossBaseChange",
+        "line": 863,
+        "declaration": "func TestRenameTreeReconcilesAcrossBaseChange(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameOverlayDirectoryIgnoresDeletedDescendants",
+        "line": 909,
+        "declaration": "func TestRenameOverlayDirectoryIgnoresDeletedDescendants(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameOverlayDirectoryCleansUTF8DeletedDescendants",
+        "line": 940,
+        "declaration": "func TestRenameOverlayDirectoryCleansUTF8DeletedDescendants(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameOverlayDirectoryDoesNotDependOnDestinationBackingPath",
+        "line": 963,
+        "declaration": "func TestRenameOverlayDirectoryDoesNotDependOnDestinationBackingPath(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameChainPreservesOriginalSourceForReconcile",
+        "line": 987,
+        "declaration": "func TestRenameChainPreservesOriginalSourceForReconcile(t *testing.T) {"
+      },
+      {
+        "name": "TestReconcilePreservesDivergentRenameAcrossBaseChange",
+        "line": 1030,
+        "declaration": "func TestReconcilePreservesDivergentRenameAcrossBaseChange(t *testing.T) {"
+      },
+      {
+        "name": "TestReconcileKeepsRenameWhenIdenticalSourceStillExists",
+        "line": 1063,
+        "declaration": "func TestReconcileKeepsRenameWhenIdenticalSourceStillExists(t *testing.T) {"
+      },
+      {
+        "name": "TestReconcilePreservesDivergentChainedRenameAndRemovesIntermediateWhiteout",
+        "line": 1095,
+        "declaration": "func TestReconcilePreservesDivergentChainedRenameAndRemovesIntermediateWhiteout(t *testing.T) {"
+      },
+      {
+        "name": "TestEnsureCopyOnWritePreservesSize",
+        "line": 1138,
+        "declaration": "func TestEnsureCopyOnWritePreservesSize(t *testing.T) {"
+      },
+      {
+        "name": "TestMkdir",
+        "line": 1170,
+        "declaration": "func TestMkdir(t *testing.T) {"
+      },
+      {
+        "name": "TestMkdirNormalizesGitTreeMode",
+        "line": 1183,
+        "declaration": "func TestMkdirNormalizesGitTreeMode(t *testing.T) {"
+      },
+      {
+        "name": "TestMkdirPreservesExplicitZeroMode",
+        "line": 1199,
+        "declaration": "func TestMkdirPreservesExplicitZeroMode(t *testing.T) {"
+      },
+      {
+        "name": "TestSetMtimeRepairsGitTreeDirectoryMode",
+        "line": 1215,
+        "declaration": "func TestSetMtimeRepairsGitTreeDirectoryMode(t *testing.T) {"
+      },
+      {
+        "name": "TestRenameRepairsDirectoryModeBeforeCommitting",
+        "line": 1250,
+        "declaration": "func TestRenameRepairsDirectoryModeBeforeCommitting(t *testing.T) {"
+      },
+      {
+        "name": "TestTruncateUpdatesSizeAndTimes",
+        "line": 1274,
+        "declaration": "func TestTruncateUpdatesSizeAndTimes(t *testing.T) {"
+      },
+      {
+        "name": "TestDirtyCount",
+        "line": 1307,
+        "declaration": "func TestDirtyCount(t *testing.T) {"
+      },
+      {
+        "name": "TestListByPrefix",
+        "line": 1329,
+        "declaration": "func TestListByPrefix(t *testing.T) {"
+      },
+      {
+        "name": "TestReconcileAfterCommit",
+        "line": 1357,
+        "declaration": "func TestReconcileAfterCommit(t *testing.T) {"
+      },
+      {
+        "name": "testBlobOID",
+        "line": 1404,
+        "declaration": "func testBlobOID(data []byte) string {"
+      },
+      {
+        "name": "TestReconcileKeepsValidEntries",
+        "line": 1411,
+        "declaration": "func TestReconcileKeepsValidEntries(t *testing.T) {"
+      },
+      {
+        "name": "TestReconcileNilLookup",
+        "line": 1454,
+        "declaration": "func TestReconcileNilLookup(t *testing.T) {"
+      },
+      {
+        "name": "TestSetMtime",
+        "line": 1468,
+        "declaration": "func TestSetMtime(t *testing.T) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/overlay/store.go",
+    "plan": "files/internal-overlay-store.go.md",
+    "lines": 1110,
+    "sha256": "49bc93f34a40abb831236a57129da97fb8a5c4015663bd48221aa50afc52e3db",
+    "symbols": [
+      {
+        "name": "New",
+        "line": 48,
+        "declaration": "func New(ctx context.Context, cfg model.RepoConfig) (*Store, error) {"
+      },
+      {
+        "name": "ensureOverlaySchema",
+        "line": 69,
+        "declaration": "func ensureOverlaySchema(ctx context.Context, db *sql.DB) error {"
+      },
+      {
+        "name": "Close",
+        "line": 107,
+        "declaration": "func (s *Store) Close() error { return s.db.Close() }"
+      },
+      {
+        "name": "Get",
+        "line": 113,
+        "declaration": "func (s *Store) Get(path string) (model.OverlayEntry, bool) {"
+      },
+      {
+        "name": "Lookup",
+        "line": 118,
+        "declaration": "func (s *Store) Lookup(ctx context.Context, path string) (model.OverlayEntry, bool, error) {"
+      },
+      {
+        "name": "EnsureCopyOnWrite",
+        "line": 131,
+        "declaration": "func (s *Store) EnsureCopyOnWrite(ctx context.Context, repo model.RepoConfig, path string, base model.BaseNode) (model.OverlayEntry, error) {"
+      },
+      {
+        "name": "EnsureCopyOnWriteFrom",
+        "line": 144,
+        "declaration": "func (s *Store) EnsureCopyOnWriteFrom(ctx context.Context, _ model.RepoConfig, path string, base model.BaseNode, src *os.File) (model.OverlayEntry, error) {"
+      },
+      {
+        "name": "CreateFile",
+        "line": 227,
+        "declaration": "func (s *Store) CreateFile(ctx context.Context, path string, mode uint32) (model.OverlayEntry, error) {"
+      },
+      {
+        "name": "CreateSymlink",
+        "line": 253,
+        "declaration": "func (s *Store) CreateSymlink(ctx context.Context, path string, target string) (model.OverlayEntry, error) {"
+      },
+      {
+        "name": "WriteFile",
+        "line": 276,
+        "declaration": "func (s *Store) WriteFile(ctx context.Context, path string, off int64, data []byte) (int, error) {"
+      },
+      {
+        "name": "SyncFile",
+        "line": 306,
+        "declaration": "func (s *Store) SyncFile(ctx context.Context, path string) error {"
+      },
+      {
+        "name": "Truncate",
+        "line": 341,
+        "declaration": "func (s *Store) Truncate(ctx context.Context, path string, size int64) error {"
+      },
+      {
+        "name": "Remove",
+        "line": 364,
+        "declaration": "func (s *Store) Remove(ctx context.Context, path string) error {"
+      },
+      {
+        "name": "Rename",
+        "line": 383,
+        "declaration": "func (s *Store) Rename(ctx context.Context, oldPath, newPath string) error {"
+      },
+      {
+        "name": "RenameTree",
+        "line": 462,
+        "declaration": "func (s *Store) RenameTree(ctx context.Context, oldPath, newPath string, sourceBasePaths, destinationBasePaths []string) error {"
+      },
+      {
+        "name": "renameTreeLocked",
+        "line": 468,
+        "declaration": "func (s *Store) renameTreeLocked(ctx context.Context, oldPath, newPath string, sourceBasePaths, destinationBasePaths []string) error {"
+      },
+      {
+        "name": "listTreeEntries",
+        "line": 625,
+        "declaration": "func (s *Store) listTreeEntries(ctx context.Context, path string) ([]model.OverlayEntry, error) {"
+      },
+      {
+        "name": "RenameAndMarkModifiedFromBase",
+        "line": 630,
+        "declaration": "func (s *Store) RenameAndMarkModifiedFromBase(ctx context.Context, oldPath, newPath string, sourceOID string, sourceMode uint32) error {"
+      },
+      {
+        "name": "Mkdir",
+        "line": 690,
+        "declaration": "func (s *Store) Mkdir(ctx context.Context, path string, mode uint32) error {"
+      },
+      {
+        "name": "normalizeGitDirMode",
+        "line": 712,
+        "declaration": "func normalizeGitDirMode(mode uint32) (uint32, bool) {"
+      },
+      {
+        "name": "SetMtime",
+        "line": 719,
+        "declaration": "func (s *Store) SetMtime(ctx context.Context, path string, t time.Time) error {"
+      },
+      {
+        "name": "SetMode",
+        "line": 742,
+        "declaration": "func (s *Store) SetMode(ctx context.Context, path string, mode uint32) error {"
+      },
+      {
+        "name": "Reconcile",
+        "line": 771,
+        "declaration": "func (s *Store) Reconcile(ctx context.Context, baseLookup func(path string) (model.BaseNode, bool)) error {"
+      },
+      {
+        "name": "ReconcileChecked",
+        "line": 781,
+        "declaration": "func (s *Store) ReconcileChecked(ctx context.Context, baseLookup func(path string) (model.BaseNode, bool, error)) error {"
+      },
+      {
+        "name": "backingMatchesBlobOID",
+        "line": 972,
+        "declaration": "func backingMatchesBlobOID(path string, oid string) (bool, error) {"
+      },
+      {
+        "name": "overlayEntryMatchesBase",
+        "line": 985,
+        "declaration": "func overlayEntryMatchesBase(e model.OverlayEntry, base model.BaseNode) (bool, error) {"
+      },
+      {
+        "name": "readerMatchesBlobOID",
+        "line": 995,
+        "declaration": "func readerMatchesBlobOID(r io.Reader, size int64, oid string) (bool, error) {"
+      },
+      {
+        "name": "DirtyCount",
+        "line": 1014,
+        "declaration": "func (s *Store) DirtyCount(ctx context.Context) (int64, error) {"
+      },
+      {
+        "name": "ListAll",
+        "line": 1021,
+        "declaration": "func (s *Store) ListAll(ctx context.Context) ([]model.OverlayEntry, error) {"
+      },
+      {
+        "name": "ListByPrefix",
+        "line": 1027,
+        "declaration": "func (s *Store) ListByPrefix(ctx context.Context, prefix string) ([]model.OverlayEntry, error) {"
+      },
+      {
+        "name": "queryEntries",
+        "line": 1039,
+        "declaration": "func (s *Store) queryEntries(ctx context.Context, query string, args ...any) ([]model.OverlayEntry, error) {"
+      },
+      {
+        "name": "upsertEntry",
+        "line": 1057,
+        "declaration": "func (s *Store) upsertEntry(ctx context.Context, e model.OverlayEntry) error {"
+      },
+      {
+        "name": "copyFileContents",
+        "line": 1080,
+        "declaration": "func copyFileContents(src string, dst string, mode os.FileMode) error {"
+      },
+      {
+        "name": "copyFileFrom",
+        "line": 1089,
+        "declaration": "func copyFileFrom(src *os.File, dst string, mode os.FileMode) error {"
+      },
+      {
+        "name": "String",
+        "line": 1108,
+        "declaration": "func (s *Store) String() string {"
+      }
+    ]
+  },
+  {
+    "source": "internal/registry/registry_test.go",
+    "plan": "files/internal-registry-registry_test.go.md",
+    "lines": 165,
+    "sha256": "c933f2b50ba8cd643b7e961b91d2e2c7b8963c8d7863cf2cb07f018da02fe41a",
+    "symbols": [
+      {
+        "name": "TestRepoPrepareFieldsRoundTrip",
+        "line": 12,
+        "declaration": "func TestRepoPrepareFieldsRoundTrip(t *testing.T) {"
+      },
+      {
+        "name": "TestPrepareStateUpdateRejectsOlderConfigVersion",
+        "line": 84,
+        "declaration": "func TestPrepareStateUpdateRejectsOlderConfigVersion(t *testing.T) {"
+      },
+      {
+        "name": "TestBeginPrepareChangesVersionWithCompareAndSwap",
+        "line": 114,
+        "declaration": "func TestBeginPrepareChangesVersionWithCompareAndSwap(t *testing.T) {"
+      },
+      {
+        "name": "TestSubsecondRefreshRoundTripsWithoutChangingPrepareState",
+        "line": 141,
+        "declaration": "func TestSubsecondRefreshRoundTripsWithoutChangingPrepareState(t *testing.T) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/registry/registry.go",
+    "plan": "files/internal-registry-registry.go.md",
+    "lines": 339,
+    "sha256": "69afe53bb0e1de693421beabc531cf6d552a96cf8a63c799003cfaa26e90921b",
+    "symbols": [
+      {
+        "name": "New",
+        "line": 54,
+        "declaration": "func New(ctx context.Context, dbPath string) (*Store, error) {"
+      },
+      {
+        "name": "Close",
+        "line": 70,
+        "declaration": "func (s *Store) Close() error { return s.db.Close() }"
+      },
+      {
+        "name": "AddRepo",
+        "line": 72,
+        "declaration": "func (s *Store) AddRepo(ctx context.Context, cfg model.RepoConfig) error {"
+      },
+      {
+        "name": "UpdateRefresh",
+        "line": 115,
+        "declaration": "func (s *Store) UpdateRefresh(ctx context.Context, repoID model.RepoID, interval time.Duration, disabled bool) error {"
+      },
+      {
+        "name": "UpdatePrepareState",
+        "line": 137,
+        "declaration": "func (s *Store) UpdatePrepareState(ctx context.Context, repoID model.RepoID, state string, prepareErr string) error {"
+      },
+      {
+        "name": "BeginPrepare",
+        "line": 146,
+        "declaration": "func (s *Store) BeginPrepare(ctx context.Context, cfg model.RepoConfig, state string, configVersion string) error {"
+      },
+      {
+        "name": "UpdatePrepareStateForConfig",
+        "line": 165,
+        "declaration": "func (s *Store) UpdatePrepareStateForConfig(ctx context.Context, cfg model.RepoConfig, state string, prepareErr string) error {"
+      },
+      {
+        "name": "RecordAcquisition",
+        "line": 198,
+        "declaration": "func (s *Store) RecordAcquisition(ctx context.Context, cfg model.RepoConfig, source model.PreparedSource) error {"
+      },
+      {
+        "name": "RemoveRepo",
+        "line": 225,
+        "declaration": "func (s *Store) RemoveRepo(ctx context.Context, name string) error {"
+      },
+      {
+        "name": "GetRepo",
+        "line": 230,
+        "declaration": "func (s *Store) GetRepo(ctx context.Context, name string) (model.RepoConfig, error) {"
+      },
+      {
+        "name": "ListRepos",
+        "line": 235,
+        "declaration": "func (s *Store) ListRepos(ctx context.Context) ([]model.RepoConfig, error) {"
+      },
+      {
+        "name": "scanRepo",
+        "line": 256,
+        "declaration": "func scanRepo(s scanner) (model.RepoConfig, error) {"
+      },
+      {
+        "name": "boolToInt",
+        "line": 286,
+        "declaration": "func boolToInt(v bool) int {"
+      },
+      {
+        "name": "ensureRepoColumns",
+        "line": 293,
+        "declaration": "func ensureRepoColumns(ctx context.Context, db *sql.DB) error {"
+      }
+    ]
+  },
+  {
+    "source": "internal/snapshot/store_test.go",
+    "plan": "files/internal-snapshot-store_test.go.md",
+    "lines": 240,
+    "sha256": "27783fe9181819d16c88003941cbdf6451918a7f905111309b2c1acb421dd4a1",
+    "symbols": [
+      {
+        "name": "testStore",
+        "line": 14,
+        "declaration": "func testStore(t *testing.T) *Store {"
+      },
+      {
+        "name": "TestPublishAndGetNode",
+        "line": 25,
+        "declaration": "func TestPublishAndGetNode(t *testing.T) {"
+      },
+      {
+        "name": "TestListChildren",
+        "line": 57,
+        "declaration": "func TestListChildren(t *testing.T) {"
+      },
+      {
+        "name": "TestGenerationCleanup",
+        "line": 99,
+        "declaration": "func TestGenerationCleanup(t *testing.T) {"
+      },
+      {
+        "name": "TestCurrentGeneration",
+        "line": 130,
+        "declaration": "func TestCurrentGeneration(t *testing.T) {"
+      },
+      {
+        "name": "TestUpdateSizeUsesGenerationObjectOIDIndex",
+        "line": 154,
+        "declaration": "func TestUpdateSizeUsesGenerationObjectOIDIndex(t *testing.T) {"
+      },
+      {
+        "name": "TestNewDropsLegacyTables",
+        "line": 197,
+        "declaration": "func TestNewDropsLegacyTables(t *testing.T) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/snapshot/store.go",
+    "plan": "files/internal-snapshot-store.go.md",
+    "lines": 250,
+    "sha256": "eeec1df3d6f6f66908dd8dc8a7cf89ee7fe56c7a5c67bcadf156ca3dd053c9f3",
+    "symbols": [
+      {
+        "name": "New",
+        "line": 44,
+        "declaration": "func New(ctx context.Context, path string) (*Store, error) {"
+      },
+      {
+        "name": "Close",
+        "line": 56,
+        "declaration": "func (s *Store) Close() error { return s.db.Close() }"
+      },
+      {
+        "name": "PublishGeneration",
+        "line": 58,
+        "declaration": "func (s *Store) PublishGeneration(ctx context.Context, headOID string, ref string, nodes []model.BaseNode) (int64, error) {"
+      },
+      {
+        "name": "PruneGenerations",
+        "line": 98,
+        "declaration": "func (s *Store) PruneGenerations(ctx context.Context, keepFrom int64) error {"
+      },
+      {
+        "name": "CurrentGeneration",
+        "line": 106,
+        "declaration": "func (s *Store) CurrentGeneration(ctx context.Context) (int64, error) {"
+      },
+      {
+        "name": "ReadState",
+        "line": 119,
+        "declaration": "func (s *Store) ReadState(ctx context.Context) (headOID, headRef string, generation int64, err error) {"
+      },
+      {
+        "name": "UpdateHEADRef",
+        "line": 129,
+        "declaration": "func (s *Store) UpdateHEADRef(ctx context.Context, ref string) error {"
+      },
+      {
+        "name": "GetNode",
+        "line": 134,
+        "declaration": "func (s *Store) GetNode(generation int64, path string) (model.BaseNode, bool) {"
+      },
+      {
+        "name": "LookupNode",
+        "line": 139,
+        "declaration": "func (s *Store) LookupNode(ctx context.Context, generation int64, path string) (model.BaseNode, bool, error) {"
+      },
+      {
+        "name": "ListChildren",
+        "line": 153,
+        "declaration": "func (s *Store) ListChildren(generation int64, parentPath string) ([]model.BaseNode, error) {"
+      },
+      {
+        "name": "UpdateSize",
+        "line": 174,
+        "declaration": "func (s *Store) UpdateSize(generation int64, objectOID string, size int64) {"
+      },
+      {
+        "name": "UpdateSizes",
+        "line": 178,
+        "declaration": "func (s *Store) UpdateSizes(ctx context.Context, generation int64, sizes map[string]int64) error {"
+      },
+      {
+        "name": "nextGenerationTx",
+        "line": 200,
+        "declaration": "func (s *Store) nextGenerationTx(ctx context.Context, tx *sql.Tx) (int64, error) {"
+      },
+      {
+        "name": "stateValue",
+        "line": 211,
+        "declaration": "func stateValue(ctx context.Context, q stateQueryer, key string) (string, bool, error) {"
+      },
+      {
+        "name": "stateInt64",
+        "line": 223,
+        "declaration": "func stateInt64(ctx context.Context, q stateQueryer, key string) (int64, bool, error) {"
+      },
+      {
+        "name": "upsertState",
+        "line": 235,
+        "declaration": "func upsertState(ctx context.Context, tx *sql.Tx, key string, value string) error {"
+      },
+      {
+        "name": "parentDir",
+        "line": 241,
+        "declaration": "func parentDir(path string) string {"
+      }
+    ]
+  },
+  {
+    "source": "internal/watcher/watcher_test.go",
+    "plan": "files/internal-watcher-watcher_test.go.md",
+    "lines": 266,
+    "sha256": "ba0714a743d93e4666ff7fe3acbca7c8ea8e897302d01cfae8d9969d8a8097a9",
+    "symbols": [
+      {
+        "name": "TestWatchTriggersOnHeadChange",
+        "line": 10,
+        "declaration": "func TestWatchTriggersOnHeadChange(t *testing.T) {"
+      },
+      {
+        "name": "TestWatchTriggersOnCurrentBranchAdvance",
+        "line": 55,
+        "declaration": "func TestWatchTriggersOnCurrentBranchAdvance(t *testing.T) {"
+      },
+      {
+        "name": "TestHeadChangedPrimesNewBranchRef",
+        "line": 96,
+        "declaration": "func TestHeadChangedPrimesNewBranchRef(t *testing.T) {"
+      },
+      {
+        "name": "TestHeadChangedTreatsFirstLooseRefAppearanceAsChange",
+        "line": 136,
+        "declaration": "func TestHeadChangedTreatsFirstLooseRefAppearanceAsChange(t *testing.T) {"
+      },
+      {
+        "name": "TestHeadChangedTreatsPackedStartupRefAppearanceAsChange",
+        "line": 173,
+        "declaration": "func TestHeadChangedTreatsPackedStartupRefAppearanceAsChange(t *testing.T) {"
+      },
+      {
+        "name": "TestHeadChangedDetectsRefContentChangeWithSameMtime",
+        "line": 198,
+        "declaration": "func TestHeadChangedDetectsRefContentChangeWithSameMtime(t *testing.T) {"
+      },
+      {
+        "name": "TestWatchIgnoresIndexOnlyChanges",
+        "line": 230,
+        "declaration": "func TestWatchIgnoresIndexOnlyChanges(t *testing.T) {"
+      }
+    ]
+  },
+  {
+    "source": "internal/watcher/watcher.go",
+    "plan": "files/internal-watcher-watcher.go.md",
+    "lines": 106,
+    "sha256": "879a220003e769e0a089408e95009920371f445a0a2de51bdefd81a0fd1e816b",
+    "symbols": [
+      {
+        "name": "New",
+        "line": 17,
+        "declaration": "func New(interval time.Duration) *Poller {"
+      },
+      {
+        "name": "Watch",
+        "line": 24,
+        "declaration": "func (p *Poller) Watch(ctx context.Context, gitDir string, fn func()) {"
+      },
+      {
+        "name": "headChanged",
+        "line": 44,
+        "declaration": "func (p *Poller) headChanged(headPath string) bool {"
+      },
+      {
+        "name": "primeCurrentRef",
+        "line": 60,
+        "declaration": "func (p *Poller) primeCurrentRef(refPath string) {"
+      },
+      {
+        "name": "currentRefChanged",
+        "line": 64,
+        "declaration": "func (p *Poller) currentRefChanged(refPath string) bool {"
+      },
+      {
+        "name": "headRefPath",
+        "line": 72,
+        "declaration": "func (p *Poller) headRefPath(headPath string) (string, bool) {"
+      },
+      {
+        "name": "changed",
+        "line": 89,
+        "declaration": "func (p *Poller) changed(path string) bool {"
+      }
+    ]
+  }
+]

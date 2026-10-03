@@ -1,5 +1,6 @@
 # Build output
 /artifact-fs
+/target/
 *.exe
 *.test
 *.out

@@ -1,0 +1,15 @@
+[package]
+name = "artifact-fs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0"
+description = "Rust implementation of ArtifactFS"
+
+[lib]
+path = "src/lib.rs"
+
+[workspace]
+members = ["tests/probes"]
+resolver = "3"
+
