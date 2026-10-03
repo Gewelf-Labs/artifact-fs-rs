@@ -445,11 +445,6 @@ fn run(
     }
     process::configure(&mut cmd);
     let mut child = cmd.spawn()?;
-    if let Some(bytes) = stdin {
-        if let Some(mut pipe) = child.stdin.take() {
-            pipe.write_all(bytes)?;
-        }
-    }
     let mut out = child.stdout.take().unwrap();
     let out_thread = thread::spawn(move || {
         let mut v = Vec::new();
@@ -458,19 +453,69 @@ fn run(
     });
     let mut err = child.stderr.take().unwrap();
     let err_thread = thread::spawn(move || read_bounded(&mut err));
+    // Drain both output pipes before feeding stdin. Git can produce enough
+    // output to fill stdout while still waiting for more input; writing all
+    // input synchronously first deadlocks once both pipes fill.
+    let mut writer_thread = stdin.map(|bytes| {
+        let mut pipe = child.stdin.take().expect("piped stdin");
+        let bytes = bytes.to_vec();
+        thread::spawn(move || -> io::Result<()> { pipe.write_all(&bytes) })
+    });
     let status = loop {
-        if let Some(s) = child.try_wait()? {
-            break s;
+        if writer_thread
+            .as_ref()
+            .is_some_and(|writer| writer.is_finished())
+        {
+            let result = writer_thread
+                .take()
+                .unwrap()
+                .join()
+                .unwrap_or_else(|_| Err(io::Error::other("Git stdin writer thread panicked")));
+            if let Err(write_error) = result {
+                let _ = process::kill_group(&mut child);
+                let _ = child.wait();
+                let _ = out_thread.join();
+                let _ = err_thread.join();
+                ctx.check()?;
+                return Err(write_error.into());
+            }
+        }
+        match child.try_wait() {
+            Ok(Some(s)) => break s,
+            Ok(None) => {}
+            Err(error) => {
+                let _ = process::kill_group(&mut child);
+                let _ = child.wait();
+                if let Some(writer) = writer_thread.take() {
+                    let _ = writer.join();
+                }
+                let _ = out_thread.join();
+                let _ = err_thread.join();
+                ctx.check()?;
+                return Err(error.into());
+            }
         }
         if let Err(e) = ctx.check() {
             let _ = process::kill_group(&mut child);
             let _ = child.wait();
+            if let Some(writer) = writer_thread.take() {
+                let _ = writer.join();
+            }
             let _ = out_thread.join();
             let _ = err_thread.join();
             return Err(e);
         }
         thread::sleep(Duration::from_millis(10));
     };
+    if let Some(writer) = writer_thread {
+        if let Err(write_error) = writer
+            .join()
+            .unwrap_or_else(|_| Err(io::Error::other("Git stdin writer thread panicked")))
+        {
+            ctx.check()?;
+            return Err(write_error.into());
+        }
+    }
     Ok(Output {
         status,
         stdout: out_thread.join().unwrap_or_default(),
@@ -1422,6 +1467,63 @@ mod tests {
             },
             "fatal: index-pack failed"
         )));
+    }
+    #[test]
+    fn large_batch_input_and_output_do_not_deadlock() {
+        let f = GitFixture::new();
+        let oid = String::from_utf8(git(&f.root, &["rev-parse", "HEAD:README.md"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+        // Exceed ordinary stdin and stdout pipe capacities by orders of
+        // magnitude so cat-file must produce output while stdin is still sent.
+        let mut input = Vec::with_capacity(oid.len().saturating_add(1) * 100_000);
+        for _ in 0..100_000 {
+            input.extend_from_slice(oid.as_bytes());
+            input.push(b'\n');
+        }
+        let output = run(
+            &OpContext::background(),
+            &f.git_dir,
+            &["cat-file", "--batch-check", "--buffer"],
+            &[],
+            Some(&input),
+        )
+        .unwrap();
+        assert!(output.status.success());
+        assert_eq!(
+            output.stdout.split(|byte| *byte == b'\n').count() - 1,
+            100_000
+        );
+    }
+    #[test]
+    fn cancellation_while_writing_batch_input_reaps_child() {
+        let f = GitFixture::new();
+        let oid = String::from_utf8(git(&f.root, &["rev-parse", "HEAD:README.md"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+        let mut input = Vec::with_capacity(oid.len().saturating_add(1) * 300_000);
+        for _ in 0..300_000 {
+            input.extend_from_slice(oid.as_bytes());
+            input.push(b'\n');
+        }
+        let ctx = OpContext::background();
+        let cancel = ctx.clone();
+        let cancel_thread = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(5));
+            cancel.cancel();
+        });
+        let error = run(
+            &ctx,
+            &f.git_dir,
+            &["cat-file", "--batch-check", "--buffer"],
+            &[],
+            Some(&input),
+        )
+        .unwrap_err();
+        cancel_thread.join().unwrap();
+        assert!(error.is_cancelled());
     }
     #[test]
     fn cancellation_during_retry_backoff_preserves_both_failures() {
