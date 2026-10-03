@@ -102,10 +102,9 @@ impl Logger {
                 FieldValue::String(text) | FieldValue::Error(text) | FieldValue::Display(text) => {
                     Value::String(redact_string(text))
                 }
-                FieldValue::Json(Value::String(text)) => Value::String(redact_string(text)),
-                FieldValue::Json(value) => value.clone(),
+                FieldValue::Json(value) => redact_json(value),
             };
-            record.insert(field.key.clone(), value);
+            record.insert(redact_string(&field.key), value);
         }
         let mut encoded = serde_json::to_vec(&Value::Object(record)).map_err(io::Error::other)?;
         encoded.push(b'\n');
@@ -125,6 +124,21 @@ impl Logger {
     }
     pub fn error(&self, message: &str, fields: &[Field]) -> io::Result<()> {
         self.log(Level::Error, message, fields)
+    }
+}
+
+fn redact_json(value: &Value) -> Value {
+    match value {
+        Value::String(text) => Value::String(redact_string(text)),
+        Value::Array(values) => Value::Array(values.iter().map(redact_json).collect()),
+        Value::Object(fields) => {
+            let mut redacted = Map::new();
+            for (key, value) in fields {
+                redacted.insert(redact_string(key), redact_json(value));
+            }
+            Value::Object(redacted)
+        }
+        scalar => scalar.clone(),
     }
 }
 
@@ -188,12 +202,18 @@ mod tests {
                     Field::number("attempt", 2),
                     Field::boolean("ok", true),
                     Field::json("json_string", Value::String(secret.into())),
+                    Field::json(
+                        "nested_json",
+                        serde_json::json!({"items": [secret, {"url": secret}], "count": 2}),
+                    ),
+                    Field::string(secret, "key is sensitive too"),
                 ],
             )
             .unwrap();
         let bytes = output.lock().unwrap().clone();
         let raw = String::from_utf8(bytes.clone()).unwrap();
         assert!(!raw.contains("credential-user") && !raw.contains("super-secret"));
+        assert!(!raw.contains("https://credential-user"));
         let record: Value = serde_json::from_slice(&bytes).unwrap();
         let expected = redact_string(secret);
         for key in ["msg", "string", "error", "stringer", "json_string"] {
@@ -201,6 +221,10 @@ mod tests {
         }
         assert_eq!(record["attempt"], 2);
         assert_eq!(record["ok"], true);
+        assert_eq!(record["nested_json"]["count"], 2);
+        assert_eq!(record["nested_json"]["items"][0], expected);
+        assert_eq!(record["nested_json"]["items"][1]["url"], expected);
+        assert_eq!(record[expected.as_str()], "key is sensitive too");
     }
 
     #[test]

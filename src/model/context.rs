@@ -13,6 +13,19 @@ struct Cancellation {
     lock: Mutex<()>,
     wake: Condvar,
     children: Mutex<Vec<Weak<Cancellation>>>,
+    parent: Option<Weak<Cancellation>>,
+}
+
+impl Cancellation {
+    fn new(parent: Option<Weak<Cancellation>>) -> Self {
+        Self {
+            cancelled: AtomicBool::new(false),
+            lock: Mutex::new(()),
+            wake: Condvar::new(),
+            children: Mutex::new(Vec::new()),
+            parent,
+        }
+    }
 }
 
 impl Cancellation {
@@ -33,10 +46,23 @@ impl Cancellation {
     }
     fn add_child(&self, child: &Arc<Cancellation>) {
         let mut children = self.children.lock().unwrap_or_else(|p| p.into_inner());
+        children.retain(|child| child.strong_count() > 0);
         if self.cancelled.load(Ordering::Acquire) {
             child.cancel();
         } else {
             children.push(Arc::downgrade(child));
+        }
+    }
+}
+
+impl Drop for Cancellation {
+    fn drop(&mut self) {
+        if let Some(parent) = self.parent.as_ref().and_then(Weak::upgrade) {
+            parent
+                .children
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .retain(|child| child.strong_count() > 0);
         }
     }
 }
@@ -51,12 +77,12 @@ pub struct OpContext {
 impl OpContext {
     pub fn background() -> Self {
         Self {
-            cancellation: Arc::new(Cancellation::default()),
+            cancellation: Arc::new(Cancellation::new(None)),
             deadline: None,
         }
     }
     pub fn child(&self) -> Self {
-        let cancellation = Arc::new(Cancellation::default());
+        let cancellation = Arc::new(Cancellation::new(Some(Arc::downgrade(&self.cancellation))));
         self.cancellation.add_child(&cancellation);
         Self {
             cancellation,
@@ -81,7 +107,7 @@ impl OpContext {
             .checked_add(timeout)
             .unwrap_or_else(Instant::now);
         Self {
-            cancellation: Arc::new(Cancellation::default()),
+            cancellation: Arc::new(Cancellation::new(None)),
             deadline: Some(deadline),
         }
     }
@@ -180,5 +206,14 @@ mod tests {
         let another_child = parent.child();
         parent.cancel();
         assert!(another_child.check().unwrap_err().is_cancelled());
+    }
+
+    #[test]
+    fn dropped_children_unregister_from_long_lived_parent() {
+        let parent = OpContext::background();
+        for _ in 0..1024 {
+            drop(parent.child());
+        }
+        assert!(parent.cancellation.children.lock().unwrap().is_empty());
     }
 }

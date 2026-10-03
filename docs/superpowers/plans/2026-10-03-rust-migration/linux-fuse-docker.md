@@ -24,7 +24,7 @@ docker run --rm --init --cap-add SYS_ADMIN --device /dev/fuse \
   artifact-fs-rust-test reference
 ```
 
-Reference mode runs the Go build, vet, package tests, mount smoke, and functional E2E baseline. The smoke and E2E cases validate the **Go** implementation. Existing root tests construct Go services directly. They cannot validate Rust merely because a Rust executable is present in the image. Rust mode runs compatibility probes; acceptance mode runs both.
+Reference mode runs the Go build, vet, package tests, mount smoke, and functional E2E baseline. The smoke and E2E cases validate the **Go** implementation. Existing root tests construct Go services directly. They cannot validate Rust merely because a Rust executable is present in the image. Rust mode runs `cargo test --locked --workspace`, including production-module tests and mounted compatibility probes; acceptance mode runs both.
 
 For each per-file plan's `cargo test ...` command, run it as the command of this same image. Unit tests that do not mount FUSE do not need extra mount privileges; mounted tests do. The selected filters and Rust modules will only exist after implementation.
 

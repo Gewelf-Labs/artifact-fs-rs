@@ -38,6 +38,15 @@ The repeated failure may be Docker Desktop/kernel behavior or an existing implem
 - Rust production crate build: only an empty library shell exists. No Rust implementation has started past M0.
 - Cross-language Go-created SQLite state: the probe confirmed SQLite TEXT byte storage/connection primitives, not actual ArtifactFS schema interchange.
 
+## M1 contracts validation
+
+- `cargo test --locked --lib model::`, `cargo test --locked --lib auth::`, and `cargo test --locked --lib logging::` on Windows: PASS (10 model/error/context tests, 5 auth/redaction tests, and 3 logger tests before review fixes; the final workspace run below includes added regressions).
+- `cargo test --locked --workspace` on Windows: PASS, 19 production-module tests and two portable probes.
+- `cargo fmt --all -- --check` and `cargo clippy --locked --workspace --all-targets -- -D warnings`: PASS.
+- `docker run --rm --init --cap-add SYS_ADMIN --device /dev/fuse artifact-fs-rust-test rust`: PASS in Docker Desktop Linux, 19 production-module tests and four compatibility probes, including an actual Linux FUSE mount. The runner's `rust` mode now tests the full Cargo workspace and preflights `/dev/fuse`.
+- Review fixes cover bounded cancellation-child registration and recursive redaction of JSON field values, nested keys, and top-level field names. Tests assert dropped children unregister and credential-bearing values/keys do not reach the log sink.
+- These tests validate shared contracts and probe fixtures only. They do not implement or validate the production Git, persistence, FUSE, daemon, or CLI modules.
+
 ## M0 decision
 
 Proceed with `fuser 0.18.0` as the Linux implementation candidate, keeping a native macOS probe as an explicit prerequisite before claiming dual-platform support. Pin this candidate in the probe manifest only. `rusqlite 0.40.2` plus `r2d2_sqlite 0.35.0` passed the narrow Linux/Windows storage probe; production schema/legacy fixture interoperability remains M2 validation. Keep the current M0 exit gate open until the two Go mounted cases pass on native Linux (or their environment dependence is established without changing assertions) and macOS FUSE behavior is checked. The isolated root crate toolchain is pinned; subsystem dependencies are not yet approved or added.

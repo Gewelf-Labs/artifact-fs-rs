@@ -346,7 +346,7 @@ fn malformed_authority_start(raw: &str) -> Option<usize> {
     if let Some(i) = lower.find("://") {
         return Some(i + 3);
     }
-    if let Some(_) = scheme_less_userinfo_start(raw) {
+    if scheme_less_userinfo_start(raw).is_some() {
         return Some(0);
     }
     [

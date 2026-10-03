@@ -72,7 +72,8 @@ case "$mode" in
         exit "$baseline_status"
         ;;
     rust)
-        cargo test --locked --manifest-path tests/probes/Cargo.toml -- --nocapture
+        test -c /dev/fuse || { echo "/dev/fuse is unavailable in the Linux test container" >&2; exit 1; }
+        cargo test --locked --workspace -- --nocapture
         ;;
     acceptance)
         test -c /dev/fuse || { echo "/dev/fuse is unavailable in the Linux test container" >&2; exit 1; }
@@ -83,7 +84,7 @@ case "$mode" in
         export AFS_RUN_E2E_TESTS=1
         if ! required_go_test reference-mount-smoke '^TestFUSEMountSmoke$' 2m; then baseline_status=1; fi
         if ! required_go_test reference-e2e "$e2e_pattern" 20m; then baseline_status=1; fi
-        if ! cargo test --locked --manifest-path tests/probes/Cargo.toml -- --nocapture; then baseline_status=1; fi
+        if ! cargo test --locked --workspace -- --nocapture; then baseline_status=1; fi
         exit "$baseline_status"
         ;;
     *)
