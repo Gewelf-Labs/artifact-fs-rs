@@ -2,6 +2,7 @@
 //! platform-specific FUSE adapters and daemon wiring remain future milestones.
 
 pub mod auth;
+pub mod fusefs;
 pub mod gitstore;
 pub mod hydrator;
 pub mod logging;

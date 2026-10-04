@@ -15,6 +15,7 @@ dependencies = [
 name = "artifact-fs"
 version = "0.1.0"
 dependencies = [
+ "fuser",
  "libc",
  "r2d2",
  "r2d2_sqlite",
