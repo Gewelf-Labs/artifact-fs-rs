@@ -43,10 +43,13 @@ impl ReadyGate {
                 .wait_timeout(state, Duration::from_millis(20))
                 .unwrap_or_else(|p| p.into_inner());
             state = next;
+            if state.ready {
+                return Ok(());
+            }
             if state.epoch != epoch {
-                return Err(Error::not_ready(
-                    "repository readiness changed while waiting",
-                ));
+                return Err(state.failure.clone().unwrap_or_else(|| {
+                    Error::not_ready("repository readiness changed while waiting")
+                }));
             }
         }
     }
@@ -138,6 +141,22 @@ mod tests {
             &ErrorKind::DeadlineExceeded
         );
     }
+
+    #[test]
+    fn blocked_waiter_proceeds_when_gate_becomes_ready() {
+        let gate = Arc::new(ReadyGate::new(false));
+        let (started_tx, started_rx) = mpsc::channel();
+        let waiter_gate = gate.clone();
+        let waiter = thread::spawn(move || {
+            started_tx.send(()).unwrap();
+            waiter_gate.wait(&OpContext::background())
+        });
+        started_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+        thread::sleep(Duration::from_millis(30));
+        gate.mark_ready();
+        assert!(waiter.join().unwrap().is_ok());
+    }
+
     #[test]
     fn cancelled_wait_does_not_change_gate_state() {
         let gate = Arc::new(ReadyGate::new(false));
