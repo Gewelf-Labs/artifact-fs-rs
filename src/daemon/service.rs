@@ -1,13 +1,14 @@
 //! Repository lifecycle service.
 
 use crate::{
-    gitstore,
+    auth, gitstore,
     logging::Logger,
     model::{self, Error, OpContext, Registry},
     registry,
 };
 #[cfg(unix)]
 use std::path::Path;
+use std::sync::atomic::AtomicU64;
 use std::time::Duration;
 use std::{
     path::PathBuf,
@@ -18,6 +19,9 @@ use std::{
 };
 
 pub const DEFAULT_HYDRATION_CONCURRENCY: usize = 4;
+const STATE_MOUNTED: &str = "mounted";
+const STATE_UNMOUNTED: &str = "unmounted";
+static CONFIG_VERSION_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 #[cfg(unix)]
 const REPO_LOCK_RETRY: Duration = Duration::from_millis(25);
 
@@ -28,6 +32,11 @@ pub struct Service {
     hydration_concurrency: AtomicUsize,
     pub(crate) registry: registry::Store,
     git: gitstore::Store,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AddRepoOptions {
+    pub asynchronous: bool,
 }
 
 impl Service {
@@ -71,6 +80,143 @@ impl Service {
 
     pub fn list_repos(&self, ctx: &OpContext) -> Result<Vec<model::RepoConfig>, Error> {
         self.registry.list_repos(ctx)
+    }
+
+    pub fn add_repo(&self, ctx: &OpContext, cfg: model::RepoConfig) -> Result<(), Error> {
+        self.add_repo_with_options(ctx, cfg, AddRepoOptions::default())
+    }
+
+    /// Register an asynchronous prepare request. This function intentionally does
+    /// not clone, prepare snapshots, or start workers; daemon runtime wiring is pending.
+    pub fn add_repo_with_options(
+        &self,
+        ctx: &OpContext,
+        mut cfg: model::RepoConfig,
+        options: AddRepoOptions,
+    ) -> Result<(), Error> {
+        let explicit_git_dir =
+            !cfg.git_dir.as_os_str().is_empty() && !cfg.git_dir.to_string_lossy().trim().is_empty();
+        self.prepare_config_defaults(&mut cfg)?;
+        cfg.remote_url_redacted = auth::redact_remote_url(&cfg.remote_url);
+        if cfg.fetch_ref.trim().is_empty() {
+            cfg.fetch_ref = default_fetch_ref(&cfg.branch);
+        }
+
+        if cfg.prepared_git_dir && !options.asynchronous {
+            return Err(Error::new(
+                model::ErrorKind::Other,
+                "--prepared-gitdir requires --async",
+            ));
+        }
+        if cfg.prepared_git_dir && !cfg.required_commit.is_empty() {
+            return Err(Error::new(
+                model::ErrorKind::Other,
+                "--prepared-gitdir is not supported with --require-commit",
+            ));
+        }
+        if options.asynchronous {
+            if cfg.remote_url.trim().is_empty() && !cfg.prepared_git_dir {
+                return Err(Error::new(
+                    model::ErrorKind::Other,
+                    "--remote is required unless --prepared-gitdir is set",
+                ));
+            }
+            if cfg.prepared_git_dir && !explicit_git_dir {
+                return Err(Error::new(
+                    model::ErrorKind::Other,
+                    "--git-dir is required with --prepared-gitdir",
+                ));
+            }
+            if auth::has_inline_credentials(&cfg.remote_url) {
+                return Err(Error::new(
+                    model::ErrorKind::Other,
+                    "async repositories must use ambient credentials; remove credentials from --remote",
+                ));
+            }
+            cfg.prepare_state = model::PREPARE_STATE_PREPARING.to_owned();
+            cfg.prepare_error.clear();
+        } else {
+            // Never leave a sync-preparing row that cannot actually be prepared.
+            return Err(Error::new(
+                model::ErrorKind::Other,
+                "synchronous repository preparation is not implemented",
+            ));
+        }
+
+        cfg.config_version = next_config_version();
+        let repo_name = cfg.name.clone();
+        self.with_repo_config_lock(ctx, &repo_name, || self.registry.add_repo(ctx, cfg))
+    }
+
+    pub fn set_refresh(
+        &self,
+        ctx: &OpContext,
+        name: &str,
+        interval: Duration,
+        disabled: bool,
+    ) -> Result<(), Error> {
+        if interval.is_zero() && !disabled {
+            return Err(Error::new(
+                model::ErrorKind::Other,
+                "refresh interval must be positive",
+            ));
+        }
+        let cfg = self.registry.get_repo(ctx, name)?;
+        self.registry
+            .update_refresh(ctx, &cfg.id, interval, disabled)
+    }
+
+    /// Return the best status available to a one-shot process. Runtime-only
+    /// snapshot, overlay, fetch, and hydration details arrive with M6 worker wiring.
+    pub fn status(&self, ctx: &OpContext, name: &str) -> Result<model::RepoRuntimeState, Error> {
+        let cfg = self.registry.get_repo(ctx, name)?;
+        let mut status = model::RepoRuntimeState {
+            repo_id: cfg.id.clone(),
+            last_fetch_result: "never".to_owned(),
+            prepare_error: cfg.prepare_error.clone(),
+            source_ref: cfg.branch.clone(),
+            required_commit: cfg.required_commit.clone(),
+            remote_refresh_disabled: cfg.remote_refresh_disabled,
+            ..model::RepoRuntimeState::default()
+        };
+        status.state = match cfg.prepare_state.as_str() {
+            model::PREPARE_STATE_SYNC_PREPARING | model::PREPARE_STATE_PREPARING => {
+                model::PREPARE_STATE_PREPARING.to_owned()
+            }
+            model::PREPARE_STATE_FAILED => model::PREPARE_STATE_FAILED.to_owned(),
+            _ if is_mounted(&cfg.mount_path) => STATE_MOUNTED.to_owned(),
+            _ => STATE_UNMOUNTED.to_owned(),
+        };
+        status.acquisition = if cfg.required_commit.is_empty() {
+            "not_required".to_owned()
+        } else if cfg.acquired_ref == cfg.branch
+            && cfg
+                .acquired_commit
+                .eq_ignore_ascii_case(&cfg.required_commit)
+            && cfg.acquired_at.is_some()
+        {
+            "verified".to_owned()
+        } else {
+            "pending".to_owned()
+        };
+        Ok(status)
+    }
+
+    pub fn remove_repo(&self, ctx: &OpContext, name: &str) -> Result<(), Error> {
+        let cfg = self.registry.get_repo(ctx, name)?;
+        self.with_repo_config_lock(ctx, &cfg.name, || {
+            let latest = self.registry.get_repo(ctx, name)?;
+            if latest.config_version != cfg.config_version {
+                return Err(Error::repo_changed("repo config changed"));
+            }
+            if is_mounted(&latest.mount_path) {
+                return Err(Error::new(
+                    model::ErrorKind::Other,
+                    "cannot remove a mounted repository before unmount support is implemented",
+                ));
+            }
+            self.registry.remove_repo(ctx, name)
+        })
     }
 
     pub fn fill_paths(&self, cfg: &mut model::RepoConfig) {
@@ -206,6 +352,54 @@ fn normalize_source_config(cfg: &mut model::RepoConfig) -> Result<(), Error> {
         ));
     }
     Ok(())
+}
+
+fn default_fetch_ref(source_ref: &str) -> String {
+    let value = source_ref.trim();
+    if let Some(branch) = branch_ref_name(value) {
+        format!("refs/heads/{branch}")
+    } else {
+        value.to_owned()
+    }
+}
+
+fn branch_ref_name(value: &str) -> Option<&str> {
+    for prefix in ["refs/heads/", "refs/remotes/origin/", "origin/"] {
+        if let Some(branch) = value.strip_prefix(prefix) {
+            return Some(branch);
+        }
+    }
+    if value.starts_with("refs/") {
+        None
+    } else {
+        Some(value)
+    }
+}
+
+fn next_config_version() -> String {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let sequence = CONFIG_VERSION_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    format!("{timestamp}-{}-{sequence}", std::process::id())
+}
+
+fn is_mounted(path: &std::path::Path) -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        super::mount_check_linux::is_mounted(path)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        super::mount_check_darwin::is_mounted(path)
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    {
+        let _ = path;
+        false
+    }
 }
 
 #[cfg(unix)]
@@ -374,6 +568,131 @@ mod tests {
         cfg.required_commit = String::new();
         cfg.name = "../unsafe".into();
         assert!(service.prepare_config_defaults(&mut cfg).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn async_add_registers_preparing_state_without_cloning() {
+        let temp = tempfile::tempdir().unwrap();
+        let service = service(temp.path());
+        let mut cfg = config();
+        cfg.id = RepoId(String::new());
+        cfg.remote_url = "https://example.test/org/repo.git".into();
+        service
+            .add_repo_with_options(
+                &OpContext::background(),
+                cfg,
+                AddRepoOptions { asynchronous: true },
+            )
+            .unwrap();
+
+        let repos = service.list_repos(&OpContext::background()).unwrap();
+        assert_eq!(repos.len(), 1);
+        assert_eq!(repos[0].id, RepoId("repo".into()));
+        assert_eq!(repos[0].branch, "refs/heads/main");
+        assert_eq!(repos[0].fetch_ref, "refs/heads/main");
+        assert_eq!(repos[0].prepare_state, model::PREPARE_STATE_PREPARING);
+        assert!(repos[0].prepare_error.is_empty());
+        assert!(!repos[0].config_version.is_empty());
+        assert_eq!(repos[0].remote_url_redacted, repos[0].remote_url);
+    }
+
+    #[test]
+    fn async_add_rejects_inline_credentials_and_sync_add_is_explicitly_incomplete() {
+        let temp = tempfile::tempdir().unwrap();
+        let service = service(temp.path());
+        let mut credentialed = config();
+        credentialed.remote_url = "https://user:secret@example.test/repo".into();
+        let error = service
+            .add_repo_with_options(
+                &OpContext::background(),
+                credentialed,
+                AddRepoOptions { asynchronous: true },
+            )
+            .unwrap_err();
+        assert!(error.to_string().contains("ambient credentials"));
+
+        let mut missing_remote = config();
+        missing_remote.remote_url.clear();
+        let error = service
+            .add_repo_with_options(
+                &OpContext::background(),
+                missing_remote,
+                AddRepoOptions { asynchronous: true },
+            )
+            .unwrap_err();
+        assert!(error.to_string().contains("--remote is required"));
+
+        let mut prepared = config();
+        prepared.prepared_git_dir = true;
+        prepared.required_commit = "0123456789012345678901234567890123456789".into();
+        prepared.git_dir = PathBuf::from("explicit-git-dir");
+        let error = service
+            .add_repo_with_options(
+                &OpContext::background(),
+                prepared,
+                AddRepoOptions { asynchronous: true },
+            )
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("not supported with --require-commit")
+        );
+
+        let mut sync = config();
+        sync.remote_url = "https://example.test/org/repo.git".into();
+        let error = service
+            .add_repo(&OpContext::background(), sync)
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("synchronous repository preparation is not implemented")
+        );
+        assert!(
+            service
+                .list_repos(&OpContext::background())
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refresh_status_and_remove_operate_on_registry_without_claiming_runtime() {
+        let temp = tempfile::tempdir().unwrap();
+        let service = service(temp.path());
+        let mut cfg = config();
+        cfg.remote_url = "https://example.test/org/repo.git".into();
+        service
+            .add_repo_with_options(
+                &OpContext::background(),
+                cfg,
+                AddRepoOptions { asynchronous: true },
+            )
+            .unwrap();
+        assert!(
+            service
+                .set_refresh(&OpContext::background(), "repo", Duration::ZERO, false)
+                .is_err()
+        );
+        service
+            .set_refresh(&OpContext::background(), "repo", Duration::ZERO, true)
+            .unwrap();
+        let status = service.status(&OpContext::background(), "repo").unwrap();
+        assert_eq!(status.state, model::PREPARE_STATE_PREPARING);
+        assert_eq!(status.acquisition, "not_required");
+        assert!(status.remote_refresh_disabled);
+        service
+            .remove_repo(&OpContext::background(), "repo")
+            .unwrap();
+        assert!(
+            service
+                .list_repos(&OpContext::background())
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[cfg(unix)]
