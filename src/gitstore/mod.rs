@@ -1820,6 +1820,61 @@ mod tests {
         );
     }
     #[test]
+    fn prepared_branch_refuses_non_fast_forward_without_moving_head_or_ref() {
+        let f = GitFixture::new();
+        let branch = String::from_utf8(git(&f.root, &["symbolic-ref", "--short", "HEAD"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+        let base = String::from_utf8(git(&f.root, &["rev-parse", "HEAD"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+
+        f.write("local.txt", b"local branch\n");
+        f.commit_all("local branch commit");
+        let local = String::from_utf8(git(&f.root, &["rev-parse", "HEAD"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+
+        git(&f.root, &["switch", "--detach", &base]);
+        f.write("remote.txt", b"divergent fetched branch\n");
+        f.commit_all("divergent fetched commit");
+        let remote = String::from_utf8(git(&f.root, &["rev-parse", "HEAD"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+        git(&f.root, &["switch", &branch]);
+        git(
+            &f.root,
+            &[
+                "update-ref",
+                &format!("refs/remotes/origin/{branch}"),
+                &remote,
+            ],
+        );
+
+        let mut repo = config(&f);
+        repo.prepared_git_dir = true;
+        let error = store()
+            .prepare_fetched_branch(
+                &OpContext::background(),
+                &repo,
+                &format!("refs/heads/{branch}"),
+            )
+            .unwrap_err();
+        assert!(error.to_string().contains("non-fast-forward"));
+        assert_eq!(
+            git(&f.root, &["rev-parse", "HEAD"]).trim_ascii(),
+            local.as_bytes()
+        );
+        assert_eq!(
+            git(&f.root, &["rev-parse", &format!("refs/heads/{branch}")]).trim_ascii(),
+            local.as_bytes()
+        );
+    }
+    #[test]
     fn blobless_clone_fetches_an_exact_canonical_tag() {
         let source = GitFixture::new();
         git(&source.root, &["tag", "release-v1"]);
