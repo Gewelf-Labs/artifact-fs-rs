@@ -1,0 +1,6 @@
+Linux fb36508f2db7 5.15.167.4-microsoft-standard-WSL2 #1 SMP Tue Nov 5 00:21:55 UTC 2024 x86_64 GNU/Linux
+rustc 1.98.1 (48a229cea 2026-09-01)
+cargo 1.98.1 (797e8a9bc 2026-08-05)
+go version go1.26.5 linux/amd64
+git version 2.47.3
+uid=0(root) gid=0(root) groups=0(root)

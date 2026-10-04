@@ -1,0 +1,29 @@
+go: downloading github.com/urfave/cli v1.22.17
+go: downloading golang.org/x/sys v0.47.0
+go: downloading modernc.org/sqlite v1.56.0
+go: downloading github.com/jacobsa/fuse v0.0.0-20260630194014-a124548f6da7
+go: downloading github.com/cpuguy83/go-md2man/v2 v2.0.7
+go: downloading github.com/russross/blackfriday/v2 v2.1.0
+go: downloading modernc.org/libc v1.75.3
+go: downloading github.com/google/uuid v1.6.0
+go: downloading modernc.org/mathutil v1.7.1
+go: downloading github.com/dustin/go-humanize v1.0.1
+go: downloading modernc.org/memory v1.12.0
+go: downloading github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec
+ok  	github.com/cloudflare/artifact-fs	0.011s
+?   	github.com/cloudflare/artifact-fs/cmd/artifact-fs	[no test files]
+ok  	github.com/cloudflare/artifact-fs/internal/auth	0.013s
+ok  	github.com/cloudflare/artifact-fs/internal/cli	2.182s
+ok  	github.com/cloudflare/artifact-fs/internal/daemon	9.708s
+ok  	github.com/cloudflare/artifact-fs/internal/fusefs	1.608s
+ok  	github.com/cloudflare/artifact-fs/internal/gitstore	4.353s
+ok  	github.com/cloudflare/artifact-fs/internal/hydrator	0.092s
+ok  	github.com/cloudflare/artifact-fs/internal/logging	0.006s
+ok  	github.com/cloudflare/artifact-fs/internal/meta	0.116s
+?   	github.com/cloudflare/artifact-fs/internal/model	[no test files]
+ok  	github.com/cloudflare/artifact-fs/internal/overlay	9.393s
+ok  	github.com/cloudflare/artifact-fs/internal/registry	1.078s
+ok  	github.com/cloudflare/artifact-fs/internal/snapshot	1.622s
+ok  	github.com/cloudflare/artifact-fs/internal/watcher	0.245s
+ok  	github.com/cloudflare/artifact-fs/tests/docker/check-go-events	0.005s
+?   	github.com/cloudflare/artifact-fs/tests/sqlite-fixture	[no test files]

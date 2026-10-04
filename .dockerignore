@@ -8,9 +8,15 @@
 !src
 !src/
 !src/**
+!benches
+!benches/
+!benches/**
 !tests
 !tests/
 !tests/**
+!docs
+!docs/migration
+!docs/migration/test-crosswalk*
 !cmd
 !cmd/
 !cmd/**

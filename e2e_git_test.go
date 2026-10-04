@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -21,6 +22,7 @@ import (
 	"github.com/cloudflare/artifact-fs/internal/daemon"
 	"github.com/cloudflare/artifact-fs/internal/logging"
 	"github.com/cloudflare/artifact-fs/internal/model"
+	"golang.org/x/sys/unix"
 )
 
 type mountedE2ERepo struct {
@@ -30,6 +32,162 @@ type mountedE2ERepo struct {
 	svc       *daemon.Service
 	cancel    context.CancelFunc
 	errCh     chan error
+	daemonCmd *exec.Cmd
+	binary    string
+}
+
+// selectedE2EBinary selects an external artifact-fs executable for the retained
+// mounted assertions. An empty result keeps the in-process Go reference path.
+func selectedE2EBinary(t *testing.T) string {
+	t.Helper()
+	binary, err := resolveSelectedE2EBinary()
+	if err != nil {
+		t.Fatalf("invalid AFS_TEST_BINARY: %v", err)
+	}
+	if binary != "" {
+		t.Logf("mounted E2E implementation: %s", binary)
+	}
+	return binary
+}
+
+func resolveSelectedE2EBinary() (string, error) {
+	binary := os.Getenv("AFS_TEST_BINARY")
+	if binary == "" {
+		return "", nil
+	}
+	resolved, err := validateE2EBinary(binary)
+	if err != nil {
+		return "", err
+	}
+	return resolved, nil
+}
+
+func validateE2EBinary(binary string) (string, error) {
+	if !filepath.IsAbs(binary) {
+		return "", fmt.Errorf("must be an absolute executable path, got %q", binary)
+	}
+	info, err := os.Stat(binary)
+	if err != nil {
+		return "", fmt.Errorf("%q: %w", binary, err)
+	}
+	if info.IsDir() || info.Mode()&0o111 == 0 {
+		return "", fmt.Errorf("%q is not an executable file", binary)
+	}
+	resolved, err := filepath.EvalSymlinks(binary)
+	if err != nil {
+		return "", fmt.Errorf("resolve %q: %w", binary, err)
+	}
+	return resolved, nil
+}
+
+func TestSelectedE2EBinaryValidation(t *testing.T) {
+	t.Run("requires absolute path", func(t *testing.T) {
+		if _, err := validateE2EBinary("artifact-fs"); err == nil {
+			t.Fatal("relative executable path unexpectedly accepted")
+		}
+	})
+	t.Run("requires existing executable file", func(t *testing.T) {
+		if _, err := validateE2EBinary(filepath.Join(t.TempDir(), "missing")); err == nil {
+			t.Fatal("missing executable unexpectedly accepted")
+		}
+	})
+	t.Run("rejects directory", func(t *testing.T) {
+		if _, err := validateE2EBinary(t.TempDir()); err == nil {
+			t.Fatal("directory unexpectedly accepted as executable")
+		}
+	})
+	t.Run("rejects non executable file", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "not-executable")
+		if err := os.WriteFile(path, []byte("file"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := validateE2EBinary(path); err == nil {
+			t.Fatal("non-executable file unexpectedly accepted")
+		}
+	})
+}
+
+func selectedE2ECLI(t *testing.T, root string, args ...string) (string, error) {
+	t.Helper()
+	binary, err := resolveSelectedE2EBinary()
+	if err != nil {
+		return "", fmt.Errorf("invalid AFS_TEST_BINARY: %w", err)
+	}
+	if binary == "" {
+		return "", errors.New("AFS_TEST_BINARY is not set")
+	}
+	cmd := exec.Command(binary, args...)
+	cmd.Env = append(os.Environ(), "ARTIFACT_FS_ROOT="+root)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	err = cmd.Run()
+	if err != nil {
+		return stdout.String(), fmt.Errorf("%s %s: %w: %s", binary, strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
+	}
+	return stdout.String(), nil
+}
+
+func addSelectedE2ERepo(t *testing.T, root, mountDir string, args ...string) {
+	t.Helper()
+	commandArgs := []string{"add-repo", "--name", repoName, "--mount-root", mountDir}
+	commandArgs = append(commandArgs, args...)
+	if _, err := selectedE2ECLI(t, root, commandArgs...); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func startSelectedE2EDaemon(t *testing.T, binary, root, mountDir string) *exec.Cmd {
+	t.Helper()
+	cmd := exec.Command(binary, "daemon", "--root", mountDir)
+	cmd.Env = append(os.Environ(), "ARTIFACT_FS_ROOT="+root)
+	var output bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &output, &output
+	if err := cmd.Start(); err != nil {
+		t.Fatalf("start selected daemon %q: %v", binary, err)
+	}
+	// Register before returning: caller assertions (including preparation and
+	// mount checks) may fail before a mountedE2ERepo can own the process.
+	t.Cleanup(func() {
+		if cmd.ProcessState != nil {
+			return // An explicit stop already waited for this daemon.
+		}
+		repo := &mountedE2ERepo{daemonCmd: cmd, binary: binary, mountPath: filepath.Join(mountDir, repoName)}
+		repo.stop(t)
+	})
+	t.Logf("started selected daemon pid=%d binary=%s", cmd.Process.Pid, binary)
+	return cmd
+}
+
+func logSelectedE2EDaemonOutput(t *testing.T, cmd *exec.Cmd) {
+	t.Helper()
+	if cmd == nil {
+		return
+	}
+	if output, ok := cmd.Stdout.(*bytes.Buffer); ok && output.Len() > 0 {
+		t.Logf("selected daemon output:\n%s", output.String())
+	}
+}
+
+func selectedE2EStatus(t *testing.T, root, name string) (string, map[string]string, error) {
+	t.Helper()
+	output, err := selectedE2ECLI(t, root, "status", "--name", name)
+	if err != nil {
+		return "", nil, err
+	}
+	details := make(map[string]string)
+	for field := range strings.FieldsSeq(output) {
+		key, value, ok := strings.Cut(field, "=")
+		if ok {
+			details[key] = value
+		}
+	}
+	return details["state"], details, nil
+}
+
+func selectedE2EPrepare(t *testing.T, root, name string) error {
+	t.Helper()
+	_, err := selectedE2ECLI(t, root, "prepare", "--name", name)
+	return err
 }
 
 func newMountedE2ERepo(t *testing.T) *mountedE2ERepo {
@@ -60,37 +218,53 @@ func newMountedE2ERepo(t *testing.T) *mountedE2ERepo {
 		t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	logger := logging.NewJSONLogger(os.Stderr, slog.LevelWarn)
-	svc, err := daemon.New(ctx, root, logger)
-	if err != nil {
-		cancel()
-		t.Fatal(err)
-	}
-	svc.SetMountRoot(mountDir)
+	binary := selectedE2EBinary(t)
+	var svc *daemon.Service
+	var cancel context.CancelFunc
+	var errCh chan error
+	var daemonCmd *exec.Cmd
+	if binary != "" {
+		addSelectedE2ERepo(t, root, mountDir, "--remote", remoteURL, "--branch", "main", "--refresh", "never")
+		daemonCmd = startSelectedE2EDaemon(t, binary, root, mountDir)
+	} else {
+		ctx, stop := context.WithCancel(context.Background())
+		cancel = stop
+		logger := logging.NewJSONLogger(os.Stderr, slog.LevelWarn)
+		var err error
+		svc, err = daemon.New(ctx, root, logger)
+		if err != nil {
+			cancel()
+			t.Fatal(err)
+		}
+		svc.SetMountRoot(mountDir)
 
-	cfg := model.RepoConfig{
-		Name:              repoName,
-		ID:                model.RepoID(repoName),
-		RemoteURL:         remoteURL,
-		RemoteURLRedacted: auth.RedactRemoteURL(remoteURL),
-		Branch:            "main",
-		RefreshInterval:   5 * time.Minute,
-		MountRoot:         mountDir,
-		Enabled:           true,
-	}
-	if err := svc.AddRepo(ctx, cfg); err != nil {
-		cancel()
-		_ = svc.Close()
-		t.Fatalf("add-repo: %v", err)
-	}
+		cfg := model.RepoConfig{
+			Name:              repoName,
+			ID:                model.RepoID(repoName),
+			RemoteURL:         remoteURL,
+			RemoteURLRedacted: auth.RedactRemoteURL(remoteURL),
+			Branch:            "main",
+			RefreshInterval:   5 * time.Minute,
+			MountRoot:         mountDir,
+			Enabled:           true,
+		}
+		if err := svc.AddRepo(ctx, cfg); err != nil {
+			cancel()
+			_ = svc.Close()
+			t.Fatalf("add-repo: %v", err)
+		}
 
-	errCh := make(chan error, 1)
-	go func() { errCh <- svc.Start(ctx) }()
+		errCh = make(chan error, 1)
+		go func() { errCh <- svc.Start(ctx) }()
+	}
 
 	if !waitForMount(t, mountPath, 60*time.Second) {
-		cancel()
-		_ = svc.Close()
+		logSelectedE2EDaemonOutput(t, daemonCmd)
+		if svc != nil {
+			cancel()
+			_ = svc.Close()
+
+		}
 		t.Fatal("FUSE mount did not appear within timeout")
 	}
 
@@ -101,6 +275,8 @@ func newMountedE2ERepo(t *testing.T) *mountedE2ERepo {
 		svc:       svc,
 		cancel:    cancel,
 		errCh:     errCh,
+		daemonCmd: daemonCmd,
+		binary:    binary,
 	}
 	t.Cleanup(func() {
 		repo.close(t)
@@ -118,6 +294,36 @@ func (r *mountedE2ERepo) close(t *testing.T) {
 func (r *mountedE2ERepo) stop(t *testing.T) {
 	t.Helper()
 	if r.svc == nil {
+		if r.daemonCmd == nil {
+			return
+		}
+		cmd := r.daemonCmd
+		r.daemonCmd = nil
+		if cmd.ProcessState != nil {
+			return // The start helper's cleanup may have run first after restart.
+		}
+		deadline := time.Now().Add(10 * time.Second)
+		if err := cmd.Process.Signal(os.Interrupt); err != nil && !errors.Is(err, os.ErrProcessDone) {
+			t.Errorf("signal selected daemon: %v", err)
+		}
+		waitCh := make(chan error, 1)
+		go func() { waitCh <- cmd.Wait() }()
+		select {
+		case err := <-waitCh:
+			if err != nil {
+				t.Errorf("selected daemon exit: %v (%s)", err, r.binary)
+			}
+		case <-time.After(time.Until(deadline)):
+			_ = cmd.Process.Kill()
+			<-waitCh
+			t.Errorf("selected daemon did not exit within 10s")
+		}
+		for isMounted(r.mountPath) && time.Now().Before(deadline) {
+			time.Sleep(100 * time.Millisecond)
+		}
+		if isMounted(r.mountPath) {
+			t.Errorf("mount remained active after selected daemon shutdown")
+		}
 		return
 	}
 	svc := r.svc
@@ -159,6 +365,14 @@ func (r *mountedE2ERepo) stop(t *testing.T) {
 func (r *mountedE2ERepo) restart(t *testing.T) {
 	t.Helper()
 	r.stop(t)
+	if r.binary != "" {
+		r.daemonCmd = startSelectedE2EDaemon(t, r.binary, r.root, r.mountDir)
+		if !waitForMount(t, r.mountPath, 60*time.Second) {
+
+			t.Fatal("selected FUSE mount did not reappear after restart")
+		}
+		return
+	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	svc, err := daemon.New(ctx, r.root, logging.NewJSONLogger(os.Stderr, slog.LevelWarn))
@@ -170,6 +384,7 @@ func (r *mountedE2ERepo) restart(t *testing.T) {
 	errCh := make(chan error, 1)
 	go func() { errCh <- svc.Start(ctx) }()
 	if !waitForMount(t, r.mountPath, 60*time.Second) {
+		logSelectedE2EDaemonOutput(t, r.daemonCmd)
 		cancel()
 		_ = svc.Close()
 		t.Fatal("FUSE mount did not reappear after restart")
@@ -191,6 +406,80 @@ func TestE2EGitCleanState(t *testing.T) {
 	}
 	if !info.IsDir() {
 		t.Fatalf("gitlink placeholder mode = %s, want directory", info.Mode())
+	}
+}
+
+func TestE2ESelectedBinaryCleanup(t *testing.T) {
+	const failureMarker = "injected assertion failure after selected daemon start"
+	if root := os.Getenv("AFS_E2E_CLEANUP_FAILURE_ROOT"); root != "" {
+		mountDir := os.Getenv("AFS_E2E_CLEANUP_FAILURE_MOUNT")
+		cmd := startSelectedE2EDaemon(t, selectedE2EBinary(t), root, mountDir)
+		if err := os.WriteFile(filepath.Join(root, "daemon.pid"), []byte(strconv.Itoa(cmd.Process.Pid)), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if !waitForMount(t, filepath.Join(mountDir, repoName), 60*time.Second) {
+			t.Fatal("cleanup regression mount did not appear")
+		}
+		// No caller cleanup is registered: a fatal assertion immediately after
+		// startup must still run the cleanup owned by the start helper.
+		t.Fatal(failureMarker)
+	}
+
+	repo := newMountedE2ERepo(t)
+	repo.stop(t)
+	if isMounted(repo.mountPath) {
+		t.Fatalf("mount %s remained active after selected backend cleanup", repo.mountPath)
+	}
+	if repo.daemonCmd != nil || repo.svc != nil {
+		t.Fatal("backend handle remained live after cleanup")
+	}
+
+	binary := selectedE2EBinary(t)
+	if binary == "" {
+		binary = filepath.Join(t.TempDir(), "artifact-fs")
+		run(t, "", "go", "build", "-o", binary, "./cmd/artifact-fs")
+		t.Setenv("AFS_TEST_BINARY", binary)
+	}
+	root, mountDir := t.TempDir(), t.TempDir()
+	mountPath := filepath.Join(mountDir, repoName)
+	addSelectedE2ERepo(t, root, mountDir, "--remote", createLocalTestRepo(t), "--branch", "main", "--refresh", "never")
+
+	// Keep the regression itself from leaking a mount when it catches a bug.
+	t.Cleanup(func() {
+		data, err := os.ReadFile(filepath.Join(root, "daemon.pid"))
+		if err == nil {
+			if pid, err := strconv.Atoi(string(data)); err == nil && unix.Kill(pid, 0) == nil {
+				_ = unix.Kill(pid, unix.SIGKILL)
+			}
+		}
+		if isMounted(mountPath) {
+			if output, err := exec.Command("umount", mountPath).CombinedOutput(); err != nil {
+				t.Errorf("regression fallback unmount: %v: %s", err, output)
+			}
+		}
+	})
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	child := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestE2ESelectedBinaryCleanup$", "-test.v", "-test.timeout=80s")
+	child.Env = append(os.Environ(), "AFS_E2E_CLEANUP_FAILURE_ROOT="+root, "AFS_E2E_CLEANUP_FAILURE_MOUNT="+mountDir)
+	output, err := child.CombinedOutput()
+	var exitErr *exec.ExitError
+	if !errors.As(err, &exitErr) || exitErr.ExitCode() != 1 || !strings.Contains(string(output), failureMarker) {
+		t.Fatalf("cleanup child did not reach the injected failure: %v\n%s", err, output)
+	}
+	data, err := os.ReadFile(filepath.Join(root, "daemon.pid"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid, err := strconv.Atoi(string(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := unix.Kill(pid, 0); !errors.Is(err, unix.ESRCH) {
+		t.Errorf("selected daemon pid %d survived a fatal assertion: %v\n%s", pid, err, output)
+	}
+	if isMounted(mountPath) {
+		t.Errorf("mount %s survived a fatal assertion\n%s", mountPath, output)
 	}
 }
 
@@ -818,13 +1107,30 @@ func assertGitStatus(t *testing.T, dir string, want map[string]string) {
 	t.Helper()
 	got := gitStatusShortMap(t, dir)
 	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("git status mismatch:\n got: %v\nwant: %v", got, want)
+		rawDiff := gitCmd(t, dir, "diff", "--raw", "--", ".")
+		diff := gitCmd(t, dir, "diff", "--", ".")
+		link := filepath.Join(dir, "packages", "wrangler", "manifest-link")
+		linkTarget, linkErr := os.Readlink(link)
+		linkInfo, infoErr := os.Lstat(link)
+		hash, _, hashErr := gitCmdResult(dir, "hash-object", "--no-filters", "packages/wrangler/manifest-link")
+		indexEntry := gitCmd(t, dir, "ls-files", "--stage", "--", "packages/wrangler/manifest-link")
+		t.Fatalf("git status mismatch:\n got: %v\nwant: %v\nraw diff:\n%s\ndiff:\n%s\nsymlink: target=%q error=%v lstat=%v lstat_error=%v\nworktree blob: %q error=%v\nindex: %s", got, want, rawDiff, diff, linkTarget, linkErr, linkInfo, infoErr, strings.TrimSpace(hash), hashErr, strings.TrimSpace(indexEntry))
 	}
 }
 
 func waitForOverlayClean(t *testing.T, repo *mountedE2ERepo) {
 	t.Helper()
 	waitForCondition(t, 10*time.Second, "overlay reconciliation", func() (bool, string) {
+		if repo.binary != "" {
+			_, details, err := selectedE2EStatus(t, repo.root, repoName)
+			if err != nil {
+				return false, err.Error()
+			}
+			if details["overlay_dirty"] == "false" {
+				return true, ""
+			}
+			return false, "overlay remains dirty"
+		}
 		status, err := repo.svc.Status(context.Background(), repoName)
 		if err != nil {
 			return false, err.Error()
@@ -860,7 +1166,12 @@ func gitCmdQuiet(t *testing.T, dir string, args ...string) {
 	t.Helper()
 	_, stderr, err := gitCmdResult(dir, args...)
 	if err != nil {
-		t.Fatalf("git %s failed: %v\nstderr: %s", strings.Join(args, " "), err, stderr)
+		diagnostic := ""
+		if reflect.DeepEqual(args, []string{"diff", "--quiet"}) {
+			diff, _, _ := gitCmdResult(dir, "diff", "--raw", "--", ".")
+			diagnostic = "\nraw diff:\n" + diff
+		}
+		t.Fatalf("git %s failed: %v\nstderr: %s%s", strings.Join(args, " "), err, stderr, diagnostic)
 	}
 }
 

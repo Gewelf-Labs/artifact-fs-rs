@@ -107,6 +107,62 @@ impl Engine {
         let (file, _) = self.hydrator.open_hydrated(ctx, &self.repo, &node)?;
         Ok((Some(file), generation))
     }
+    /// Pin writable overlay storage before its directory entry is replaced.
+    /// Promoting first keeps detached writes away from the immutable blob cache.
+    #[cfg(unix)]
+    pub(crate) fn pin_overlay_file(&self, ctx: &OpContext, path: &[u8]) -> Result<File, Error> {
+        let _guard = self
+            .resolver
+            .transition
+            .read()
+            .unwrap_or_else(|p| p.into_inner());
+        let path = model::clean_path(path);
+        self.promote(ctx, &path)?;
+        let entry = self
+            .overlay
+            .lookup(ctx, &path)?
+            .ok_or_else(merged::not_found)?;
+        std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&entry.backing_path)
+            .or_else(|error| {
+                if error.kind() == std::io::ErrorKind::PermissionDenied {
+                    File::open(&entry.backing_path)
+                } else {
+                    Err(error)
+                }
+            })
+            .map_err(Error::filesystem)
+    }
+    #[cfg(unix)]
+    pub(crate) fn open_handle_file(
+        &self,
+        ctx: &OpContext,
+        path: &[u8],
+        flags: i32,
+    ) -> Result<(Option<File>, i64), Error> {
+        let guard = self
+            .resolver
+            .transition
+            .read()
+            .unwrap_or_else(|p| p.into_inner());
+        let path = model::clean_path(path);
+        let access = flags & libc::O_ACCMODE;
+        if let Some(entry) = self.overlay.lookup(ctx, &path)? {
+            if entry.is_deleted() {
+                return Err(merged::not_found());
+            }
+            let file = std::fs::OpenOptions::new()
+                .read(access != libc::O_WRONLY)
+                .write(access != libc::O_RDONLY)
+                .open(entry.backing_path)
+                .map_err(Error::filesystem)?;
+            return Ok((Some(file), -1));
+        }
+        drop(guard);
+        self.base_cache_file(ctx, path.as_bytes())
+    }
     #[cfg(unix)]
     pub(crate) fn hydrator_read_blob(
         &self,
@@ -244,7 +300,7 @@ impl Engine {
                 .is_empty()
             {
                 return Err(Error::filesystem(std::io::Error::from(
-                    std::io::ErrorKind::AlreadyExists,
+                    std::io::ErrorKind::DirectoryNotEmpty,
                 )));
             }
         }

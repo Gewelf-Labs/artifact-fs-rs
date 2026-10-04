@@ -1,0 +1,15 @@
+[
+  {"name":"fusefs::adapter::dispatch_tests::reliability_closed_readiness_preserves_root_metadata_progress","timeout_seconds":45},
+  {"name":"fusefs::adapter::dispatch_tests::reliability_blocked_hydration_preserves_metadata_and_release_progress","timeout_seconds":45},
+  {"name":"fusefs::adapter::dispatch_tests::reliability_unmount_cancels_closed_readiness_requests","timeout_seconds":45},
+  {"name":"fusefs::adapter::dispatch_tests::reliability_unmount_cancels_blocked_hydration_requests","timeout_seconds":45},
+  {"name":"fusefs::adapter::dispatch_tests::reliability_failed_unmount_retains_retryable_session","timeout_seconds":45},
+  {"name":"gitstore::recovery_tests::reliability_install_crash_after_backup_recovers_source_offline","timeout_seconds":60},
+  {"name":"gitstore::recovery_tests::reliability_install_crash_after_candidate_recovers_source_offline","timeout_seconds":60},
+  {"name":"gitstore::recovery_tests::reliability_install_rollback_failure_preserves_recoverable_backup","timeout_seconds":60},
+  {"name":"overlay::persistence_tests::reliability_storage_abrupt_rename_transaction_recovery","timeout_seconds":45},
+  {"name":"overlay::persistence_tests::reliability_storage_copy_on_write_enospc_preserves_committed_state","timeout_seconds":45},
+  {"name":"overlay::persistence_tests::reliability_storage_sqlite_full_preserves_committed_overlay","timeout_seconds":45},
+  {"name":"overlay::persistence_tests::reliability_storage_permission_denied_preserves_committed_state","timeout_seconds":45},
+  {"name":"snapshot::publication_crash_tests::reliability_snapshot_publication_crash_is_atomic","timeout_seconds":60}
+]

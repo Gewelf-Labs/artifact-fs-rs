@@ -1,0 +1,621 @@
++ go build -o /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go ./cmd/artifact-fs
++ cargo build --locked --bin artifact-fs
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded crypto-common v0.1.7
+  Downloaded autocfg v1.5.1
+  Downloaded form_urlencoded v1.2.2
+  Downloaded generic-array v0.14.7
+  Downloaded cfg_aliases v0.2.2
+  Downloaded cpufeatures v0.3.1
+  Downloaded block-buffer v0.10.4
+  Downloaded cpufeatures v0.2.17
+  Downloaded zmij v1.0.23
+  Downloaded displaydoc v0.2.7
+  Downloaded digest v0.10.7
+  Downloaded hashlink v0.12.2
+  Downloaded foldhash v0.2.0
+  Downloaded find-msvc-tools v0.1.14
+  Downloaded bitflags v2.13.2
+  Downloaded getrandom v0.4.3
+  Downloaded aho-corasick v1.1.5
+  Downloaded hashbrown v0.17.1
+  Downloaded icu_collections v2.1.1
+  Downloaded r2d2_sqlite v0.35.0
+  Downloaded idna_adapter v1.2.1
+  Downloaded icu_properties v2.1.2
+  Downloaded scopeguard v1.2.0
+  Downloaded memoffset v0.9.1
+  Downloaded scheduled-thread-pool v0.2.7
+  Downloaded ref-cast v1.0.27
+info: syncing channel updates for 1.98.1-x86_64-unknown-linux-gnu
+info: latest update on 2026-09-03 for version 1.98.1 (48a229cea 2026-09-01)
+info: downloading 2 components
+  Downloaded lock_api v0.4.14
+  Downloaded icu_normalizer v2.1.1
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded page_size v0.6.0
+  Downloaded potential_utf v0.1.6
+  Downloaded cfg-if v1.0.5
+  Downloaded sha1 v0.10.6
+  Downloaded ref-cast-impl v1.0.27
+  Downloaded fallible-streaming-iterator v0.1.9
+  Downloaded itoa v1.0.18
+  Downloaded percent-encoding v2.3.2
+  Downloaded proc-macro-crate v3.5.0
+  Downloaded utf8_iter v1.0.4
+  Downloaded yoke-derive v0.8.4
+  Downloaded sha2 v0.10.9
+  Downloaded version_check v0.9.5
+  Downloaded zerofrom-derive v0.1.8
+  Downloaded zerofrom v0.1.8
+  Downloaded icu_provider v2.1.1
+  Downloaded pkg-config v0.3.34
+  Downloaded num_enum v0.7.6
+  Downloaded equivalent v1.0.2
+  Downloaded quote v1.0.47
+  Downloaded num_enum_derive v0.7.6
+  Downloaded rand_core v0.10.1
+  Downloaded r2d2 v0.8.10
+  Downloaded tinystr v0.8.4
+  Downloaded shlex v2.0.1
+  Downloaded writeable v0.6.4
+  Downloaded fallible-iterator v0.3.0
+  Downloaded synstructure v0.14.0
+  Downloaded yoke v0.8.3
+  Downloaded litemap v0.8.3
+  Downloaded log v0.4.34
+  Downloaded toml_parser v1.1.3+spec-1.1.0
+  Downloaded chacha20 v0.10.2
+  Downloaded zerovec-derive v0.11.6
+  Downloaded rustversion v1.0.23
+  Downloaded smallvec v1.16.2
+  Downloaded toml_datetime v1.1.1+spec-1.1.0
+  Downloaded unicode-ident v1.0.26
+  Downloaded parking_lot v0.12.5
+  Downloaded parking_lot_core v0.9.12
+  Downloaded serde_core v1.0.229
+  Downloaded icu_locale_core v2.1.1
+  Downloaded proc-macro2 v1.0.107
+  Downloaded serde v1.0.229
+  Downloaded uuid v1.26.1
+  Downloaded url v2.5.8
+  Downloaded toml_edit v0.25.15+spec-1.1.0
+  Downloaded icu_normalizer_data v2.1.1
+  Downloaded zerotrie v0.2.5
+  Downloaded memchr v2.8.3
+  Downloaded typenum v1.20.1
+  Downloaded idna v1.1.0
+  Downloaded rand v0.10.3
+  Downloaded indexmap v2.14.2
+  Downloaded cc v1.6.0
+  Downloaded zerovec v0.11.8
+  Downloaded fuser v0.18.0
+  Downloaded serde_json v1.0.151
+  Downloaded zerocopy-derive v0.8.59
+  Downloaded regex v1.13.1
+  Downloaded icu_properties_data v2.1.2
+  Downloaded rusqlite v0.40.2
+  Downloaded winnow v1.0.4
+  Downloaded vcpkg v0.2.15
+  Downloaded syn v3.0.6
+  Downloaded zerocopy v0.8.59
+  Downloaded syn v2.0.119
+  Downloaded regex-syntax v0.8.11
+  Downloaded nix v0.31.3
+  Downloaded regex-automata v0.4.18
+  Downloaded libc v0.2.189
+  Downloaded libsqlite3-sys v0.38.2
+   Compiling artifact-fs v0.1.0 (/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.61s
+selected E2E binary (go): /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
++ go test -count=1 -run ^(TestFUSEMountSmoke)$ -timeout 2m -json .
+=== RUN   TestFUSEMountSmoke
+    e2e_test.go:31: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:31: started selected daemon pid=837 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestFUSEMountSmoke (0.68s)
+PASS
+ok  	github.com/cloudflare/artifact-fs	0.683s
+verified 1 required top-level tests and all reported subtests; no skips
++ go test -count=1 -run ^(TestE2EAsyncPreparedGitDirBlocksUntilReady|TestE2EAsyncPreparedGitDirFailureThenRetry|TestE2EGitCleanState|TestE2ESelectedBinaryCleanup|TestE2EGitStatusDetectsSameSizeRewriteAfterMtimeRestore|TestE2EGitStatusPorcelain|TestE2EGitRenameTrackedDirectory|TestE2EGitCheckoutBranchSwitch|TestE2EGitCheckoutConflictKeepsLocalChanges|TestE2EGitCheckoutRestorePath|TestE2EGitMergeAndRebase|TestE2EGitCommitModifyTrackedFile|TestE2EGitCommitPreservesUnstagedAfterStagedCommit|TestE2EGitCommitTrackedRename|TestE2EGitCommitTrackedDelete|TestE2EGitCommitExecutableBit|TestE2EGitCommitSymlink|TestE2EGitResetHardCleanAndStash|TestE2EGitPullFastForward|TestE2EGitPush|TestE2EFilesystemSequences|TestE2E|TestE2EFilesystemDirectoryMoveWorkflows|TestE2EFilesystemDirectoryRenamePersistsAcrossRestart|TestE2EFilesystemDirectoryRenameConcurrentAccess|TestE2EVerifiedSource)$ -timeout 20m -json .
+=== RUN   TestE2EAsyncPreparedGitDirBlocksUntilReady
+    e2e_async_test.go:35: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_async_test.go:35: started selected daemon pid=1103 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EAsyncPreparedGitDirBlocksUntilReady (1.26s)
+=== RUN   TestE2EAsyncPreparedGitDirFailureThenRetry
+    e2e_async_test.go:102: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_async_test.go:102: started selected daemon pid=1266 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EAsyncPreparedGitDirFailureThenRetry (3.32s)
+=== RUN   TestE2EGitCleanState
+    e2e_git_test.go:398: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:398: started selected daemon pid=1652 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitCleanState (0.88s)
+=== RUN   TestE2ESelectedBinaryCleanup
+    e2e_git_test.go:428: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:428: started selected daemon pid=1889 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:437: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2ESelectedBinaryCleanup (1.28s)
+=== RUN   TestE2EGitStatusDetectsSameSizeRewriteAfterMtimeRestore
+    e2e_git_test.go:487: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:487: started selected daemon pid=2101 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitStatusDetectsSameSizeRewriteAfterMtimeRestore (0.83s)
+=== RUN   TestE2EGitStatusPorcelain
+    e2e_git_test.go:517: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:517: started selected daemon pid=2322 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitStatusPorcelain (0.89s)
+=== RUN   TestE2EGitRenameTrackedDirectory
+    e2e_git_test.go:557: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:557: started selected daemon pid=2560 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitRenameTrackedDirectory (1.28s)
+=== RUN   TestE2EGitCheckoutBranchSwitch
+    e2e_git_test.go:615: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:615: started selected daemon pid=2837 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitCheckoutBranchSwitch (0.99s)
+=== RUN   TestE2EGitCheckoutConflictKeepsLocalChanges
+    e2e_git_test.go:652: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:652: started selected daemon pid=3124 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitCheckoutConflictKeepsLocalChanges (0.95s)
+=== RUN   TestE2EGitCheckoutRestorePath
+    e2e_git_test.go:695: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:695: started selected daemon pid=3404 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitCheckoutRestorePath (0.85s)
+=== RUN   TestE2EGitMergeAndRebase
+    e2e_git_test.go:712: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:712: started selected daemon pid=3636 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitMergeAndRebase (1.11s)
+=== RUN   TestE2EGitCommitModifyTrackedFile
+    e2e_git_test.go:774: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:774: started selected daemon pid=4023 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitCommitModifyTrackedFile (0.85s)
+=== RUN   TestE2EGitCommitPreservesUnstagedAfterStagedCommit
+    e2e_git_test.go:799: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:799: started selected daemon pid=4262 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitCommitPreservesUnstagedAfterStagedCommit (0.87s)
+=== RUN   TestE2EGitCommitTrackedRename
+    e2e_git_test.go:831: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:831: started selected daemon pid=4508 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitCommitTrackedRename (0.88s)
+=== RUN   TestE2EGitCommitTrackedDelete
+    e2e_git_test.go:859: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:859: started selected daemon pid=4750 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitCommitTrackedDelete (0.89s)
+=== RUN   TestE2EGitCommitExecutableBit
+    e2e_git_test.go:877: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:877: started selected daemon pid=4993 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitCommitExecutableBit (1.30s)
+=== RUN   TestE2EGitCommitSymlink
+    e2e_git_test.go:940: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:940: started selected daemon pid=5326 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitCommitSymlink (1.73s)
+=== RUN   TestE2EGitResetHardCleanAndStash
+    e2e_git_test.go:989: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:989: started selected daemon pid=5697 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitResetHardCleanAndStash (1.29s)
+=== RUN   TestE2EGitPullFastForward
+    e2e_git_test.go:1057: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:1057: started selected daemon pid=6048 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitPullFastForward (1.27s)
+=== RUN   TestE2EGitPush
+    e2e_git_test.go:1088: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_git_test.go:1088: started selected daemon pid=6399 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EGitPush (0.86s)
+=== RUN   TestE2EFilesystemSequences
+=== RUN   TestE2EFilesystemSequences/descriptor_lifecycle
+    e2e_sequence_test.go:487: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_sequence_test.go:487: started selected daemon pid=6644 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_sequence_test.go:487: filesystem sequence scenario=descriptor_lifecycle seed=20261004 generated_steps=64 operations=20 backend=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_sequence_test.go:487: sequence checkpoint: /artifacts/filesystem-sequence-artifact-fs-go-descriptor_lifecycle-seed-20261004-3554038390.json
+    e2e_sequence_test.go:487: scenario=descriptor_lifecycle seed=20261004 step=5 operation={Kind:rename Path:fixed/source Target:fixed/destination Handle: Data:[] Mode:0 Flags:0 Length:0 Offset:0}: filesystem sequence mismatch:
+        oracle: {"Tree":[{"Path":"fixed","Target":"","Errno":"","Info":{"Mode":2147484141,"Size":0},"Data":null},{"Path":"fixed/destination","Target":"","Errno":"","Info":{"Mode":420,"Size":12},"Data":"c291cmNlAGJ5dGVz"}],"Handles":{"displaced":[{"Errno":"","Data":null,"Count":0,"Info":{"Mode":420,"Size":9},"Names":null},{"Errno":"EOF","Data":"b2xk/2J5dGVz","Count":9,"Info":null,"Names":null}],"source":[{"Errno":"","Data":null,"Count":0,"Info":{"Mode":420,"Size":12},"Names":null},{"Errno":"EOF","Data":"c291cmNlAGJ5dGVz","Count":12,"Info":null,"Names":null}]}}
+        actual: {"Tree":[{"Path":"fixed","Target":"","Errno":"","Info":{"Mode":2147484141,"Size":0},"Data":null},{"Path":"fixed/destination","Target":"","Errno":"","Info":{"Mode":420,"Size":12},"Data":"c291cmNlAGJ5dGVz"}],"Handles":{"displaced":[{"Errno":"116:stale file handle","Data":null,"Count":0,"Info":null,"Names":null},{"Errno":"116:stale file handle","Data":"","Count":0,"Info":null,"Names":null}],"source":[{"Errno":"","Data":null,"Count":0,"Info":{"Mode":420,"Size":12},"Names":null},{"Errno":"EOF","Data":"c291cmNlAGJ5dGVz","Count":12,"Info":null,"Names":null}]}}
+--- FAIL: TestE2EFilesystemSequences/descriptor_lifecycle (0.67s)
+=== RUN   TestE2EFilesystemSequences/symlinks_and_restart
+    e2e_sequence_test.go:487: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_sequence_test.go:487: started selected daemon pid=6752 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_sequence_test.go:487: filesystem sequence scenario=symlinks_and_restart seed=20261004 generated_steps=64 operations=10 backend=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_sequence_test.go:487: sequence checkpoint: /artifacts/filesystem-sequence-artifact-fs-go-symlinks_and_restart-seed-20261004-2530754998.json
+    e2e_sequence_test.go:487: scenario=symlinks_and_restart seed=20261004 step=2 operation={Kind:symlink Path:fixed/link Target:destination Handle: Data:[] Mode:0 Flags:0 Length:0 Offset:0}: filesystem sequence mismatch:
+        oracle: {"Tree":[{"Path":"fixed","Target":"","Errno":"","Info":{"Mode":2147484141,"Size":0},"Data":null},{"Path":"fixed/destination","Target":"","Errno":"","Info":{"Mode":420,"Size":12},"Data":"bmV3IHBhdGhuYW1l"},{"Path":"fixed/link","Target":"destination","Errno":"","Info":{"Mode":134218239,"Size":11},"Data":null}],"Handles":{}}
+        actual: {"Tree":[{"Path":"fixed","Target":"","Errno":"","Info":{"Mode":2147484141,"Size":0},"Data":null},{"Path":"fixed/destination","Target":"","Errno":"","Info":{"Mode":420,"Size":12},"Data":"bmV3IHBhdGhuYW1l"},{"Path":"fixed/link","Target":"destination","Errno":"","Info":{"Mode":134217728,"Size":11},"Data":null}],"Handles":{}}
+--- FAIL: TestE2EFilesystemSequences/symlinks_and_restart (0.66s)
+=== RUN   TestE2EFilesystemSequences/directories_and_restart
+    e2e_sequence_test.go:487: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_sequence_test.go:487: started selected daemon pid=6858 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_sequence_test.go:487: filesystem sequence scenario=directories_and_restart seed=20261004 generated_steps=64 operations=24 backend=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_sequence_test.go:487: sequence checkpoint: /artifacts/filesystem-sequence-artifact-fs-go-directories_and_restart-seed-20261004-779747327.json
+    e2e_sequence_test.go:487: started selected daemon pid=6886 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EFilesystemSequences/directories_and_restart (1.27s)
+=== RUN   TestE2EFilesystemSequences/seeded
+    e2e_sequence_test.go:487: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_sequence_test.go:487: started selected daemon pid=7002 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_sequence_test.go:487: filesystem sequence scenario=seeded seed=20261004 generated_steps=64 operations=68 backend=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_sequence_test.go:487: sequence checkpoint: /artifacts/filesystem-sequence-artifact-fs-go-seeded-seed-20261004-1718836382.json
+    e2e_sequence_test.go:487: scenario=seeded seed=20261004 step=15 operation={Kind:symlink Path:random/c Target:sub/a Handle: Data:[] Mode:0 Flags:0 Length:0 Offset:0}: filesystem sequence mismatch:
+        oracle: {"Tree":[{"Path":"random","Target":"","Errno":"","Info":{"Mode":2147484141,"Size":0},"Data":null},{"Path":"random/a","Target":"","Errno":"","Info":{"Mode":420,"Size":9},"Data":"AAH/AAAAAAAA"},{"Path":"random/b","Target":"","Errno":"","Info":{"Mode":420,"Size":12},"Data":"c2VlZGVkAAAAAAAA"},{"Path":"random/c","Target":"sub/a","Errno":"","Info":{"Mode":134218239,"Size":5},"Data":null},{"Path":"random/sub","Target":"","Errno":"","Info":{"Mode":2147484141,"Size":0},"Data":null},{"Path":"random/sub/a","Target":"","Errno":"","Info":{"Mode":420,"Size":24},"Data":"/JYzBy78FgZ/hnSYzx4oqZ4upMgGa+JK"}],"Handles":{}}
+        actual: {"Tree":[{"Path":"random","Target":"","Errno":"","Info":{"Mode":2147484141,"Size":0},"Data":null},{"Path":"random/a","Target":"","Errno":"","Info":{"Mode":420,"Size":9},"Data":"AAH/AAAAAAAA"},{"Path":"random/b","Target":"","Errno":"","Info":{"Mode":420,"Size":12},"Data":"c2VlZGVkAAAAAAAA"},{"Path":"random/c","Target":"sub/a","Errno":"","Info":{"Mode":134217728,"Size":5},"Data":null},{"Path":"random/sub","Target":"","Errno":"","Info":{"Mode":2147484141,"Size":0},"Data":null},{"Path":"random/sub/a","Target":"","Errno":"","Info":{"Mode":420,"Size":24},"Data":"/JYzBy78FgZ/hnSYzx4oqZ4upMgGa+JK"}],"Handles":{}}
+--- FAIL: TestE2EFilesystemSequences/seeded (0.72s)
+--- FAIL: TestE2EFilesystemSequences (3.33s)
+=== RUN   TestE2E
+    e2e_test.go:153: using local test repo: file:///tmp/artifact-fs-m0.o8ocZI/tmp/TestE2E3724406305/001/test-repo.git
+    e2e_test.go:163: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:170: started selected daemon pid=7110 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:216: mount active at /tmp/artifact-fs-m0.o8ocZI/tmp/TestE2E3724406305/004/e2e-test
+=== RUN   TestE2E/fs/ls_root
+--- PASS: TestE2E/fs/ls_root (0.00s)
+=== RUN   TestE2E/fs/cat_gitfile
+--- PASS: TestE2E/fs/cat_gitfile (0.00s)
+=== RUN   TestE2E/fs/read_tracked_file
+--- PASS: TestE2E/fs/read_tracked_file (0.01s)
+=== RUN   TestE2E/fs/ls_subdir
+--- PASS: TestE2E/fs/ls_subdir (0.00s)
+=== RUN   TestE2E/fs/stat_size
+--- PASS: TestE2E/fs/stat_size (0.01s)
+=== RUN   TestE2E/fs/read_nested
+--- PASS: TestE2E/fs/read_nested (0.01s)
+=== RUN   TestE2E/fs/create_file
+--- PASS: TestE2E/fs/create_file (0.00s)
+=== RUN   TestE2E/fs/mkdir
+--- PASS: TestE2E/fs/mkdir (0.00s)
+=== RUN   TestE2E/fs/write_nested
+--- PASS: TestE2E/fs/write_nested (0.01s)
+=== RUN   TestE2E/fs/rename_nonempty_overlay_directory
+--- PASS: TestE2E/fs/rename_nonempty_overlay_directory (0.00s)
+=== RUN   TestE2E/fs/rename
+--- PASS: TestE2E/fs/rename (0.00s)
+=== RUN   TestE2E/fs/unlink
+--- PASS: TestE2E/fs/unlink (0.00s)
+=== RUN   TestE2E/fs/rmdir
+--- PASS: TestE2E/fs/rmdir (0.00s)
+=== RUN   TestE2E/fs/modify_tracked
+--- PASS: TestE2E/fs/modify_tracked (0.01s)
+=== RUN   TestE2E/fs/rename_tracked
+--- PASS: TestE2E/fs/rename_tracked (0.02s)
+=== RUN   TestE2E/fs/truncate_tracked
+--- PASS: TestE2E/fs/truncate_tracked (0.02s)
+=== RUN   TestE2E/git/log
+--- PASS: TestE2E/git/log (0.00s)
+=== RUN   TestE2E/git/branch
+--- PASS: TestE2E/git/branch (0.00s)
+=== RUN   TestE2E/git/rev-parse
+--- PASS: TestE2E/git/rev-parse (0.00s)
+=== RUN   TestE2E/git/show
+--- PASS: TestE2E/git/show (0.01s)
+=== RUN   TestE2E/git/remote
+--- PASS: TestE2E/git/remote (0.00s)
+=== RUN   TestE2E/git/stash_list
+--- PASS: TestE2E/git/stash_list (0.00s)
+=== RUN   TestE2E/git/diff
+--- PASS: TestE2E/git/diff (0.01s)
+=== RUN   TestE2E/git/add
+--- PASS: TestE2E/git/add (0.02s)
+=== RUN   TestE2E/git/reset
+--- PASS: TestE2E/git/reset (0.11s)
+=== RUN   TestE2E/git/status
+--- PASS: TestE2E/git/status (0.02s)
+=== RUN   TestE2E/git/commit
+--- PASS: TestE2E/git/commit (0.05s)
+--- PASS: TestE2E (0.99s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/cli_move_preserves_tree_and_open_handles
+    e2e_test.go:701: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:701: started selected daemon pid=7403 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/cli_move_preserves_tree_and_open_handles (0.68s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/recursive_copy_move_and_replace_empty_destination
+    e2e_test.go:834: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:834: started selected daemon pid=7510 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:883: mounted openat replaced destination = stale file handle, want native ENOENT
+--- FAIL: TestE2EFilesystemDirectoryMoveWorkflows/recursive_copy_move_and_replace_empty_destination (0.76s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/replace_visible_empty_tracked_destination
+    e2e_test.go:950: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:950: started selected daemon pid=7660 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/replace_visible_empty_tracked_destination (0.68s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/replace_deleted_tracked_destination
+    e2e_test.go:989: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:989: started selected daemon pid=7776 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/replace_deleted_tracked_destination (0.70s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/reject_nonempty_destination
+    e2e_test.go:1004: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:1004: started selected daemon pid=7894 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/reject_nonempty_destination (0.80s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/native_rename_error_contract
+    e2e_test.go:1031: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:1031: started selected daemon pid=8000 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:1039: mkdir /tmp/artifact-fs-m0.o8ocZI/tmp/artifact-fs-e2e-mount-1645604824/e2e-test/directory-destination: input/output error
+--- FAIL: TestE2EFilesystemDirectoryMoveWorkflows/native_rename_error_contract (1.26s)
+--- FAIL: TestE2EFilesystemDirectoryMoveWorkflows (4.87s)
+=== RUN   TestE2EFilesystemDirectoryRenamePersistsAcrossRestart
+    e2e_test.go:539: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:539: started selected daemon pid=8107 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:566: started selected daemon pid=8239 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EFilesystemDirectoryRenamePersistsAcrossRestart (1.93s)
+=== RUN   TestE2EFilesystemDirectoryRenameConcurrentAccess
+    e2e_test.go:593: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:593: started selected daemon pid=8368 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:684: readdir "/tmp/artifact-fs-m0.o8ocZI/tmp/artifact-fs-e2e-mount-3250898970/e2e-test/concurrent-left" during rename: open /tmp/artifact-fs-m0.o8ocZI/tmp/artifact-fs-e2e-mount-3250898970/e2e-test/concurrent-left: input/output error
+--- FAIL: TestE2EFilesystemDirectoryRenameConcurrentAccess (1.03s)
+=== RUN   TestE2EVerifiedSource
+    e2e_test.go:1144: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:1152: started selected daemon pid=8583 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_test.go:1308: started selected daemon pid=8723 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+--- PASS: TestE2EVerifiedSource (3.31s)
+FAIL
+FAIL	github.com/cloudflare/artifact-fs	39.051s
+TestE2EFilesystemSequences/descriptor_lifecycle failed
+selected E2E binary (rust): /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
++ go test -count=1 -run ^(TestFUSEMountSmoke)$ -timeout 2m -json .
+=== RUN   TestFUSEMountSmoke
+    e2e_test.go:31: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_test.go:31: started selected daemon pid=9042 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+TestE2EFilesystemSequences/symlinks_and_restart failed
+TestE2EFilesystemSequences/seeded failed
+TestE2EFilesystemSequences failed
+TestE2EFilesystemDirectoryMoveWorkflows/recursive_copy_move_and_replace_empty_destination failed
+TestE2EFilesystemDirectoryMoveWorkflows/native_rename_error_contract failed
+TestE2EFilesystemDirectoryMoveWorkflows failed
+TestE2EFilesystemDirectoryRenameConcurrentAccess failed
+package github.com/cloudflare/artifact-fs failed
+package github.com/cloudflare/artifact-fs has no passing terminal event
+--- PASS: TestFUSEMountSmoke (0.81s)
+PASS
+ok  	github.com/cloudflare/artifact-fs	0.812s
+verified 1 required top-level tests and all reported subtests; no skips
++ go test -count=1 -run ^(TestE2EAsyncPreparedGitDirBlocksUntilReady|TestE2EAsyncPreparedGitDirFailureThenRetry|TestE2EGitCleanState|TestE2ESelectedBinaryCleanup|TestE2EGitStatusDetectsSameSizeRewriteAfterMtimeRestore|TestE2EGitStatusPorcelain|TestE2EGitRenameTrackedDirectory|TestE2EGitCheckoutBranchSwitch|TestE2EGitCheckoutConflictKeepsLocalChanges|TestE2EGitCheckoutRestorePath|TestE2EGitMergeAndRebase|TestE2EGitCommitModifyTrackedFile|TestE2EGitCommitPreservesUnstagedAfterStagedCommit|TestE2EGitCommitTrackedRename|TestE2EGitCommitTrackedDelete|TestE2EGitCommitExecutableBit|TestE2EGitCommitSymlink|TestE2EGitResetHardCleanAndStash|TestE2EGitPullFastForward|TestE2EGitPush|TestE2EFilesystemSequences|TestE2E|TestE2EFilesystemDirectoryMoveWorkflows|TestE2EFilesystemDirectoryRenamePersistsAcrossRestart|TestE2EFilesystemDirectoryRenameConcurrentAccess|TestE2EVerifiedSource)$ -timeout 20m -json .
+=== RUN   TestE2EAsyncPreparedGitDirBlocksUntilReady
+    e2e_async_test.go:35: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_async_test.go:35: started selected daemon pid=9315 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EAsyncPreparedGitDirBlocksUntilReady (1.35s)
+=== RUN   TestE2EAsyncPreparedGitDirFailureThenRetry
+    e2e_async_test.go:102: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_async_test.go:102: started selected daemon pid=9489 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EAsyncPreparedGitDirFailureThenRetry (3.45s)
+=== RUN   TestE2EGitCleanState
+    e2e_git_test.go:398: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:398: started selected daemon pid=9982 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitCleanState (0.97s)
+=== RUN   TestE2ESelectedBinaryCleanup
+    e2e_git_test.go:428: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:428: started selected daemon pid=10239 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:437: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2ESelectedBinaryCleanup (1.52s)
+=== RUN   TestE2EGitStatusDetectsSameSizeRewriteAfterMtimeRestore
+    e2e_git_test.go:487: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:487: started selected daemon pid=10510 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitStatusDetectsSameSizeRewriteAfterMtimeRestore (0.98s)
+=== RUN   TestE2EGitStatusPorcelain
+    e2e_git_test.go:517: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:517: started selected daemon pid=10757 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitStatusPorcelain (1.06s)
+=== RUN   TestE2EGitRenameTrackedDirectory
+    e2e_git_test.go:557: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:557: started selected daemon pid=11004 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitRenameTrackedDirectory (1.36s)
+=== RUN   TestE2EGitCheckoutBranchSwitch
+    e2e_git_test.go:615: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:615: started selected daemon pid=11310 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitCheckoutBranchSwitch (1.06s)
+=== RUN   TestE2EGitCheckoutConflictKeepsLocalChanges
+    e2e_git_test.go:652: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:652: started selected daemon pid=11590 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitCheckoutConflictKeepsLocalChanges (1.07s)
+=== RUN   TestE2EGitCheckoutRestorePath
+    e2e_git_test.go:695: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:695: started selected daemon pid=11869 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitCheckoutRestorePath (0.96s)
+=== RUN   TestE2EGitMergeAndRebase
+    e2e_git_test.go:712: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:712: started selected daemon pid=12120 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitMergeAndRebase (1.16s)
+=== RUN   TestE2EGitCommitModifyTrackedFile
+    e2e_git_test.go:774: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:774: started selected daemon pid=12424 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitCommitModifyTrackedFile (0.98s)
+=== RUN   TestE2EGitCommitPreservesUnstagedAfterStagedCommit
+    e2e_git_test.go:799: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:799: started selected daemon pid=12683 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitCommitPreservesUnstagedAfterStagedCommit (0.96s)
+=== RUN   TestE2EGitCommitTrackedRename
+    e2e_git_test.go:831: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:831: started selected daemon pid=12937 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitCommitTrackedRename (0.96s)
+=== RUN   TestE2EGitCommitTrackedDelete
+    e2e_git_test.go:859: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:859: started selected daemon pid=13190 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitCommitTrackedDelete (0.97s)
+=== RUN   TestE2EGitCommitExecutableBit
+    e2e_git_test.go:877: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:877: started selected daemon pid=13443 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitCommitExecutableBit (1.46s)
+=== RUN   TestE2EGitCommitSymlink
+    e2e_git_test.go:940: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:940: started selected daemon pid=13777 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitCommitSymlink (1.96s)
+=== RUN   TestE2EGitResetHardCleanAndStash
+    e2e_git_test.go:989: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:989: started selected daemon pid=14186 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitResetHardCleanAndStash (1.36s)
+=== RUN   TestE2EGitPullFastForward
+    e2e_git_test.go:1057: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:1057: started selected daemon pid=14448 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitPullFastForward (1.46s)
+=== RUN   TestE2EGitPush
+    e2e_git_test.go:1088: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_git_test.go:1088: started selected daemon pid=14841 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EGitPush (0.96s)
+=== RUN   TestE2EFilesystemSequences
+=== RUN   TestE2EFilesystemSequences/descriptor_lifecycle
+    e2e_sequence_test.go:487: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_sequence_test.go:487: started selected daemon pid=15110 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_sequence_test.go:487: filesystem sequence scenario=descriptor_lifecycle seed=20261004 generated_steps=64 operations=20 backend=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_sequence_test.go:487: sequence checkpoint: /artifacts/filesystem-sequence-artifact-fs-rust-descriptor_lifecycle-seed-20261004-918331089.json
+    e2e_sequence_test.go:487: scenario=descriptor_lifecycle seed=20261004 step=12 operation={Kind:unlink Path:fixed/destination Target: Handle: Data:[] Mode:0 Flags:0 Length:0 Offset:0}: filesystem sequence mismatch:
+        oracle: {"Tree":[{"Path":"fixed","Target":"","Errno":"","Info":{"Mode":2147484141,"Size":0},"Data":null}],"Handles":{"displaced":[{"Errno":"","Data":null,"Count":0,"Info":{"Mode":420,"Size":5},"Names":null},{"Errno":"EOF","Data":"T0xE/2I=","Count":5,"Info":null,"Names":null}],"source":[{"Errno":"","Data":null,"Count":0,"Info":{"Mode":420,"Size":12},"Names":null},{"Errno":"EOF","Data":"U09VUkNFAGJ5dGVz","Count":12,"Info":null,"Names":null}]}}
+        actual: {"Tree":[{"Path":"fixed","Target":"","Errno":"","Info":{"Mode":2147484141,"Size":0},"Data":null}],"Handles":{"displaced":[{"Errno":"","Data":null,"Count":0,"Info":{"Mode":420,"Size":5},"Names":null},{"Errno":"EOF","Data":"T0xE/2I=","Count":5,"Info":null,"Names":null}],"source":[{"Errno":"2:no such file or directory","Data":null,"Count":0,"Info":null,"Names":null},{"Errno":"2:no such file or directory","Data":"","Count":0,"Info":null,"Names":null}]}}
+--- FAIL: TestE2EFilesystemSequences/descriptor_lifecycle (0.85s)
+=== RUN   TestE2EFilesystemSequences/symlinks_and_restart
+    e2e_sequence_test.go:487: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_sequence_test.go:487: started selected daemon pid=15242 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_sequence_test.go:487: filesystem sequence scenario=symlinks_and_restart seed=20261004 generated_steps=64 operations=10 backend=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_sequence_test.go:487: sequence checkpoint: /artifacts/filesystem-sequence-artifact-fs-rust-symlinks_and_restart-seed-20261004-2822335939.json
+    e2e_sequence_test.go:487: scenario=symlinks_and_restart seed=20261004 step=2 operation={Kind:symlink Path:fixed/link Target:destination Handle: Data:[] Mode:0 Flags:0 Length:0 Offset:0}: filesystem sequence mismatch:
+        oracle: {"Tree":[{"Path":"fixed","Target":"","Errno":"","Info":{"Mode":2147484141,"Size":0},"Data":null},{"Path":"fixed/destination","Target":"","Errno":"","Info":{"Mode":420,"Size":12},"Data":"bmV3IHBhdGhuYW1l"},{"Path":"fixed/link","Target":"destination","Errno":"","Info":{"Mode":134218239,"Size":11},"Data":null}],"Handles":{}}
+        actual: {"Tree":[{"Path":"fixed","Target":"","Errno":"","Info":{"Mode":2147484141,"Size":0},"Data":null},{"Path":"fixed/destination","Target":"","Errno":"","Info":{"Mode":420,"Size":12},"Data":"bmV3IHBhdGhuYW1l"},{"Path":"fixed/link","Target":"destination","Errno":"","Info":{"Mode":134217728,"Size":11},"Data":null}],"Handles":{}}
+--- FAIL: TestE2EFilesystemSequences/symlinks_and_restart (0.76s)
+=== RUN   TestE2EFilesystemSequences/directories_and_restart
+    e2e_sequence_test.go:487: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_sequence_test.go:487: started selected daemon pid=15374 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_sequence_test.go:487: filesystem sequence scenario=directories_and_restart seed=20261004 generated_steps=64 operations=24 backend=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_sequence_test.go:487: sequence checkpoint: /artifacts/filesystem-sequence-artifact-fs-rust-directories_and_restart-seed-20261004-123190167.json
+    e2e_sequence_test.go:487: started selected daemon pid=15411 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EFilesystemSequences/directories_and_restart (1.40s)
+=== RUN   TestE2EFilesystemSequences/seeded
+    e2e_sequence_test.go:487: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_sequence_test.go:487: started selected daemon pid=15543 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_sequence_test.go:487: filesystem sequence scenario=seeded seed=20261004 generated_steps=64 operations=68 backend=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_sequence_test.go:487: sequence checkpoint: /artifacts/filesystem-sequence-artifact-fs-rust-seeded-seed-20261004-3830421919.json
+    e2e_sequence_test.go:487: scenario=seeded seed=20261004 step=15 operation={Kind:symlink Path:random/c Target:sub/a Handle: Data:[] Mode:0 Flags:0 Length:0 Offset:0}: filesystem sequence mismatch:
+        oracle: {"Tree":[{"Path":"random","Target":"","Errno":"","Info":{"Mode":2147484141,"Size":0},"Data":null},{"Path":"random/a","Target":"","Errno":"","Info":{"Mode":420,"Size":9},"Data":"AAH/AAAAAAAA"},{"Path":"random/b","Target":"","Errno":"","Info":{"Mode":420,"Size":12},"Data":"c2VlZGVkAAAAAAAA"},{"Path":"random/c","Target":"sub/a","Errno":"","Info":{"Mode":134218239,"Size":5},"Data":null},{"Path":"random/sub","Target":"","Errno":"","Info":{"Mode":2147484141,"Size":0},"Data":null},{"Path":"random/sub/a","Target":"","Errno":"","Info":{"Mode":420,"Size":24},"Data":"/JYzBy78FgZ/hnSYzx4oqZ4upMgGa+JK"}],"Handles":{}}
+        actual: {"Tree":[{"Path":"random","Target":"","Errno":"","Info":{"Mode":2147484141,"Size":0},"Data":null},{"Path":"random/a","Target":"","Errno":"","Info":{"Mode":420,"Size":9},"Data":"AAH/AAAAAAAA"},{"Path":"random/b","Target":"","Errno":"","Info":{"Mode":420,"Size":12},"Data":"c2VlZGVkAAAAAAAA"},{"Path":"random/c","Target":"sub/a","Errno":"","Info":{"Mode":134217728,"Size":5},"Data":null},{"Path":"random/sub","Target":"","Errno":"","Info":{"Mode":2147484141,"Size":0},"Data":null},{"Path":"random/sub/a","Target":"","Errno":"","Info":{"Mode":420,"Size":24},"Data":"/JYzBy78FgZ/hnSYzx4oqZ4upMgGa+JK"}],"Handles":{}}
+--- FAIL: TestE2EFilesystemSequences/seeded (0.86s)
+--- FAIL: TestE2EFilesystemSequences (3.87s)
+=== RUN   TestE2E
+    e2e_test.go:153: using local test repo: file:///tmp/artifact-fs-m0.o8ocZI/tmp/TestE2E415413132/001/test-repo.git
+    e2e_test.go:163: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_test.go:170: started selected daemon pid=15675 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_test.go:216: mount active at /tmp/artifact-fs-m0.o8ocZI/tmp/TestE2E415413132/004/e2e-test
+=== RUN   TestE2E/fs/ls_root
+--- PASS: TestE2E/fs/ls_root (0.00s)
+=== RUN   TestE2E/fs/cat_gitfile
+--- PASS: TestE2E/fs/cat_gitfile (0.00s)
+=== RUN   TestE2E/fs/read_tracked_file
+--- PASS: TestE2E/fs/read_tracked_file (0.02s)
+=== RUN   TestE2E/fs/ls_subdir
+--- PASS: TestE2E/fs/ls_subdir (0.00s)
+=== RUN   TestE2E/fs/stat_size
+--- PASS: TestE2E/fs/stat_size (0.01s)
+=== RUN   TestE2E/fs/read_nested
+--- PASS: TestE2E/fs/read_nested (0.02s)
+=== RUN   TestE2E/fs/create_file
+--- PASS: TestE2E/fs/create_file (0.00s)
+=== RUN   TestE2E/fs/mkdir
+--- PASS: TestE2E/fs/mkdir (0.00s)
+=== RUN   TestE2E/fs/write_nested
+--- PASS: TestE2E/fs/write_nested (0.00s)
+=== RUN   TestE2E/fs/rename_nonempty_overlay_directory
+--- PASS: TestE2E/fs/rename_nonempty_overlay_directory (0.00s)
+=== RUN   TestE2E/fs/rename
+--- PASS: TestE2E/fs/rename (0.00s)
+=== RUN   TestE2E/fs/unlink
+--- PASS: TestE2E/fs/unlink (0.00s)
+=== RUN   TestE2E/fs/rmdir
+--- PASS: TestE2E/fs/rmdir (0.01s)
+=== RUN   TestE2E/fs/modify_tracked
+--- PASS: TestE2E/fs/modify_tracked (0.01s)
+=== RUN   TestE2E/fs/rename_tracked
+--- PASS: TestE2E/fs/rename_tracked (0.02s)
+=== RUN   TestE2E/fs/truncate_tracked
+--- PASS: TestE2E/fs/truncate_tracked (0.02s)
+=== RUN   TestE2E/git/log
+--- PASS: TestE2E/git/log (0.00s)
+=== RUN   TestE2E/git/branch
+--- PASS: TestE2E/git/branch (0.00s)
+=== RUN   TestE2E/git/rev-parse
+--- PASS: TestE2E/git/rev-parse (0.00s)
+=== RUN   TestE2E/git/show
+--- PASS: TestE2E/git/show (0.00s)
+=== RUN   TestE2E/git/remote
+--- PASS: TestE2E/git/remote (0.00s)
+=== RUN   TestE2E/git/stash_list
+--- PASS: TestE2E/git/stash_list (0.00s)
+=== RUN   TestE2E/git/diff
+--- PASS: TestE2E/git/diff (0.00s)
+=== RUN   TestE2E/git/add
+--- PASS: TestE2E/git/add (0.01s)
+=== RUN   TestE2E/git/reset
+--- PASS: TestE2E/git/reset (0.12s)
+=== RUN   TestE2E/git/status
+--- PASS: TestE2E/git/status (0.01s)
+=== RUN   TestE2E/git/commit
+--- PASS: TestE2E/git/commit (0.03s)
+--- PASS: TestE2E (1.06s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/cli_move_preserves_tree_and_open_handles
+    e2e_test.go:701: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_test.go:701: started selected daemon pid=15937 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/cli_move_preserves_tree_and_open_handles (0.86s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/recursive_copy_move_and_replace_empty_destination
+    e2e_test.go:834: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_test.go:834: started selected daemon pid=16070 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/recursive_copy_move_and_replace_empty_destination (0.87s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/replace_visible_empty_tracked_destination
+    e2e_test.go:950: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_test.go:950: started selected daemon pid=16251 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/replace_visible_empty_tracked_destination (0.77s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/replace_deleted_tracked_destination
+    e2e_test.go:989: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_test.go:989: started selected daemon pid=16393 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/replace_deleted_tracked_destination (0.86s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/reject_nonempty_destination
+    e2e_test.go:1004: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_test.go:1004: started selected daemon pid=16537 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/reject_nonempty_destination (0.76s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/native_rename_error_contract
+    e2e_test.go:1031: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_test.go:1031: started selected daemon pid=16669 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+TestE2EFilesystemSequences/descriptor_lifecycle failed
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/native_rename_error_contract (0.86s)
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows (4.99s)
+=== RUN   TestE2EFilesystemDirectoryRenamePersistsAcrossRestart
+    e2e_test.go:539: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_test.go:539: started selected daemon pid=16801 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_test.go:566: started selected daemon pid=16948 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EFilesystemDirectoryRenamePersistsAcrossRestart (1.61s)
+=== RUN   TestE2EFilesystemDirectoryRenameConcurrentAccess
+    e2e_test.go:593: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_test.go:593: started selected daemon pid=17099 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+TestE2EFilesystemSequences/symlinks_and_restart failed
+--- PASS: TestE2EFilesystemDirectoryRenameConcurrentAccess (1.16s)
+TestE2EFilesystemSequences/seeded failed
+=== RUN   TestE2EVerifiedSource
+    e2e_test.go:1144: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_test.go:1152: started selected daemon pid=17345 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_test.go:1308: started selected daemon pid=17479 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+--- PASS: TestE2EVerifiedSource (3.55s)
+TestE2EFilesystemSequences failed
+package github.com/cloudflare/artifact-fs failed
+package github.com/cloudflare/artifact-fs has no passing terminal event
+FAIL
+FAIL	github.com/cloudflare/artifact-fs	42.283s
++ go test -count=1 -run ^(TestCrossImplementationRestart)$ -timeout 5m -json .
+=== RUN   TestCrossImplementationRestart
+=== RUN   TestCrossImplementationRestart/go_rust_go
+    e2e_interchange_test.go:140: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_interchange_test.go:140: started selected daemon pid=17792 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_interchange_test.go:145: interchange checkpoint: /artifacts/interchange-go_rust_go-1220381963.json
+    e2e_interchange_test.go:361: interchange go_rust_go: mutate first implementation
+    e2e_interchange_test.go:361: interchange go_rust_go: handoff to second implementation
+    e2e_interchange_test.go:158: handoff /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go -> /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust with existing state root /tmp/artifact-fs-m0.o8ocZI/tmp/artifact-fs-e2e-root-2075499642
+    e2e_interchange_test.go:158: started selected daemon pid=17966 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_interchange_test.go:361: interchange go_rust_go: mutate second implementation
+    e2e_interchange_test.go:361: interchange go_rust_go: handoff back to first implementation
+    e2e_interchange_test.go:166: handoff /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust -> /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go with existing state root /tmp/artifact-fs-m0.o8ocZI/tmp/artifact-fs-e2e-root-2075499642
+    e2e_interchange_test.go:166: started selected daemon pid=18215 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_interchange_test.go:361: interchange go_rust_go: return handoff verified
+--- PASS: TestCrossImplementationRestart/go_rust_go (2.31s)
+=== RUN   TestCrossImplementationRestart/rust_go_rust
+    e2e_interchange_test.go:140: mounted E2E implementation: /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_interchange_test.go:140: started selected daemon pid=18429 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_interchange_test.go:145: interchange checkpoint: /artifacts/interchange-rust_go_rust-29554466.json
+    e2e_interchange_test.go:361: interchange rust_go_rust: mutate first implementation
+    e2e_interchange_test.go:361: interchange rust_go_rust: handoff to second implementation
+    e2e_interchange_test.go:158: handoff /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust -> /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go with existing state root /tmp/artifact-fs-m0.o8ocZI/tmp/artifact-fs-e2e-root-1949153183
+    e2e_interchange_test.go:158: started selected daemon pid=18552 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-go
+    e2e_interchange_test.go:361: interchange rust_go_rust: mutate second implementation
+    e2e_interchange_test.go:361: interchange rust_go_rust: handoff back to first implementation
+    e2e_interchange_test.go:166: handoff /tmp/artifact-fs-m0.o8ocZI/artifact-fs-go -> /tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust with existing state root /tmp/artifact-fs-m0.o8ocZI/tmp/artifact-fs-e2e-root-1949153183
+    e2e_interchange_test.go:166: started selected daemon pid=18762 binary=/tmp/artifact-fs-m0.o8ocZI/artifact-fs-rust
+    e2e_interchange_test.go:361: interchange rust_go_rust: return handoff verified
+--- PASS: TestCrossImplementationRestart/rust_go_rust (2.35s)
+--- PASS: TestCrossImplementationRestart (4.66s)
+PASS
+ok  	github.com/cloudflare/artifact-fs	4.663s
+verified 1 required top-level tests and all reported subtests; no skips

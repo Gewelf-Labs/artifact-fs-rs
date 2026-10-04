@@ -1,0 +1,200 @@
++ go run ./tests/docker/reliability
+info: syncing channel updates for 1.98.1-x86_64-unknown-linux-gnu
+info: latest update on 2026-09-03 for version 1.98.1 (48a229cea 2026-09-01)
+info: downloading 2 components
++ /work/target/debug/deps/artifact_fs-e66651ae336f57fa --exact fusefs::adapter::dispatch_tests::reliability_closed_readiness_preserves_root_metadata_progress --ignored --nocapture --test-threads=1 (deadline 45s)
+
+running 1 test
+test fusefs::adapter::dispatch_tests::reliability_closed_readiness_preserves_root_metadata_progress ... 
+thread 'fusefs::adapter::dispatch_tests::reliability_closed_readiness_preserves_root_metadata_progress' (189) panicked at src/fusefs/dispatch_tests.rs:495:5:
+root GETATTR starved with 32 confirmed kernel-pending reads and at least one callback inside readiness
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    fusefs::adapter::dispatch_tests::reliability_closed_readiness_preserves_root_metadata_progress
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 221 filtered out; finished in 3.61s
+
+gate=fusefs::adapter::dispatch_tests::reliability_closed_readiness_preserves_root_metadata_progress passed=false timeout=false exit=101
++ /work/target/debug/deps/artifact_fs-e66651ae336f57fa --exact fusefs::adapter::dispatch_tests::reliability_blocked_hydration_preserves_metadata_and_release_progress --ignored --nocapture --test-threads=1 (deadline 45s)
+
+running 1 test
+test fusefs::adapter::dispatch_tests::reliability_blocked_hydration_preserves_metadata_and_release_progress ... 
+thread 'fusefs::adapter::dispatch_tests::reliability_blocked_hydration_preserves_metadata_and_release_progress' (297) panicked at src/fusefs/dispatch_tests.rs:524:5:
+hydration-blocked dispatch starved unrelated metadata or RELEASE: metadata=None, released=false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    fusefs::adapter::dispatch_tests::reliability_blocked_hydration_preserves_metadata_and_release_progress
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 221 filtered out; finished in 3.50s
+
+gate=fusefs::adapter::dispatch_tests::reliability_blocked_hydration_preserves_metadata_and_release_progress passed=false timeout=false exit=101
++ /work/target/debug/deps/artifact_fs-e66651ae336f57fa --exact fusefs::adapter::dispatch_tests::reliability_unmount_cancels_closed_readiness_requests --ignored --nocapture --test-threads=1 (deadline 45s)
+
+running 1 test
+test fusefs::adapter::dispatch_tests::reliability_unmount_cancels_closed_readiness_requests ... 
+thread 'fusefs::adapter::dispatch_tests::reliability_unmount_cancels_closed_readiness_requests' (405) panicked at src/fusefs/dispatch_tests.rs:551:5:
+unmount did not cancel blocked readiness before cleanup: result=Ok(Err(Error { kind: Filesystem { errno: Some(16) }, message: "Device or resource busy (os error 16)", causes: [] })), gate_released=false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    fusefs::adapter::dispatch_tests::reliability_unmount_cancels_closed_readiness_requests
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.30s
+
+gate=fusefs::adapter::dispatch_tests::reliability_unmount_cancels_closed_readiness_requests passed=false timeout=false exit=101
++ /work/target/debug/deps/artifact_fs-e66651ae336f57fa --exact fusefs::adapter::dispatch_tests::reliability_unmount_cancels_blocked_hydration_requests --ignored --nocapture --test-threads=1 (deadline 45s)
+
+running 1 test
+test fusefs::adapter::dispatch_tests::reliability_unmount_cancels_blocked_hydration_requests ... 
+thread 'fusefs::adapter::dispatch_tests::reliability_unmount_cancels_blocked_hydration_requests' (508) panicked at src/fusefs/dispatch_tests.rs:578:5:
+unmount did not cancel active hydration contexts before cleanup: result=Ok(Err(Error { kind: Filesystem { errno: Some(16) }, message: "Device or resource busy (os error 16)", causes: [] })), cancelled=0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    fusefs::adapter::dispatch_tests::reliability_unmount_cancels_blocked_hydration_requests
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.31s
+
+gate=fusefs::adapter::dispatch_tests::reliability_unmount_cancels_blocked_hydration_requests passed=false timeout=false exit=101
++ /work/target/debug/deps/artifact_fs-e66651ae336f57fa --exact fusefs::adapter::dispatch_tests::reliability_failed_unmount_retains_retryable_session --ignored --nocapture --test-threads=1 (deadline 45s)
+
+running 1 test
+test fusefs::adapter::dispatch_tests::reliability_failed_unmount_retains_retryable_session ... 
+thread 'fusefs::adapter::dispatch_tests::reliability_failed_unmount_retains_retryable_session' (611) panicked at src/fusefs/dispatch_tests.rs:614:5:
+unmount retry reported Ok(()) but the mount is still present; failed unmount lost the session handle
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    fusefs::adapter::dispatch_tests::reliability_failed_unmount_retains_retryable_session
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.13s
+
+gate=fusefs::adapter::dispatch_tests::reliability_failed_unmount_retains_retryable_session passed=false timeout=false exit=101
++ /work/target/debug/deps/artifact_fs-e66651ae336f57fa --exact gitstore::recovery_tests::reliability_install_crash_after_backup_recovers_source_offline --ignored --nocapture --test-threads=1 (deadline 60s)
+
+running 1 test
+test gitstore::recovery_tests::reliability_install_crash_after_backup_recovers_source_offline ... /artifacts/after-backup2bnqPp: fixture created
+/artifacts/after-backup2bnqPp: child killed with SIGKILL at after-backup, before prepare_source returned a caller receipt
+/artifacts/after-backup2bnqPp: original refs, raw index and binary staged blob intact in /artifacts/after-backup2bnqPp/.artifact-fs-tmp-734-1; verified candidate at /artifacts/after-backup2bnqPp/.artifact-fs-tmp-734-0
+/artifacts/after-backup2bnqPp: remote moved offline; reopening with fresh Store instances twice
+/artifacts/after-backup2bnqPp: restart 1: Err(Error { kind: Git { exit_code: Some(128), signal: None }, message: "fatal: '/artifacts/after-backup2bnqPp/remote.git' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.", causes: [] })
+/artifacts/after-backup2bnqPp: restart 2: Err(Error { kind: Git { exit_code: Some(128), signal: None }, message: "fatal: '/artifacts/after-backup2bnqPp/remote.git' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.", causes: [] })
+/artifacts/after-backup2bnqPp: remaining temporary Git directories: ["/artifacts/after-backup2bnqPp/.artifact-fs-tmp-734-0", "/artifacts/after-backup2bnqPp/.artifact-fs-tmp-734-1"]
+
+thread 'gitstore::recovery_tests::reliability_install_crash_after_backup_recovers_source_offline' (655) panicked at src/gitstore/recovery_tests.rs:397:5:
+offline recovery failed at after-backup; restart 1: Err(Error { kind: Git { exit_code: Some(128), signal: None }, message: "fatal: '/artifacts/after-backup2bnqPp/remote.git' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.", causes: [] }); restart 2: Err(Error { kind: Git { exit_code: Some(128), signal: None }, message: "fatal: '/artifacts/after-backup2bnqPp/remote.git' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.", causes: [] }); artifacts: /artifacts/after-backup2bnqPp
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    gitstore::recovery_tests::reliability_install_crash_after_backup_recovers_source_offline
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.63s
+
+gate=gitstore::recovery_tests::reliability_install_crash_after_backup_recovers_source_offline passed=false timeout=false exit=101
++ /work/target/debug/deps/artifact_fs-e66651ae336f57fa --exact gitstore::recovery_tests::reliability_install_crash_after_candidate_recovers_source_offline --ignored --nocapture --test-threads=1 (deadline 60s)
+
+running 1 test
+test gitstore::recovery_tests::reliability_install_crash_after_candidate_recovers_source_offline ... /artifacts/after-candidate9bhFLW: fixture created
+/artifacts/after-candidate9bhFLW: child killed with SIGKILL at after-candidate, before prepare_source returned a caller receipt
+/artifacts/after-candidate9bhFLW: original refs, raw index and binary staged blob intact in /artifacts/after-candidate9bhFLW/.artifact-fs-tmp-929-1; verified candidate at /artifacts/after-candidate9bhFLW/installed.git
+/artifacts/after-candidate9bhFLW: remote moved offline; reopening with fresh Store instances twice
+/artifacts/after-candidate9bhFLW: restart 1: Err(Error { kind: Git { exit_code: Some(128), signal: None }, message: "fatal: '/artifacts/after-candidate9bhFLW/remote.git' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.", causes: [] })
+/artifacts/after-candidate9bhFLW: restart 2: Err(Error { kind: Git { exit_code: Some(128), signal: None }, message: "fatal: '/artifacts/after-candidate9bhFLW/remote.git' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.", causes: [] })
+/artifacts/after-candidate9bhFLW: remaining temporary Git directories: ["/artifacts/after-candidate9bhFLW/.artifact-fs-tmp-929-1"]
+
+thread 'gitstore::recovery_tests::reliability_install_crash_after_candidate_recovers_source_offline' (850) panicked at src/gitstore/recovery_tests.rs:397:5:
+offline recovery failed at after-candidate; restart 1: Err(Error { kind: Git { exit_code: Some(128), signal: None }, message: "fatal: '/artifacts/after-candidate9bhFLW/remote.git' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.", causes: [] }); restart 2: Err(Error { kind: Git { exit_code: Some(128), signal: None }, message: "fatal: '/artifacts/after-candidate9bhFLW/remote.git' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.", causes: [] }); artifacts: /artifacts/after-candidate9bhFLW
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    gitstore::recovery_tests::reliability_install_crash_after_candidate_recovers_source_offline
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.63s
+
+gate=gitstore::recovery_tests::reliability_install_crash_after_candidate_recovers_source_offline passed=false timeout=false exit=101
++ /work/target/debug/deps/artifact_fs-e66651ae336f57fa --exact gitstore::recovery_tests::reliability_install_rollback_failure_preserves_recoverable_backup --ignored --nocapture --test-threads=1 (deadline 60s)
+
+running 1 test
+test gitstore::recovery_tests::reliability_install_rollback_failure_preserves_recoverable_backup ... /artifacts/rollback-failureHrtbo3: fixture created
+/artifacts/rollback-failureHrtbo3: real candidate and rollback rename failures: install candidate Git directory failed (No such file or directory (os error 2)); restoring previous Git directory failed (Directory not empty (os error 39))
+/artifacts/rollback-failureHrtbo3: manual backup restore preserved HEAD, refs, raw index and binary staged blob
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.27s
+
+gate=gitstore::recovery_tests::reliability_install_rollback_failure_preserves_recoverable_backup passed=true timeout=false exit=0
++ /work/target/debug/deps/artifact_fs-e66651ae336f57fa --exact overlay::persistence_tests::reliability_storage_abrupt_rename_transaction_recovery --ignored --nocapture --test-threads=1 (deadline 45s)
+
+running 1 test
+test overlay::persistence_tests::reliability_storage_abrupt_rename_transaction_recovery ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.24s
+
+gate=overlay::persistence_tests::reliability_storage_abrupt_rename_transaction_recovery passed=true timeout=false exit=0
++ /work/target/debug/deps/artifact_fs-e66651ae336f57fa --exact overlay::persistence_tests::reliability_storage_copy_on_write_enospc_preserves_committed_state --ignored --nocapture --test-threads=1 (deadline 45s)
+
+running 1 test
+test overlay::persistence_tests::reliability_storage_copy_on_write_enospc_preserves_committed_state ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.08s
+
+gate=overlay::persistence_tests::reliability_storage_copy_on_write_enospc_preserves_committed_state passed=true timeout=false exit=0
++ /work/target/debug/deps/artifact_fs-e66651ae336f57fa --exact overlay::persistence_tests::reliability_storage_sqlite_full_preserves_committed_overlay --ignored --nocapture --test-threads=1 (deadline 45s)
+
+running 1 test
+test overlay::persistence_tests::reliability_storage_sqlite_full_preserves_committed_overlay ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.02s
+
+gate=overlay::persistence_tests::reliability_storage_sqlite_full_preserves_committed_overlay passed=true timeout=false exit=0
++ /work/target/debug/deps/artifact_fs-e66651ae336f57fa --exact overlay::persistence_tests::reliability_storage_permission_denied_preserves_committed_state --ignored --nocapture --test-threads=1 (deadline 45s)
+
+running 1 test
+test overlay::persistence_tests::reliability_storage_permission_denied_preserves_committed_state ... 
+running 1 test
+test overlay::persistence_tests::reliability_storage_permission_denied_preserves_committed_state ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.08s
+
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.09s
+
+gate=overlay::persistence_tests::reliability_storage_permission_denied_preserves_committed_state passed=true timeout=false exit=0
++ /work/target/debug/deps/artifact_fs-e66651ae336f57fa --exact snapshot::publication_crash_tests::reliability_snapshot_publication_crash_is_atomic --ignored --nocapture --test-threads=1 (deadline 60s)
+
+running 1 test
+test snapshot::publication_crash_tests::reliability_snapshot_publication_crash_is_atomic ... retained snapshot fixture: /artifacts/snapshot-publication-before-pIn6pX
+phase=before signal=SIGKILL recovered_generation=1; two consistent reopens
+retained snapshot fixture: /artifacts/snapshot-publication-after-jGUb9c
+phase=after signal=SIGKILL recovered_generation=2; two consistent reopens
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.17s
+
+gate=snapshot::publication_crash_tests::reliability_snapshot_publication_crash_is_atomic passed=true timeout=false exit=0
+7/13 reliability gates failed; all gates were attempted
+exit status 1

@@ -1,0 +1,783 @@
+{
+  "Kind": "filesystem-stress",
+  "Backend": "go",
+  "Binary": "/tmp/artifact-fs-m0.gZrmDJ/artifact-fs-go",
+  "OS": "linux",
+  "Arch": "amd64",
+  "StartedUTC": "2026-10-04T16:39:33Z",
+  "LogicalCPUs": 32,
+  "CorpusFiles": 0,
+  "CorpusFileBytes": 0,
+  "CorpusSHA256": "",
+  "ReadPasses": 0,
+  "Cycles": 20,
+  "Phases": null,
+  "Samples": [
+    {
+      "Cycle": 0,
+      "ElapsedNS": 521019038,
+      "SHA256": "106d88a24d0a54381f62fb6cb7a148a8f7f73c0ebcb277dc533bc07d3ec64299",
+      "Before": {
+        "PID": 487,
+        "RSSBytes": 25583616,
+        "PeakRSSBytes": 25583616,
+        "VirtualBytes": 2512396288,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      },
+      "Mutated": {
+        "PID": 487,
+        "RSSBytes": 25583616,
+        "PeakRSSBytes": 25583616,
+        "VirtualBytes": 2512396288,
+        "Threads": 17,
+        "FileDescriptors": 18,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      },
+      "Restarted": {
+        "PID": 515,
+        "RSSBytes": 25640960,
+        "PeakRSSBytes": 25640960,
+        "VirtualBytes": 2511810560,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      }
+    },
+    {
+      "Cycle": 1,
+      "ElapsedNS": 531685791,
+      "SHA256": "f30c7fe5e7fa63a99dc31f309d1d17ae24d90641a014b1acb4890c74d0ea3628",
+      "Before": {
+        "PID": 515,
+        "RSSBytes": 25640960,
+        "PeakRSSBytes": 25640960,
+        "VirtualBytes": 2511810560,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      },
+      "Mutated": {
+        "PID": 515,
+        "RSSBytes": 25866240,
+        "PeakRSSBytes": 25866240,
+        "VirtualBytes": 2512470016,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      },
+      "Restarted": {
+        "PID": 551,
+        "RSSBytes": 22695936,
+        "PeakRSSBytes": 22695936,
+        "VirtualBytes": 2512343040,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 2,
+        "SystemCPUTicks": 0
+      }
+    },
+    {
+      "Cycle": 2,
+      "ElapsedNS": 534634591,
+      "SHA256": "28d178a88215f94ae18974803e24b053b798dd478aecbd7fbbadb08019125cda",
+      "Before": {
+        "PID": 551,
+        "RSSBytes": 22695936,
+        "PeakRSSBytes": 22695936,
+        "VirtualBytes": 2512343040,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 2,
+        "SystemCPUTicks": 0
+      },
+      "Mutated": {
+        "PID": 551,
+        "RSSBytes": 22822912,
+        "PeakRSSBytes": 22822912,
+        "VirtualBytes": 2512404480,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 2,
+        "SystemCPUTicks": 0
+      },
+      "Restarted": {
+        "PID": 587,
+        "RSSBytes": 20246528,
+        "PeakRSSBytes": 20246528,
+        "VirtualBytes": 2361077760,
+        "Threads": 15,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 1
+      }
+    },
+    {
+      "Cycle": 3,
+      "ElapsedNS": 524987006,
+      "SHA256": "bab450b13b181a2b063f2536087fef0ee4338b5420e874ff464dfa8f06e2f05c",
+      "Before": {
+        "PID": 587,
+        "RSSBytes": 20246528,
+        "PeakRSSBytes": 20246528,
+        "VirtualBytes": 2361077760,
+        "Threads": 15,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 1
+      },
+      "Mutated": {
+        "PID": 587,
+        "RSSBytes": 21172224,
+        "PeakRSSBytes": 21172224,
+        "VirtualBytes": 2361139200,
+        "Threads": 15,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 1
+      },
+      "Restarted": {
+        "PID": 620,
+        "RSSBytes": 23601152,
+        "PeakRSSBytes": 23601152,
+        "VirtualBytes": 2587320320,
+        "Threads": 18,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      }
+    },
+    {
+      "Cycle": 4,
+      "ElapsedNS": 525267490,
+      "SHA256": "8f049f563c91862f8a8189c8ed400311eb250e43c5a07a9ad9e1f26fd750c9b3",
+      "Before": {
+        "PID": 620,
+        "RSSBytes": 23601152,
+        "PeakRSSBytes": 23601152,
+        "VirtualBytes": 2587320320,
+        "Threads": 18,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      },
+      "Mutated": {
+        "PID": 620,
+        "RSSBytes": 24666112,
+        "PeakRSSBytes": 24666112,
+        "VirtualBytes": 2587381760,
+        "Threads": 18,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      },
+      "Restarted": {
+        "PID": 656,
+        "RSSBytes": 22917120,
+        "PeakRSSBytes": 22917120,
+        "VirtualBytes": 2511556608,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 0
+      }
+    },
+    {
+      "Cycle": 5,
+      "ElapsedNS": 560897823,
+      "SHA256": "0c2cd14df0bae12cf69271bce94c15a36876af21df987a7ed7000ecac7bc8fa1",
+      "Before": {
+        "PID": 656,
+        "RSSBytes": 22917120,
+        "PeakRSSBytes": 22917120,
+        "VirtualBytes": 2511556608,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 0
+      },
+      "Mutated": {
+        "PID": 656,
+        "RSSBytes": 22945792,
+        "PeakRSSBytes": 22945792,
+        "VirtualBytes": 2511618048,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 0
+      },
+      "Restarted": {
+        "PID": 691,
+        "RSSBytes": 25423872,
+        "PeakRSSBytes": 25423872,
+        "VirtualBytes": 2512343040,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      }
+    },
+    {
+      "Cycle": 6,
+      "ElapsedNS": 526535671,
+      "SHA256": "1b50eec38349428ef0c4982cb3d653a7d42b7ba7986dfdeabee8bee55dff8449",
+      "Before": {
+        "PID": 691,
+        "RSSBytes": 25423872,
+        "PeakRSSBytes": 25423872,
+        "VirtualBytes": 2512343040,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      },
+      "Mutated": {
+        "PID": 691,
+        "RSSBytes": 25501696,
+        "PeakRSSBytes": 25501696,
+        "VirtualBytes": 2512404480,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 2
+      },
+      "Restarted": {
+        "PID": 732,
+        "RSSBytes": 25341952,
+        "PeakRSSBytes": 25341952,
+        "VirtualBytes": 2436833280,
+        "Threads": 16,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      }
+    },
+    {
+      "Cycle": 7,
+      "ElapsedNS": 524770479,
+      "SHA256": "c36495d077838250ce1ec3d56f3a2b23c57f46c0c13ed0c1a03054f5313c7f79",
+      "Before": {
+        "PID": 732,
+        "RSSBytes": 25341952,
+        "PeakRSSBytes": 25341952,
+        "VirtualBytes": 2436833280,
+        "Threads": 16,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      },
+      "Mutated": {
+        "PID": 732,
+        "RSSBytes": 27480064,
+        "PeakRSSBytes": 27480064,
+        "VirtualBytes": 2436894720,
+        "Threads": 16,
+        "FileDescriptors": 18,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 2
+      },
+      "Restarted": {
+        "PID": 766,
+        "RSSBytes": 24891392,
+        "PeakRSSBytes": 24891392,
+        "VirtualBytes": 2730323968,
+        "Threads": 19,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 0
+      }
+    },
+    {
+      "Cycle": 8,
+      "ElapsedNS": 525444114,
+      "SHA256": "ddcf41eaf223b4209034ff73559ccb300483f02b313f6dc850052f5a623e499c",
+      "Before": {
+        "PID": 766,
+        "RSSBytes": 24891392,
+        "PeakRSSBytes": 24891392,
+        "VirtualBytes": 2730323968,
+        "Threads": 19,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 0
+      },
+      "Mutated": {
+        "PID": 766,
+        "RSSBytes": 26267648,
+        "PeakRSSBytes": 26267648,
+        "VirtualBytes": 2731180032,
+        "Threads": 19,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 2,
+        "SystemCPUTicks": 0
+      },
+      "Restarted": {
+        "PID": 804,
+        "RSSBytes": 25030656,
+        "PeakRSSBytes": 25030656,
+        "VirtualBytes": 2436833280,
+        "Threads": 16,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 0
+      }
+    },
+    {
+      "Cycle": 9,
+      "ElapsedNS": 526189010,
+      "SHA256": "5dc7f699231d461ba4addeb659bcb07a0d29a97219afeafc3ead58b043534e39",
+      "Before": {
+        "PID": 804,
+        "RSSBytes": 25030656,
+        "PeakRSSBytes": 25030656,
+        "VirtualBytes": 2436833280,
+        "Threads": 16,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 0
+      },
+      "Mutated": {
+        "PID": 804,
+        "RSSBytes": 25092096,
+        "PeakRSSBytes": 25092096,
+        "VirtualBytes": 2436894720,
+        "Threads": 16,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 0
+      },
+      "Restarted": {
+        "PID": 838,
+        "RSSBytes": 22712320,
+        "PeakRSSBytes": 22712320,
+        "VirtualBytes": 2512605184,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 0
+      }
+    },
+    {
+      "Cycle": 10,
+      "ElapsedNS": 524170070,
+      "SHA256": "a678515f53ab9366c59bf158131043912fc2654d70251bef86cf51f1de604cbe",
+      "Before": {
+        "PID": 838,
+        "RSSBytes": 22712320,
+        "PeakRSSBytes": 22712320,
+        "VirtualBytes": 2512605184,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 0
+      },
+      "Mutated": {
+        "PID": 838,
+        "RSSBytes": 23535616,
+        "PeakRSSBytes": 23535616,
+        "VirtualBytes": 2512666624,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 0
+      },
+      "Restarted": {
+        "PID": 873,
+        "RSSBytes": 25890816,
+        "PeakRSSBytes": 25890816,
+        "VirtualBytes": 2654494720,
+        "Threads": 18,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      }
+    },
+    {
+      "Cycle": 11,
+      "ElapsedNS": 527598341,
+      "SHA256": "b5e8aa829c0c07ff745d47b186e52717963fbd5399eb27c6e26b56a21f41aee9",
+      "Before": {
+        "PID": 873,
+        "RSSBytes": 25890816,
+        "PeakRSSBytes": 25890816,
+        "VirtualBytes": 2654494720,
+        "Threads": 18,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      },
+      "Mutated": {
+        "PID": 873,
+        "RSSBytes": 26419200,
+        "PeakRSSBytes": 26419200,
+        "VirtualBytes": 2655670272,
+        "Threads": 18,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 2
+      },
+      "Restarted": {
+        "PID": 910,
+        "RSSBytes": 22884352,
+        "PeakRSSBytes": 22884352,
+        "VirtualBytes": 2654502912,
+        "Threads": 18,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      }
+    },
+    {
+      "Cycle": 12,
+      "ElapsedNS": 528386720,
+      "SHA256": "3c00801b105f665e7a24379422300c5e5f4537a93815027adb7ee8460ec5c85a",
+      "Before": {
+        "PID": 910,
+        "RSSBytes": 22884352,
+        "PeakRSSBytes": 22884352,
+        "VirtualBytes": 2654502912,
+        "Threads": 18,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      },
+      "Mutated": {
+        "PID": 910,
+        "RSSBytes": 23306240,
+        "PeakRSSBytes": 23306240,
+        "VirtualBytes": 2655490048,
+        "Threads": 18,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      },
+      "Restarted": {
+        "PID": 946,
+        "RSSBytes": 25755648,
+        "PeakRSSBytes": 25755648,
+        "VirtualBytes": 2511810560,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 2
+      }
+    },
+    {
+      "Cycle": 13,
+      "ElapsedNS": 525026031,
+      "SHA256": "82bf20f8463df4ed922981494da78a598cbb393e5477638bbe3990dcf83cbc78",
+      "Before": {
+        "PID": 946,
+        "RSSBytes": 25755648,
+        "PeakRSSBytes": 25755648,
+        "VirtualBytes": 2511810560,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 2
+      },
+      "Mutated": {
+        "PID": 946,
+        "RSSBytes": 25841664,
+        "PeakRSSBytes": 25841664,
+        "VirtualBytes": 2511872000,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 2
+      },
+      "Restarted": {
+        "PID": 982,
+        "RSSBytes": 25509888,
+        "PeakRSSBytes": 25509888,
+        "VirtualBytes": 2436841472,
+        "Threads": 16,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      }
+    },
+    {
+      "Cycle": 14,
+      "ElapsedNS": 525950575,
+      "SHA256": "108e7346dc284c319c432bdc691b1af1f06a6f1400902b701354ae78f51ff21e",
+      "Before": {
+        "PID": 982,
+        "RSSBytes": 25509888,
+        "PeakRSSBytes": 25509888,
+        "VirtualBytes": 2436841472,
+        "Threads": 16,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      },
+      "Mutated": {
+        "PID": 982,
+        "RSSBytes": 25559040,
+        "PeakRSSBytes": 25559040,
+        "VirtualBytes": 2436902912,
+        "Threads": 16,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      },
+      "Restarted": {
+        "PID": 1016,
+        "RSSBytes": 20938752,
+        "PeakRSSBytes": 20938752,
+        "VirtualBytes": 2436317184,
+        "Threads": 16,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 0
+      }
+    },
+    {
+      "Cycle": 15,
+      "ElapsedNS": 527975510,
+      "SHA256": "89faa72aeec522fe3d41b2896a7e73f169bc2db41ac3a81dd78f549d8bea65c4",
+      "Before": {
+        "PID": 1016,
+        "RSSBytes": 20938752,
+        "PeakRSSBytes": 20938752,
+        "VirtualBytes": 2436317184,
+        "Threads": 16,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 0
+      },
+      "Mutated": {
+        "PID": 1016,
+        "RSSBytes": 23093248,
+        "PeakRSSBytes": 23093248,
+        "VirtualBytes": 2436378624,
+        "Threads": 16,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 0
+      },
+      "Restarted": {
+        "PID": 1051,
+        "RSSBytes": 21798912,
+        "PeakRSSBytes": 21798912,
+        "VirtualBytes": 2511810560,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 2,
+        "SystemCPUTicks": 0
+      }
+    },
+    {
+      "Cycle": 16,
+      "ElapsedNS": 534196594,
+      "SHA256": "062c97ae870b6f64dd42a584ad240595a355209c5bb5ba16ea03a1ac2c5ee7b3",
+      "Before": {
+        "PID": 1051,
+        "RSSBytes": 21798912,
+        "PeakRSSBytes": 21798912,
+        "VirtualBytes": 2511810560,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 2,
+        "SystemCPUTicks": 0
+      },
+      "Mutated": {
+        "PID": 1051,
+        "RSSBytes": 22061056,
+        "PeakRSSBytes": 22061056,
+        "VirtualBytes": 2511872000,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 2,
+        "SystemCPUTicks": 0
+      },
+      "Restarted": {
+        "PID": 1087,
+        "RSSBytes": 23019520,
+        "PeakRSSBytes": 23019520,
+        "VirtualBytes": 2512072704,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      }
+    },
+    {
+      "Cycle": 17,
+      "ElapsedNS": 525915025,
+      "SHA256": "179722be6921ab448f078f7e98b48730f9a4df714236f439b2755a31f7a70e87",
+      "Before": {
+        "PID": 1087,
+        "RSSBytes": 23019520,
+        "PeakRSSBytes": 23019520,
+        "VirtualBytes": 2512072704,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      },
+      "Mutated": {
+        "PID": 1087,
+        "RSSBytes": 23252992,
+        "PeakRSSBytes": 23252992,
+        "VirtualBytes": 2512396288,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 1,
+        "SystemCPUTicks": 1
+      },
+      "Restarted": {
+        "PID": 1122,
+        "RSSBytes": 24924160,
+        "PeakRSSBytes": 24924160,
+        "VirtualBytes": 2512080896,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      }
+    },
+    {
+      "Cycle": 18,
+      "ElapsedNS": 525502470,
+      "SHA256": "333b003efb442f8e851ea6c7bc6aab0f8c5116ac4724a3e24bb033fc54c4d15b",
+      "Before": {
+        "PID": 1122,
+        "RSSBytes": 24924160,
+        "PeakRSSBytes": 24924160,
+        "VirtualBytes": 2512080896,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      },
+      "Mutated": {
+        "PID": 1122,
+        "RSSBytes": 24969216,
+        "PeakRSSBytes": 24969216,
+        "VirtualBytes": 2512142336,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 2
+      },
+      "Restarted": {
+        "PID": 1158,
+        "RSSBytes": 23056384,
+        "PeakRSSBytes": 23056384,
+        "VirtualBytes": 2578747392,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      }
+    },
+    {
+      "Cycle": 19,
+      "ElapsedNS": 531652279,
+      "SHA256": "cf417e813ba0269b871e3aa557482c830d3f00af47cdaadb9580a5fd5b9f2dfd",
+      "Before": {
+        "PID": 1158,
+        "RSSBytes": 23056384,
+        "PeakRSSBytes": 23056384,
+        "VirtualBytes": 2578747392,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      },
+      "Mutated": {
+        "PID": 1158,
+        "RSSBytes": 23158784,
+        "PeakRSSBytes": 23158784,
+        "VirtualBytes": 2578808832,
+        "Threads": 17,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 2
+      },
+      "Restarted": {
+        "PID": 1193,
+        "RSSBytes": 22540288,
+        "PeakRSSBytes": 22540288,
+        "VirtualBytes": 2587312128,
+        "Threads": 18,
+        "FileDescriptors": 17,
+        "OwnedMounts": 1,
+        "UserCPUTicks": 0,
+        "SystemCPUTicks": 1
+      }
+    }
+  ],
+  "Failed": false,
+  "Notes": [
+    "Elapsed times include mounted file operations, not fixture preparation or daemon startup unless explicitly measuring a restart cycle.",
+    "RSS, peak RSS, descriptor counts, threads, and CPU ticks belong to the selected daemon PID; these observations have no arbitrary pass/fail thresholds.",
+    "Each cycle samples the old daemon before/after mutation and the replacement daemon after restart. CPU counters reset when PID changes; samples are observations, not leak thresholds."
+  ]
+}

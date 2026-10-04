@@ -35,6 +35,16 @@ func TestE2EAsyncPreparedGitDirBlocksUntilReady(t *testing.T) {
 	repo := newAsyncPreparedE2ERepo(t, preparedGitDir, "main")
 
 	waitForCondition(t, 10*time.Second, "async repo preparing", func() (bool, string) {
+		if repo.binary != "" {
+			state, _, err := selectedE2EStatus(t, repo.root, repoName)
+			if err != nil {
+				return false, err.Error()
+			}
+			if state == "preparing" {
+				return true, ""
+			}
+			return false, "state=" + state
+		}
 		st, err := repo.svc.Status(context.Background(), repoName)
 		if err != nil {
 			return false, err.Error()
@@ -92,6 +102,16 @@ func TestE2EAsyncPreparedGitDirFailureThenRetry(t *testing.T) {
 	repo := newAsyncPreparedE2ERepo(t, preparedGitDir, "main")
 
 	waitForCondition(t, 10*time.Second, "async prepare failure", func() (bool, string) {
+		if repo.binary != "" {
+			state, details, err := selectedE2EStatus(t, repo.root, repoName)
+			if err != nil {
+				return false, err.Error()
+			}
+			if state == "failed" && details["prepare_error"] != "none" && details["prepare_error"] != "" {
+				return true, ""
+			}
+			return false, "state=" + state + " prepare_error=" + details["prepare_error"]
+		}
 		st, err := repo.svc.Status(context.Background(), repoName)
 		if err != nil {
 			return false, err.Error()
@@ -107,11 +127,27 @@ func TestE2EAsyncPreparedGitDirFailureThenRetry(t *testing.T) {
 	}
 
 	gitCmd(t, preparedWorktree, "remote", "set-url", "origin", remoteURL)
-	if err := repo.svc.Prepare(context.Background(), repoName); err != nil {
-		t.Fatalf("prepare retry: %v", err)
+	var prepareErr error
+	if repo.binary != "" {
+		prepareErr = selectedE2EPrepare(t, repo.root, repoName)
+	} else {
+		prepareErr = repo.svc.Prepare(context.Background(), repoName)
+	}
+	if prepareErr != nil {
+		t.Fatalf("prepare retry: %v", prepareErr)
 	}
 
 	waitForCondition(t, 30*time.Second, "async prepare retry ready", func() (bool, string) {
+		if repo.binary != "" {
+			state, details, err := selectedE2EStatus(t, repo.root, repoName)
+			if err != nil {
+				return false, err.Error()
+			}
+			if state == "mounted" && (details["prepare_error"] == "none" || details["prepare_error"] == "") {
+				return true, ""
+			}
+			return false, "state=" + state + " prepare_error=" + details["prepare_error"]
+		}
 		st, err := repo.svc.Status(context.Background(), repoName)
 		if err != nil {
 			return false, err.Error()
@@ -182,38 +218,65 @@ func newAsyncPreparedE2ERepo(t *testing.T, preparedGitDir string, fetchRef strin
 		t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	logger := logging.NewJSONLogger(os.Stderr, slog.LevelWarn)
-	svc, err := daemon.New(ctx, root, logger)
-	if err != nil {
-		cancel()
-		t.Fatal(err)
-	}
-	svc.SetMountRoot(mountDir)
+	binary := selectedE2EBinary(t)
+	var svc *daemon.Service
+	var cancel context.CancelFunc
+	var errCh chan error
+	var daemonCmd *exec.Cmd
+	if binary != "" {
+		addSelectedE2ERepo(t, root, mountDir, "--prepared-gitdir", "--git-dir", preparedGitDir, "--fetch-ref", fetchRef, "--async", "--branch", "main", "--refresh", "never")
+		daemonCmd = startSelectedE2EDaemon(t, binary, root, mountDir)
+	} else {
+		ctx, stop := context.WithCancel(context.Background())
+		cancel = stop
+		logger := logging.NewJSONLogger(os.Stderr, slog.LevelWarn)
+		var err error
+		svc, err = daemon.New(ctx, root, logger)
+		if err != nil {
+			cancel()
+			t.Fatal(err)
+		}
+		svc.SetMountRoot(mountDir)
 
-	cfg := model.RepoConfig{
-		Name:            repoName,
-		ID:              model.RepoID(repoName),
-		Branch:          "main",
-		RefreshInterval: 5 * time.Minute,
-		MountRoot:       mountDir,
-		GitDir:          preparedGitDir,
-		PreparedGitDir:  true,
-		FetchRef:        fetchRef,
-		Enabled:         true,
-	}
-	if err := svc.AddRepoWithOptions(ctx, cfg, daemon.AddRepoOptions{Async: true}); err != nil {
-		cancel()
-		_ = svc.Close()
-		t.Fatalf("add-repo async prepared-gitdir: %v", err)
+		cfg := model.RepoConfig{
+			Name:            repoName,
+			ID:              model.RepoID(repoName),
+			Branch:          "main",
+			RefreshInterval: 5 * time.Minute,
+			MountRoot:       mountDir,
+			GitDir:          preparedGitDir,
+			PreparedGitDir:  true,
+			FetchRef:        fetchRef,
+			Enabled:         true,
+		}
+		if err := svc.AddRepoWithOptions(ctx, cfg, daemon.AddRepoOptions{Async: true}); err != nil {
+			cancel()
+			_ = svc.Close()
+			t.Fatalf("add-repo async prepared-gitdir: %v", err)
+		}
+
+		errCh = make(chan error, 1)
+		go func() { errCh <- svc.Start(ctx) }()
 	}
 
-	errCh := make(chan error, 1)
-	go func() { errCh <- svc.Start(ctx) }()
-
-	if !waitForMount(t, mountPath, 60*time.Second) {
-		cancel()
-		_ = svc.Close()
+	mounted := waitForMount(t, mountPath, 60*time.Second)
+	if !mounted && binary != "" {
+		state, _, statusErr := selectedE2EStatus(t, root, repoName)
+		// A fast, deterministic prepare failure closes and unmounts the gated
+		// placeholder before the polling helper observes it. The caller still
+		// verifies the persisted failure and retry behavior below.
+		mounted = statusErr == nil && state == "failed"
+	}
+	if !mounted {
+		logSelectedE2EDaemonOutput(t, daemonCmd)
+		if binary != "" {
+			state, details, statusErr := selectedE2EStatus(t, root, repoName)
+			t.Logf("selected async mount timeout status=%s details=%v error=%v process_state=%v", state, details, statusErr, daemonCmd.ProcessState)
+		}
+		if svc != nil {
+			cancel()
+			_ = svc.Close()
+		}
 		t.Fatal("FUSE mount did not appear within timeout")
 	}
 
@@ -224,6 +287,8 @@ func newAsyncPreparedE2ERepo(t *testing.T, preparedGitDir string, fetchRef strin
 		svc:       svc,
 		cancel:    cancel,
 		errCh:     errCh,
+		daemonCmd: daemonCmd,
+		binary:    binary,
 	}
 	t.Cleanup(func() {
 		repo.close(t)

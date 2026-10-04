@@ -19,11 +19,20 @@ use std::{
 
 const SCHEMA: &str = "CREATE TABLE IF NOT EXISTS overlay_entries(path TEXT PRIMARY KEY,kind TEXT NOT NULL,backing_path TEXT,mode INTEGER NOT NULL,size_bytes INTEGER NOT NULL DEFAULT 0,mtime_unix_ns INTEGER NOT NULL,ctime_unix_ns INTEGER NOT NULL,source_oid TEXT,source_mode INTEGER NOT NULL DEFAULT 0,target_path TEXT); CREATE INDEX IF NOT EXISTS idx_overlay_kind ON overlay_entries(kind);";
 const COLS: &str = "path,kind,backing_path,mode,size_bytes,mtime_unix_ns,ctime_unix_ns,source_oid,source_mode,target_path";
+#[cfg(test)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RenamePublicationPoint {
+    BeforeCommit,
+    AfterCommit,
+}
+
 pub struct Store {
     db: DbPool,
     repo: RepoConfig,
     upper: PathBuf,
     mutation: Mutex<()>,
+    #[cfg(test)]
+    publication_hook: Option<Box<dyn Fn(RenamePublicationPoint) + Send + Sync>>,
 }
 impl Store {
     pub fn open(ctx: &OpContext, cfg: &RepoConfig) -> Result<Self, Error> {
@@ -46,6 +55,8 @@ impl Store {
             repo: cfg.clone(),
             upper,
             mutation: Mutex::new(()),
+            #[cfg(test)]
+            publication_hook: None,
         })
     }
     pub fn close(&self) -> Result<(), Error> {
@@ -117,7 +128,7 @@ impl Store {
     }
     fn upsert(&self, e: &OverlayEntry) -> Result<(), Error> {
         let c = self.db.get().map_err(meta::sql_error)?;
-        c.execute("INSERT INTO overlay_entries(path,kind,backing_path,mode,size_bytes,mtime_unix_ns,ctime_unix_ns,source_oid,source_mode,target_path) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10) ON CONFLICT(path) DO UPDATE SET kind=excluded.kind,backing_path=excluded.backing_path,mode=excluded.mode,size_bytes=excluded.size_bytes,mtime_unix_ns=excluded.mtime_unix_ns,ctime_unix_ns=excluded.ctime_unix_ns,source_oid=excluded.source_oid,source_mode=excluded.source_mode,target_path=excluded.target_path",params![meta::text_bytes(e.path.as_bytes()),e.kind.as_str(),if e.backing_path.as_os_str().is_empty(){None}else{Some(meta::path_text(&e.backing_path))},e.mode as i64,e.size_bytes,e.mtime_unix_ns,e.ctime_unix_ns,e.source_oid,e.source_mode as i64,meta::text_bytes(&e.target_path)]).map_err(meta::sql_error)?;
+        c.execute("INSERT INTO overlay_entries(path,kind,backing_path,mode,size_bytes,mtime_unix_ns,ctime_unix_ns,source_oid,source_mode,target_path) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10) ON CONFLICT(path) DO UPDATE SET kind=excluded.kind,backing_path=excluded.backing_path,mode=excluded.mode,size_bytes=excluded.size_bytes,mtime_unix_ns=excluded.mtime_unix_ns,ctime_unix_ns=excluded.ctime_unix_ns,source_oid=excluded.source_oid,source_mode=excluded.source_mode,target_path=excluded.target_path",params![meta::text_bytes(e.path.as_bytes()),e.kind.as_str(),meta::path_text(&e.backing_path),e.mode as i64,e.size_bytes,e.mtime_unix_ns,e.ctime_unix_ns,e.source_oid,e.source_mode as i64,meta::text_bytes(&e.target_path)]).map_err(meta::sql_error)?;
         Ok(())
     }
     fn entry(&self, path: &RepoPath, kind: OverlayKind) -> OverlayEntry {
@@ -252,7 +263,15 @@ impl Store {
             gone.target_path = source_target;
             insert_tx(&tx, &gone)?;
         }
+        #[cfg(test)]
+        if let Some(hook) = &self.publication_hook {
+            hook(RenamePublicationPoint::BeforeCommit);
+        }
         tx.commit().map_err(meta::sql_error)?;
+        #[cfg(test)]
+        if let Some(hook) = &self.publication_hook {
+            hook(RenamePublicationPoint::AfterCommit);
+        }
         if let Some(dst) = replaced {
             if dst.backing_path != previous.backing_path && !dst.backing_path.as_os_str().is_empty()
             {
@@ -1060,6 +1079,13 @@ fn ensure_schema(c: &rusqlite::Connection) -> Result<(), Error> {
         )
         .map_err(meta::sql_error)?;
     }
+    // Go scans backing_path into string. Preserve its empty-TEXT convention,
+    // including databases written by Rust before this representation was fixed.
+    c.execute(
+        "UPDATE overlay_entries SET backing_path='' WHERE backing_path IS NULL",
+        [],
+    )
+    .map_err(meta::sql_error)?;
     c.execute(
         "UPDATE overlay_entries SET ctime_unix_ns=? WHERE ctime_unix_ns=0",
         [now_ns()],
@@ -1100,7 +1126,7 @@ fn scan_entry(r: &rusqlite::Row<'_>, id: &model::RepoId) -> rusqlite::Result<Ove
     })
 }
 fn insert_tx(tx: &Transaction<'_>, e: &OverlayEntry) -> Result<(), Error> {
-    tx.execute("INSERT INTO overlay_entries(path,kind,backing_path,mode,size_bytes,mtime_unix_ns,ctime_unix_ns,source_oid,source_mode,target_path) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",params![meta::text_bytes(e.path.as_bytes()),e.kind.as_str(),if e.backing_path.as_os_str().is_empty(){None}else{Some(meta::path_text(&e.backing_path))},e.mode as i64,e.size_bytes,e.mtime_unix_ns,e.ctime_unix_ns,e.source_oid,e.source_mode as i64,meta::text_bytes(&e.target_path)]).map_err(meta::sql_error)?;
+    tx.execute("INSERT INTO overlay_entries(path,kind,backing_path,mode,size_bytes,mtime_unix_ns,ctime_unix_ns,source_oid,source_mode,target_path) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",params![meta::text_bytes(e.path.as_bytes()),e.kind.as_str(),meta::path_text(&e.backing_path),e.mode as i64,e.size_bytes,e.mtime_unix_ns,e.ctime_unix_ns,e.source_oid,e.source_mode as i64,meta::text_bytes(&e.target_path)]).map_err(meta::sql_error)?;
     Ok(())
 }
 fn entry_matches_base(entry: &OverlayEntry, base: &BaseNode) -> Result<bool, Error> {
@@ -1312,6 +1338,46 @@ mod tests {
                 .unwrap()
                 .kind,
             OverlayKind::Delete
+        );
+    }
+    #[test]
+    fn empty_backing_paths_use_go_compatible_text_and_repair_old_nulls() {
+        let dir = tempfile::tempdir().unwrap();
+        let cfg = cfg(dir.path());
+        let ctx = OpContext::background();
+        let store = Store::open(&ctx, &cfg).unwrap();
+        let old = model::clean_path(b"old-link");
+        let new = model::clean_path(b"new-link");
+        store.create_symlink(&ctx, &old, b"../target-\xff").unwrap();
+        store.rename(&ctx, &old, &new).unwrap();
+        store.remove(&ctx, &model::clean_path(b"deleted")).unwrap();
+        let db = rusqlite::Connection::open(&cfg.overlay_db_path).unwrap();
+        let read_backings = || {
+            db.prepare("SELECT backing_path FROM overlay_entries ORDER BY path")
+                .unwrap()
+                .query_map([], |row| row.get::<_, String>(0))
+                .unwrap()
+                .collect::<rusqlite::Result<Vec<_>>>()
+                .expect("Go scans absent backing paths into strings, requiring empty TEXT")
+        };
+        assert_eq!(read_backings(), vec!["", ""]);
+        // Earlier Rust versions wrote NULL for these rows; opening the store
+        // repairs their representation before handing the database back to Go.
+        db.execute("UPDATE overlay_entries SET backing_path=NULL", [])
+            .unwrap();
+        drop(store);
+        let reopened = Store::open(&ctx, &cfg).unwrap();
+        assert_eq!(read_backings(), vec!["", ""]);
+        assert_eq!(
+            reopened.lookup(&ctx, &new).unwrap().unwrap().target_path,
+            b"../target-\xff"
+        );
+        assert!(
+            reopened
+                .lookup(&ctx, &model::clean_path(b"deleted"))
+                .unwrap()
+                .unwrap()
+                .is_deleted()
         );
     }
     #[test]
@@ -3274,5 +3340,426 @@ mod source_behavior_tests {
                 .kind,
             OverlayKind::Delete
         );
+    }
+}
+
+#[cfg(all(test, unix))]
+mod persistence_tests {
+    use super::*;
+    use std::{
+        process::{Child, Command, Stdio},
+        sync::{Arc, mpsc},
+        thread,
+        time::{Duration, Instant},
+    };
+
+    fn seeded(root: &Path) -> (RepoConfig, Store, OverlayEntry, OverlayEntry) {
+        let cfg = super::tests::cfg(root);
+        let ctx = OpContext::background();
+        let store = Store::open(&ctx, &cfg).unwrap();
+        for (path, bytes) in [
+            (b"old".as_slice(), b"source".as_slice()),
+            (b"new", b"destination"),
+        ] {
+            let path = model::clean_path(path);
+            store.create_file(&ctx, &path, 0o644).unwrap();
+            store.write_file(&ctx, &path, 0, bytes).unwrap();
+            store.sync_file(&ctx, &path).unwrap();
+        }
+        let old = store
+            .lookup(&ctx, &model::clean_path(b"old"))
+            .unwrap()
+            .unwrap();
+        let new = store
+            .lookup(&ctx, &model::clean_path(b"new"))
+            .unwrap()
+            .unwrap();
+        (cfg, store, old, new)
+    }
+
+    fn assert_committed_pair(store: &Store, old: &OverlayEntry, new: &OverlayEntry) {
+        let ctx = OpContext::background();
+        assert_eq!(store.lookup(&ctx, &old.path).unwrap().as_ref(), Some(old));
+        assert_eq!(store.lookup(&ctx, &new.path).unwrap().as_ref(), Some(new));
+        assert_eq!(fs::read(&old.backing_path).unwrap(), b"source");
+        assert_eq!(fs::read(&new.backing_path).unwrap(), b"destination");
+    }
+
+    struct ChildGuard(Child);
+    impl Drop for ChildGuard {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    #[test]
+    #[ignore = "explicit SIGKILL persistence acceptance; run the reliability gate"]
+    fn reliability_storage_abrupt_rename_transaction_recovery() {
+        const NAME: &str =
+            "overlay::persistence_tests::reliability_storage_abrupt_rename_transaction_recovery";
+        if let Some(root) = std::env::var_os("AFS_OVERLAY_CRASH_ROOT") {
+            let phase = std::env::var("AFS_OVERLAY_CRASH_PHASE").unwrap();
+            let point = match phase.as_str() {
+                "before" => RenamePublicationPoint::BeforeCommit,
+                "after" => RenamePublicationPoint::AfterCommit,
+                _ => panic!("unknown crash phase"),
+            };
+            let cfg = super::tests::cfg(Path::new(&root));
+            let mut store = Store::open(&OpContext::background(), &cfg).unwrap();
+            let ready = Path::new(&root).join("ready");
+            store.publication_hook = Some(Box::new(move |observed| {
+                if observed == point {
+                    fs::write(&ready, phase.as_bytes()).unwrap();
+                    loop {
+                        thread::park();
+                    }
+                }
+            }));
+            store
+                .rename(
+                    &OpContext::background(),
+                    &model::clean_path(b"old"),
+                    &model::clean_path(b"new"),
+                )
+                .unwrap();
+            panic!("publication hook was not reached");
+        }
+        for phase in ["before", "after"] {
+            let root = tempfile::tempdir().unwrap();
+            let (cfg, store, old, new) = seeded(root.path());
+            drop(store);
+            let mut child = ChildGuard(
+                Command::new(std::env::current_exe().unwrap())
+                    .args(["--exact", NAME, "--ignored", "--nocapture"])
+                    .env("AFS_OVERLAY_CRASH_ROOT", root.path())
+                    .env("AFS_OVERLAY_CRASH_PHASE", phase)
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::inherit())
+                    .spawn()
+                    .unwrap(),
+            );
+            let deadline = Instant::now() + Duration::from_secs(15);
+            while !root.path().join("ready").exists() {
+                assert!(
+                    Instant::now() < deadline,
+                    "child did not reach {phase} commit boundary"
+                );
+                assert!(
+                    child.0.try_wait().unwrap().is_none(),
+                    "child exited before crash boundary"
+                );
+                thread::sleep(Duration::from_millis(10));
+            }
+            child.0.kill().unwrap();
+            let status = child.0.wait().unwrap();
+            use std::os::unix::process::ExitStatusExt;
+            assert_eq!(status.signal(), Some(libc::SIGKILL));
+            let reopened = Store::open(&OpContext::background(), &cfg).unwrap();
+            let ctx = OpContext::background();
+            if phase == "before" {
+                assert_committed_pair(&reopened, &old, &new);
+                reopened.rename(&ctx, &old.path, &new.path).unwrap();
+                assert!(
+                    !new.backing_path.exists(),
+                    "successful retry cleans replaced backing"
+                );
+            } else {
+                assert!(reopened.lookup(&ctx, &old.path).unwrap().is_none());
+                // A crash after commit may leave the displaced, unreferenced file;
+                // live committed content must never point to missing backing data.
+                assert_eq!(fs::read(&new.backing_path).unwrap(), b"destination");
+            }
+            let moved = reopened.lookup(&ctx, &new.path).unwrap().unwrap();
+            assert_eq!(moved.backing_path, old.backing_path);
+            assert_eq!(fs::read(&moved.backing_path).unwrap(), b"source");
+            let integrity: String = reopened
+                .db
+                .get()
+                .unwrap()
+                .query_row("PRAGMA integrity_check", [], |row| row.get(0))
+                .unwrap();
+            assert_eq!(integrity, "ok");
+            drop(reopened);
+            let reopened = Store::open(&ctx, &cfg).unwrap();
+            assert_eq!(reopened.lookup(&ctx, &new.path).unwrap().unwrap(), moved);
+            reopened
+                .rename(&ctx, &new.path, &model::clean_path(b"retried"))
+                .unwrap();
+            assert_eq!(
+                fs::read(
+                    reopened
+                        .lookup(&ctx, &model::clean_path(b"retried"))
+                        .unwrap()
+                        .unwrap()
+                        .backing_path
+                )
+                .unwrap(),
+                b"source"
+            );
+        }
+    }
+
+    #[test]
+    fn sqlite_writer_contention_is_bounded_and_retry_preserves_committed_files() {
+        let root = tempfile::tempdir().unwrap();
+        let (cfg, store, old, new) = seeded(root.path());
+        let store = Arc::new(store);
+        let mut blocker = rusqlite::Connection::open(&cfg.overlay_db_path).unwrap();
+        let transaction = blocker
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .unwrap();
+        let (send, receive) = mpsc::channel();
+        let worker_store = store.clone();
+        let started = Instant::now();
+        let worker = thread::spawn(move || {
+            send.send(worker_store.rename(
+                &OpContext::background(),
+                &model::clean_path(b"old"),
+                &model::clean_path(b"new"),
+            ))
+            .unwrap();
+        });
+        assert!(
+            matches!(
+                receive.recv_timeout(Duration::from_millis(100)),
+                Err(mpsc::RecvTimeoutError::Timeout)
+            ),
+            "writer did not contend on the real SQLite lock"
+        );
+        let error = receive
+            .recv_timeout(Duration::from_secs(8))
+            .expect("SQLite writer exceeded its 5-second busy timeout")
+            .unwrap_err();
+        assert_eq!(error.kind(), &ErrorKind::Sqlite);
+        assert!(started.elapsed() >= Duration::from_secs(4));
+        assert!(started.elapsed() < Duration::from_secs(9));
+        assert_committed_pair(&store, &old, &new);
+        transaction.rollback().unwrap();
+        worker.join().unwrap();
+        store
+            .rename(&OpContext::background(), &old.path, &new.path)
+            .unwrap();
+        drop(store);
+        let reopened = Store::open(&OpContext::background(), &cfg).unwrap();
+        let moved = reopened
+            .lookup(&OpContext::background(), &new.path)
+            .unwrap()
+            .unwrap();
+        assert_eq!(moved.backing_path, old.backing_path);
+        assert_eq!(fs::read(moved.backing_path).unwrap(), b"source");
+        assert!(!new.backing_path.exists());
+    }
+
+    #[cfg(target_os = "linux")]
+    fn fault_directory() -> tempfile::TempDir {
+        use std::os::unix::ffi::OsStrExt;
+        let root = std::env::var_os("AFS_FAULT_DIR").expect(
+            "this explicit gate requires AFS_FAULT_DIR on a private tmpfs of at most 64 MiB",
+        );
+        let path = std::ffi::CString::new(root.as_os_str().as_bytes()).unwrap();
+        let mut info = std::mem::MaybeUninit::<libc::statfs>::uninit();
+        assert_eq!(
+            unsafe { libc::statfs(path.as_ptr(), info.as_mut_ptr()) },
+            0,
+            "statfs(AFS_FAULT_DIR)"
+        );
+        let info = unsafe { info.assume_init() };
+        assert_eq!(
+            info.f_type,
+            libc::TMPFS_MAGIC,
+            "AFS_FAULT_DIR must be private tmpfs, never the host filesystem"
+        );
+        assert!(
+            info.f_blocks * info.f_bsize as u64 <= 64 * 1024 * 1024,
+            "AFS_FAULT_DIR must be capped at 64 MiB"
+        );
+        tempfile::tempdir_in(root).unwrap()
+    }
+
+    #[cfg(target_os = "linux")]
+    fn fill_tmpfs(dir: &Path) -> PathBuf {
+        let path = dir.join("filler");
+        let mut filler = File::create(&path).unwrap();
+        let chunk = [0x5a; 64 * 1024];
+        let mut written = 0;
+        loop {
+            match filler.write_all(&chunk) {
+                Ok(()) => {
+                    written += chunk.len();
+                    assert!(written <= 64 * 1024 * 1024, "tmpfs size cap violated");
+                }
+                Err(error) => {
+                    assert_eq!(error.raw_os_error(), Some(libc::ENOSPC));
+                    break;
+                }
+            }
+        }
+        path
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "requires explicit AFS_FAULT_DIR private capped tmpfs; run the reliability gate"]
+    fn reliability_storage_copy_on_write_enospc_preserves_committed_state() {
+        let root = tempfile::tempdir().unwrap();
+        let fault = fault_directory();
+        let mut cfg = super::tests::cfg(root.path());
+        cfg.overlay_dir = fault.path().join("overlay");
+        let ctx = OpContext::background();
+        let store = Store::open(&ctx, &cfg).unwrap();
+        let prior = model::clean_path(b"prior");
+        store.create_file(&ctx, &prior, 0o644).unwrap();
+        store.write_file(&ctx, &prior, 0, b"committed").unwrap();
+        store.sync_file(&ctx, &prior).unwrap();
+        let prior_entry = store.lookup(&ctx, &prior).unwrap().unwrap();
+        let source_path = root.path().join("source");
+        let source_bytes = vec![0x42; 1024 * 1024];
+        fs::write(&source_path, &source_bytes).unwrap();
+        let source = File::open(source_path).unwrap();
+        let path = model::clean_path(b"copy");
+        let base = BaseNode {
+            repo_id: cfg.id.clone(),
+            path: path.clone(),
+            node_type: model::NodeType::File,
+            mode: 0o100644,
+            object_oid: "e".repeat(40),
+            size_state: model::SizeState::Known,
+            size_bytes: source_bytes.len() as i64,
+        };
+        let before: Vec<_> = fs::read_dir(&store.upper)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .collect();
+        let filler = fill_tmpfs(fault.path());
+        let error = store
+            .ensure_copy_on_write_from(&ctx, &cfg, &path, &base, &source)
+            .unwrap_err();
+        assert_eq!(
+            error.kind(),
+            &ErrorKind::Filesystem {
+                errno: Some(libc::ENOSPC)
+            }
+        );
+        assert!(store.lookup(&ctx, &path).unwrap().is_none());
+        assert_eq!(store.lookup(&ctx, &prior).unwrap().unwrap(), prior_entry);
+        assert_eq!(fs::read(&prior_entry.backing_path).unwrap(), b"committed");
+        let after: Vec<_> = fs::read_dir(&store.upper)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .collect();
+        assert_eq!(
+            after, before,
+            "failed copy must remove its unpublished backing file"
+        );
+        fs::remove_file(filler).unwrap();
+        drop(store);
+        let reopened = Store::open(&ctx, &cfg).unwrap();
+        let copied = reopened
+            .ensure_copy_on_write_from(&ctx, &cfg, &path, &base, &source)
+            .unwrap();
+        assert_eq!(fs::read(copied.backing_path).unwrap(), source_bytes);
+        assert_eq!(fs::read(prior_entry.backing_path).unwrap(), b"committed");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "requires explicit AFS_FAULT_DIR private capped tmpfs; run the reliability gate"]
+    fn reliability_storage_sqlite_full_preserves_committed_overlay() {
+        let root = tempfile::tempdir().unwrap();
+        let fault = fault_directory();
+        let mut cfg = super::tests::cfg(root.path());
+        cfg.overlay_db_path = fault.path().join("overlay.db");
+        let ctx = OpContext::background();
+        let store = Store::open(&ctx, &cfg).unwrap();
+        let path = model::clean_path(b"committed");
+        store.create_file(&ctx, &path, 0o644).unwrap();
+        store
+            .write_file(&ctx, &path, 0, b"persisted before full disk")
+            .unwrap();
+        store.sync_file(&ctx, &path).unwrap();
+        let before = store.lookup(&ctx, &path).unwrap().unwrap();
+        store
+            .db
+            .get()
+            .unwrap()
+            .execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
+            .unwrap();
+        let filler = fill_tmpfs(fault.path());
+        let error = store.remove(&ctx, &path).unwrap_err();
+        assert_eq!(error.kind(), &ErrorKind::Sqlite);
+        let source = std::error::Error::source(&error)
+            .unwrap()
+            .downcast_ref::<rusqlite::Error>()
+            .unwrap();
+        assert_eq!(
+            source.sqlite_error_code(),
+            Some(rusqlite::ErrorCode::DiskFull)
+        );
+        assert_eq!(store.lookup(&ctx, &path).unwrap().unwrap(), before);
+        assert_eq!(
+            fs::read(&before.backing_path).unwrap(),
+            b"persisted before full disk"
+        );
+        fs::remove_file(filler).unwrap();
+        drop(store);
+        let reopened = Store::open(&ctx, &cfg).unwrap();
+        assert_eq!(reopened.lookup(&ctx, &path).unwrap().unwrap(), before);
+        reopened.remove(&ctx, &path).unwrap();
+        assert!(reopened.lookup(&ctx, &path).unwrap().unwrap().is_deleted());
+        assert!(!before.backing_path.exists());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "explicit non-root permission failure acceptance; run the reliability gate"]
+    fn reliability_storage_permission_denied_preserves_committed_state() {
+        const NAME: &str = "overlay::persistence_tests::reliability_storage_permission_denied_preserves_committed_state";
+        if unsafe { libc::geteuid() } == 0 {
+            use std::os::unix::process::CommandExt;
+            assert!(
+                std::env::var_os("AFS_PERMISSION_CHILD").is_none(),
+                "permission child must be non-root"
+            );
+            let status = Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", NAME, "--ignored", "--nocapture"])
+                .env("AFS_PERMISSION_CHILD", "1")
+                // The runner inherits TMPDIR beneath a root-owned 0700 directory.
+                // Let the dropped child create its own private fixture in /tmp.
+                .env("TMPDIR", "/tmp")
+                .uid(65534)
+                .gid(65534)
+                .status()
+                .unwrap();
+            assert!(status.success(), "non-root permission child failed");
+            return;
+        }
+        let root = tempfile::tempdir().unwrap();
+        let (cfg, store, old, new) = seeded(root.path());
+        fs::set_permissions(&store.upper, fs::Permissions::from_mode(0o555)).unwrap();
+        let attempted = model::clean_path(b"cannot-create");
+        let result = store.create_file(&OpContext::background(), &attempted, 0o644);
+        // Restore directory permissions before asserting the expected failure.
+        fs::set_permissions(&store.upper, fs::Permissions::from_mode(0o755)).unwrap();
+        let error = result.unwrap_err();
+        assert_eq!(
+            error.kind(),
+            &ErrorKind::Filesystem {
+                errno: Some(libc::EACCES)
+            }
+        );
+        assert_committed_pair(&store, &old, &new);
+        assert!(
+            store
+                .lookup(&OpContext::background(), &attempted)
+                .unwrap()
+                .is_none()
+        );
+        drop(store);
+        let reopened = Store::open(&OpContext::background(), &cfg).unwrap();
+        assert_committed_pair(&reopened, &old, &new);
+        reopened
+            .create_file(&OpContext::background(), &attempted, 0o644)
+            .unwrap();
     }
 }

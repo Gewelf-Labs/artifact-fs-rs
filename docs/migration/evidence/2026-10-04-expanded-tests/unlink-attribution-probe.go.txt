@@ -1,0 +1,36 @@
+//go:build !windows
+
+package main
+
+import (
+    "os"
+    "testing"
+)
+
+func TestFailureAttributionUnlink(t *testing.T) {
+    t.Setenv("AFS_RUN_E2E_TESTS", "1")
+    if _, err := os.Stat("/dev/fuse"); err != nil { t.Fatal(err) }
+    for _, renamed := range []bool{false, true} {
+        name := "direct_unlink"
+        ops := []sequenceOp{
+            {Kind: "write", Path: "source", Data: []byte("source\x00bytes"), Mode: 0o644},
+            {Kind: "open", Path: "source", Handle: "source", Flags: os.O_RDWR},
+        }
+        path := "source"
+        if renamed {
+            name = "renamed_source_unlink"
+            ops = append(ops,
+                sequenceOp{Kind: "write", Path: "destination", Data: []byte("old\xffbytes"), Mode: 0o644},
+                sequenceOp{Kind: "rename", Path: "source", Target: "destination"},
+                sequenceOp{Kind: "pwrite", Handle: "source", Data: []byte("SOURCE")},
+            )
+            path = "destination"
+        }
+        ops = append(ops,
+            sequenceOp{Kind: "unlink", Path: path},
+            sequenceOp{Kind: "pread", Handle: "source", Length: 32},
+            sequenceOp{Kind: "close", Handle: "source"},
+        )
+        t.Run(name, func(t *testing.T) { runFilesystemSequence(t, 20261004, 0, name, ops) })
+    }
+}

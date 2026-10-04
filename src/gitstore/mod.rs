@@ -29,14 +29,29 @@ mod process;
 #[cfg(windows)]
 #[path = "process_windows.rs"]
 mod process;
+#[cfg(all(test, unix))]
+mod recovery_tests;
 
 const STDERR_LIMIT: usize = 16 * 1024;
 const MAX_READ: i64 = i64::MAX - 1;
 static TEMP_ID: AtomicU64 = AtomicU64::new(0);
+const VERIFIED_SOURCE_TRACKING_REF: &str = "refs/remotes/artifact-fs/source";
+
+#[cfg(test)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum InstallCheckpoint {
+    AfterBackupRename,
+    AfterCandidateInstall,
+}
+
+#[cfg(test)]
+type InstallTestCheckpoint = dyn Fn(InstallCheckpoint) + Send + Sync;
 
 pub struct Store {
     logger: Logger,
     batch_pools: batch::PoolManager,
+    #[cfg(test)]
+    install_checkpoint: Option<Box<InstallTestCheckpoint>>,
 }
 
 impl Store {
@@ -44,6 +59,8 @@ impl Store {
         Self {
             logger,
             batch_pools: batch::PoolManager::new(),
+            #[cfg(test)]
+            install_checkpoint: None,
         }
     }
     pub fn close(&self) {
@@ -953,17 +970,104 @@ impl model::GitStore for Store {
                 });
             }
         }
-        self.fetch_ref_with_credentials(c, r, ref_name)?;
-        self.output(c, r, &["checkout", "--detach", &commit], &[], None)?;
-        let oid = self.output(c, r, &["rev-parse", "HEAD"], &[], None)?;
-        if !String::from_utf8_lossy(&oid)
-            .trim()
-            .eq_ignore_ascii_case(&commit)
-        {
-            return Err(Error::repo_changed(
-                "required commit does not match acquired HEAD",
-            ));
+        let parent = r
+            .git_dir
+            .parent()
+            .ok_or_else(|| Error::new(ErrorKind::Other, "git directory has no parent"))?;
+        fs::create_dir_all(parent)?;
+        let (url, mut env) = credentials(&r.remote_url)?;
+        env.extend(noninteractive_env());
+        let candidate = unique_sibling(&r.git_dir);
+        let attempt = || -> Result<(), Error> {
+            if candidate.exists() {
+                fs::remove_dir_all(&candidate)?;
+            }
+            let candidate_s = candidate
+                .to_str()
+                .ok_or_else(|| Error::new(ErrorKind::Other, "candidate path is not UTF-8"))?;
+            let mut init_args = vec!["init", "--bare"];
+            if commit.len() == 64 {
+                init_args.push("--object-format=sha256");
+            }
+            init_args.push(candidate_s);
+            run_checked(c, Path::new(""), &init_args, &env, None)?;
+            for (key, value) in [
+                ("core.bare", "false"),
+                ("core.filemode", "true"),
+                ("core.ignorecase", "false"),
+                ("core.symlinks", "true"),
+            ] {
+                run_checked(
+                    c,
+                    &candidate,
+                    &["config", "--local", key, value],
+                    &env,
+                    None,
+                )?;
+            }
+            run_checked(
+                c,
+                &candidate,
+                &["remote", "add", "origin", &url],
+                &env,
+                None,
+            )?;
+            let refspec = format!("+{ref_name}:{VERIFIED_SOURCE_TRACKING_REF}");
+            run_checked(
+                c,
+                &candidate,
+                &["config", "--replace-all", "remote.origin.fetch", &refspec],
+                &env,
+                None,
+            )?;
+            let mut fetch_args = vec!["fetch", "--filter=blob:none", "--no-tags"];
+            let depth = q.depth.to_string();
+            if q.depth > 0 {
+                fetch_args.extend(["--depth", depth.as_str()]);
+            }
+            fetch_args.extend(["origin", &refspec]);
+            run_checked(c, &candidate, &fetch_args, &env, None)?;
+            let revision = format!("{VERIFIED_SOURCE_TRACKING_REF}^{{commit}}");
+            let observed = run_checked(
+                c,
+                &candidate,
+                &["rev-parse", "--verify", &revision],
+                &env,
+                None,
+            )?;
+            if !String::from_utf8_lossy(&observed)
+                .trim()
+                .eq_ignore_ascii_case(&commit)
+            {
+                return Err(Error::repo_changed(format!(
+                    "source ref {ref_name} does not resolve to required commit {commit}"
+                )));
+            }
+            run_checked(
+                c,
+                &candidate,
+                &["update-ref", "--no-deref", "HEAD", &commit],
+                &env,
+                None,
+            )?;
+            run_checked(c, &candidate, &["read-tree", &commit], &env, None)?;
+            Ok(())
+        };
+        let result = self.retry(c, attempt);
+        if let Err(error) = result {
+            let _ = fs::remove_dir_all(&candidate);
+            return Err(error);
         }
+        if let Err(error) = install_git_dir(
+            &candidate,
+            &r.git_dir,
+            #[cfg(test)]
+            self.install_checkpoint.as_deref(),
+        ) {
+            let _ = fs::remove_dir_all(&candidate);
+            return Err(error);
+        }
+        self.batch_pools.invalidate(&r.git_dir);
         Ok(PreparedSource {
             ref_name: ref_name.to_owned(),
             commit,
@@ -998,13 +1102,19 @@ impl model::GitStore for Store {
     fn resolve_head(&self, c: &OpContext, r: &RepoConfig) -> Result<(String, String), Error> {
         let oid = self.output(c, r, &["rev-parse", "HEAD"], &[], None)?;
         let branch = self
-            .output(c, r, &["symbolic-ref", "-q", "--short", "HEAD"], &[], None)
+            .output(c, r, &["symbolic-ref", "-q", "HEAD"], &[], None)
             .ok();
         Ok((
             String::from_utf8_lossy(&oid).trim().into(),
             branch
                 .map(|v| String::from_utf8_lossy(&v).trim().into())
-                .unwrap_or_else(|| "DETACHED".into()),
+                .unwrap_or_else(|| {
+                    if r.required_commit.is_empty() {
+                        "DETACHED".into()
+                    } else {
+                        r.branch.clone()
+                    }
+                }),
         ))
     }
     fn build_tree_index(
@@ -1270,6 +1380,44 @@ impl model::GitStore for Store {
     }
 }
 
+fn install_git_dir(
+    candidate: &Path,
+    destination: &Path,
+    #[cfg(test)] checkpoint: Option<&InstallTestCheckpoint>,
+) -> Result<(), Error> {
+    if !destination.exists() {
+        fs::rename(candidate, destination)?;
+        #[cfg(test)]
+        if let Some(checkpoint) = checkpoint {
+            checkpoint(InstallCheckpoint::AfterCandidateInstall);
+        }
+        return Ok(());
+    }
+    let backup = unique_sibling(destination);
+    fs::rename(destination, &backup)?;
+    #[cfg(test)]
+    if let Some(checkpoint) = checkpoint {
+        checkpoint(InstallCheckpoint::AfterBackupRename);
+    }
+    if let Err(install_error) = fs::rename(candidate, destination) {
+        if let Err(rollback_error) = fs::rename(&backup, destination) {
+            return Err(Error::new(
+                ErrorKind::Other,
+                format!(
+                    "install candidate Git directory failed ({install_error}); restoring previous Git directory failed ({rollback_error})"
+                ),
+            ));
+        }
+        return Err(install_error.into());
+    }
+    #[cfg(test)]
+    if let Some(checkpoint) = checkpoint {
+        checkpoint(InstallCheckpoint::AfterCandidateInstall);
+    }
+    let _ = fs::remove_dir_all(backup);
+    Ok(())
+}
+
 fn stream_nul_records(
     ctx: &OpContext,
     git_dir: &Path,
@@ -1423,6 +1571,9 @@ mod tests {
         test_support::git_fixture::{GitFixture, run as git},
     };
     fn config(f: &GitFixture) -> RepoConfig {
+        config_at(&f.git_dir)
+    }
+    pub(super) fn config_at(git_dir: &Path) -> RepoConfig {
         RepoConfig {
             id: model::RepoId("fixture".into()),
             name: "fixture".into(),
@@ -1432,9 +1583,9 @@ mod tests {
             remote_url_redacted: String::new(),
             branch: "main".into(),
             refresh_interval: Duration::from_secs(1),
-            git_dir: f.git_dir.clone(),
+            git_dir: git_dir.to_path_buf(),
             overlay_dir: PathBuf::new(),
-            blob_cache_dir: f.root.join("cache"),
+            blob_cache_dir: git_dir.parent().unwrap().join("cache"),
             meta_db_path: PathBuf::new(),
             overlay_db_path: PathBuf::new(),
             enabled: true,
@@ -1916,6 +2067,131 @@ mod tests {
         assert_eq!(
             git(&f.root, &["diff", "--cached", "--name-only", "HEAD"]),
             b"staged.txt\n"
+        );
+    }
+    #[test]
+    fn install_failure_after_backup_restores_refs_and_staged_index_without_leaking_backups() {
+        let f = GitFixture::new();
+        git(&f.root, &["branch", "local-only"]);
+        f.write("README.md", b"staged change that must survive rollback\n");
+        git(&f.root, &["add", "README.md"]);
+        let original_head = fs::read(f.git_dir.join("HEAD")).unwrap();
+        let original_refs = git(&f.root, &["show-ref"]);
+        let original_index = fs::read(f.git_dir.join("index")).unwrap();
+        let original_staged = git(&f.root, &["ls-files", "--stage"]);
+        let directory_entries = || {
+            fs::read_dir(&f.root)
+                .unwrap()
+                .map(|entry| entry.unwrap().file_name())
+                .collect::<std::collections::BTreeSet<_>>()
+        };
+        let original_entries = directory_entries();
+        let missing_candidate = f.root.join("missing-candidate");
+
+        // The existing destination is moved aside before this missing candidate makes the
+        // second rename fail. This exercises filesystem-error rollback, not crash recovery.
+        for _ in 0..3 {
+            let error = install_git_dir(&missing_candidate, &f.git_dir, None).unwrap_err();
+            let source = std::error::Error::source(&error)
+                .unwrap()
+                .downcast_ref::<io::Error>()
+                .unwrap();
+            assert_eq!(source.kind(), io::ErrorKind::NotFound);
+            assert_eq!(fs::read(f.git_dir.join("HEAD")).unwrap(), original_head);
+            assert_eq!(fs::read(f.git_dir.join("index")).unwrap(), original_index);
+            assert_eq!(git(&f.root, &["show-ref"]), original_refs);
+            assert_eq!(git(&f.root, &["ls-files", "--stage"]), original_staged);
+            assert_eq!(
+                git(&f.root, &["show", ":README.md"]),
+                b"staged change that must survive rollback\n"
+            );
+            assert_eq!(
+                directory_entries(),
+                original_entries,
+                "failed installs must not accumulate backup directories"
+            );
+        }
+    }
+    #[test]
+    fn source_acquisition_installs_verified_candidate_and_preserves_old_gitdir_on_mismatch() {
+        let f = GitFixture::new();
+        let required = String::from_utf8(git(&f.root, &["rev-parse", "HEAD"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+        let branch = String::from_utf8(git(&f.root, &["symbolic-ref", "--short", "HEAD"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+        let ref_name = format!("refs/heads/{branch}");
+        let remote = f.root.with_file_name("remote.git");
+        git(
+            &f.root,
+            &[
+                "clone",
+                "--bare",
+                f.root.to_str().unwrap(),
+                remote.to_str().unwrap(),
+            ],
+        );
+        let mut repo = config(&f);
+        repo.remote_url = remote.to_string_lossy().into_owned();
+
+        let store = store();
+        let prepared = store
+            .prepare_source(
+                &OpContext::background(),
+                &repo,
+                &SourceRequirement {
+                    ref_name: ref_name.clone(),
+                    required_commit: required.clone(),
+                    depth: 1,
+                },
+            )
+            .unwrap();
+        assert!(prepared.verified && prepared.acquired);
+        assert_eq!(
+            git(
+                &f.root,
+                &[
+                    "--git-dir",
+                    repo.git_dir.to_str().unwrap(),
+                    "rev-parse",
+                    "HEAD"
+                ]
+            )
+            .trim_ascii(),
+            required.as_bytes()
+        );
+        assert_eq!(
+            git(&repo.git_dir, &["config", "--get", "core.bare"]).trim_ascii(),
+            b"false"
+        );
+        assert_eq!(
+            git(
+                &repo.git_dir,
+                &["rev-parse", "--verify", VERIFIED_SOURCE_TRACKING_REF],
+            )
+            .trim_ascii(),
+            required.as_bytes()
+        );
+        assert!(index_is_initialized(&repo.git_dir));
+
+        let wrong_commit = "0123456789abcdef0123456789abcdef01234567";
+        let failed = store.prepare_source(
+            &OpContext::background(),
+            &repo,
+            &SourceRequirement {
+                ref_name,
+                required_commit: wrong_commit.into(),
+                depth: 1,
+            },
+        );
+        assert!(failed.is_err());
+        assert_eq!(
+            git(&repo.git_dir, &["rev-parse", "HEAD"]).trim_ascii(),
+            required.as_bytes(),
+            "a rejected candidate must not replace the installed Git directory"
         );
     }
     #[test]

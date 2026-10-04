@@ -15,9 +15,17 @@ const MIGRATIONS: &[&str] = &[
     "DROP TABLE IF EXISTS blob_cache_index;",
 ];
 
+#[cfg(test)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PublicationPoint {
+    BeforeCommit,
+    AfterCommit,
+}
 #[derive(Clone)]
 pub struct Store {
     db: DbPool,
+    #[cfg(test)]
+    publication_hook: Option<std::sync::Arc<dyn Fn(PublicationPoint) + Send + Sync>>,
 }
 impl Store {
     pub fn open(ctx: &OpContext, path: &Path) -> Result<Self, Error> {
@@ -29,7 +37,11 @@ impl Store {
             drop(db);
             return Err(e);
         }
-        Ok(Self { db })
+        Ok(Self {
+            db,
+            #[cfg(test)]
+            publication_hook: None,
+        })
     }
     pub fn close(&self) -> Result<(), Error> {
         Ok(())
@@ -136,7 +148,15 @@ impl SnapshotStore for Store {
         upsert_state(&tx, "current_generation", &generation.to_string())?;
         upsert_state(&tx, "head_oid", head_oid)?;
         upsert_state(&tx, "head_ref", reference)?;
+        #[cfg(test)]
+        if let Some(hook) = &self.publication_hook {
+            hook(PublicationPoint::BeforeCommit);
+        }
         tx.commit().map_err(meta::sql_error)?;
+        #[cfg(test)]
+        if let Some(hook) = &self.publication_hook {
+            hook(PublicationPoint::AfterCommit);
+        }
         Ok(generation)
     }
     fn get_node(&self, generation: i64, path: &RepoPath) -> Option<BaseNode> {
@@ -416,3 +436,7 @@ mod state_pruning_tests {
         assert_eq!((g1, g2, g3), (1, 2, 3));
     }
 }
+
+#[cfg(all(test, unix))]
+#[path = "snapshot/publication_crash_tests.rs"]
+mod publication_crash_tests;

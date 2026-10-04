@@ -1,0 +1,424 @@
++ go build ./cmd/artifact-fs
+info: syncing channel updates for 1.98.1-x86_64-unknown-linux-gnu
+info: latest update on 2026-09-03 for version 1.98.1 (48a229cea 2026-09-01)
+info: downloading 2 components
++ go vet ./...
++ go test ./...
+ok  	github.com/cloudflare/artifact-fs	0.138s
+?   	github.com/cloudflare/artifact-fs/cmd/artifact-fs	[no test files]
+ok  	github.com/cloudflare/artifact-fs/internal/auth	(cached)
+ok  	github.com/cloudflare/artifact-fs/internal/cli	1.275s
+ok  	github.com/cloudflare/artifact-fs/internal/daemon	5.670s
+ok  	github.com/cloudflare/artifact-fs/internal/fusefs	1.071s
+ok  	github.com/cloudflare/artifact-fs/internal/gitstore	3.825s
+ok  	github.com/cloudflare/artifact-fs/internal/hydrator	0.093s
+ok  	github.com/cloudflare/artifact-fs/internal/logging	(cached)
+ok  	github.com/cloudflare/artifact-fs/internal/meta	0.046s
+?   	github.com/cloudflare/artifact-fs/internal/model	[no test files]
+ok  	github.com/cloudflare/artifact-fs/internal/overlay	5.228s
+ok  	github.com/cloudflare/artifact-fs/internal/registry	0.735s
+ok  	github.com/cloudflare/artifact-fs/internal/snapshot	0.985s
+ok  	github.com/cloudflare/artifact-fs/internal/watcher	0.250s
+ok  	github.com/cloudflare/artifact-fs/tests/crosswalk	0.026s
+ok  	github.com/cloudflare/artifact-fs/tests/docker/check-go-events	(cached)
+ok  	github.com/cloudflare/artifact-fs/tests/docker/reliability	2.157s
+?   	github.com/cloudflare/artifact-fs/tests/sqlite-fixture	[no test files]
++ go run golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize@latest ./...
++ go test -race ./internal/gitstore ./internal/daemon ./internal/fusefs ./internal/overlay
+ok  	github.com/cloudflare/artifact-fs/internal/gitstore	4.825s
+ok  	github.com/cloudflare/artifact-fs/internal/daemon	4.799s
+ok  	github.com/cloudflare/artifact-fs/internal/fusefs	2.292s
+ok  	github.com/cloudflare/artifact-fs/internal/overlay	4.132s
++ cargo fmt --all -- --check
++ cargo clippy --locked --workspace --all-targets -- -D warnings
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded errno v0.3.14
+  Downloaded chacha20 v0.10.2
+  Downloaded crypto-common v0.1.7
+  Downloaded tinystr v0.8.4
+  Downloaded fuser v0.18.0
+  Downloaded cpufeatures v0.2.17
+  Downloaded writeable v0.6.4
+  Downloaded zmij v1.0.23
+  Downloaded version_check v0.9.5
+  Downloaded zerofrom-derive v0.1.8
+  Downloaded form_urlencoded v1.2.2
+  Downloaded utf8_iter v1.0.4
+  Downloaded zerotrie v0.2.5
+  Downloaded zerofrom v0.1.8
+  Downloaded cfg-if v1.0.5
+  Downloaded cpufeatures v0.3.1
+  Downloaded zerovec v0.11.8
+  Downloaded zerocopy-derive v0.8.59
+  Downloaded aho-corasick v1.1.5
+  Downloaded cfg_aliases v0.2.2
+  Downloaded memoffset v0.9.1
+  Downloaded generic-array v0.14.7
+  Downloaded digest v0.10.7
+  Downloaded equivalent v1.0.2
+  Downloaded bitflags v2.13.2
+  Downloaded fallible-iterator v0.3.0
+  Downloaded log v0.4.34
+  Downloaded autocfg v1.5.1
+  Downloaded icu_provider v2.1.1
+  Downloaded typenum v1.20.1
+  Downloaded cc v1.6.0
+  Downloaded block-buffer v0.10.4
+  Downloaded zerocopy v0.8.59
+  Downloaded fallible-streaming-iterator v0.1.9
+  Downloaded ref-cast v1.0.27
+  Downloaded idna_adapter v1.2.1
+  Downloaded itoa v1.0.18
+  Downloaded find-msvc-tools v0.1.14
+  Downloaded quote v1.0.47
+  Downloaded page_size v0.6.0
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded sha1 v0.10.6
+  Downloaded potential_utf v0.1.6
+  Downloaded pkg-config v0.3.34
+  Downloaded foldhash v0.2.0
+  Downloaded sha2 v0.10.9
+  Downloaded fastrand v2.5.0
+  Downloaded tempfile v3.27.0
+  Downloaded ref-cast-impl v1.0.27
+  Downloaded r2d2_sqlite v0.35.0
+  Downloaded proc-macro-crate v3.5.0
+  Downloaded yoke-derive v0.8.4
+  Downloaded parking_lot_core v0.9.12
+  Downloaded scheduled-thread-pool v0.2.7
+  Downloaded scopeguard v1.2.0
+  Downloaded percent-encoding v2.3.2
+  Downloaded synstructure v0.14.0
+  Downloaded r2d2 v0.8.10
+  Downloaded icu_locale_core v2.1.1
+  Downloaded proc-macro2 v1.0.107
+  Downloaded shlex v2.0.1
+  Downloaded displaydoc v0.2.7
+  Downloaded zerovec-derive v0.11.6
+  Downloaded num_enum_derive v0.7.6
+  Downloaded parking_lot v0.12.5
+  Downloaded unicode-ident v1.0.26
+  Downloaded icu_properties v2.1.2
+  Downloaded hashlink v0.12.2
+  Downloaded toml_datetime v1.1.1+spec-1.1.0
+  Downloaded getrandom v0.4.3
+  Downloaded idna v1.1.0
+  Downloaded serde v1.0.229
+  Downloaded litemap v0.8.3
+  Downloaded lock_api v0.4.14
+  Downloaded rand_core v0.10.1
+  Downloaded rustversion v1.0.23
+  Downloaded smallvec v1.16.2
+  Downloaded toml_parser v1.1.3+spec-1.1.0
+  Downloaded yoke v0.8.3
+  Downloaded once_cell v1.21.4
+  Downloaded num_enum v0.7.6
+  Downloaded icu_normalizer v2.1.1
+  Downloaded serde_core v1.0.229
+  Downloaded icu_normalizer_data v2.1.1
+  Downloaded toml_edit v0.25.15+spec-1.1.0
+  Downloaded url v2.5.8
+  Downloaded icu_collections v2.1.1
+  Downloaded rand v0.10.3
+  Downloaded uuid v1.26.1
+  Downloaded hashbrown v0.17.1
+  Downloaded memchr v2.8.3
+  Downloaded indexmap v2.14.2
+  Downloaded serde_json v1.0.151
+  Downloaded regex v1.13.1
+  Downloaded winnow v1.0.4
+  Downloaded rusqlite v0.40.2
+  Downloaded icu_properties_data v2.1.2
+  Downloaded vcpkg v0.2.15
+  Downloaded syn v3.0.6
+  Downloaded nix v0.31.3
+  Downloaded syn v2.0.119
+  Downloaded regex-syntax v0.8.11
+  Downloaded rustix v1.1.5
+  Downloaded regex-automata v0.4.18
+  Downloaded libc v0.2.189
+  Downloaded linux-raw-sys v0.12.1
+  Downloaded libsqlite3-sys v0.38.2
+    Checking artifact-fs v0.1.0 (/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.78s
++ cargo check --locked --workspace --benches
+    Checking artifact-fs v0.1.0 (/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.73s
++ go run ./tests/crosswalk -json /artifacts/crosswalk-report.json
+Crosswalk: 286 Go tests, 7 Go benchmarks; 14 mapped, 30 partial, 249 unresolved.
+Inventory consistency: true. Semantic mapping complete: false. Execution/platform parity is not assessed.
++ cargo test --locked --workspace -- --nocapture --test-threads=1
+   Compiling artifact-fs v0.1.0 (/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.64s
+     Running unittests src/lib.rs (target/debug/deps/artifact_fs-e66651ae336f57fa)
+
+running 222 tests
+test auth::go_redaction_outputs::matches_go_redaction_outputs ... ok
+test auth::source_compatibility::go_auth_inline_compatibility_vectors ... ok
+test auth::tests::log_redaction_bounds_and_masks_remote_references ... ok
+test auth::tests::log_redaction_removes_private_remote_references_and_supplied_paths ... ok
+test auth::tests::redaction_vectors_preserved ... ok
+test cli::tests::async_register_only ... ok
+test cli::tests::daemon_runs_until_context_cancellation_and_returns_success ... ok
+test cli::tests::fetch_reports_success_after_fetching_registered_repo ... ok
+test cli::tests::fsmonitor_dirty_paths_includes_both_tracked_rename_endpoints ... ok
+test cli::tests::fsmonitor_hook_writes_token_and_dirty_paths_as_nul_fields ... ok
+test cli::tests::missing_repo_lifecycle_requests_return_service_errors_without_success_output ... ok
+test cli::tests::prepare_requests_service_work_before_reporting_success ... ok
+test cli::tests::roots_are_distinct ... ok
+test cli::tests::status_format_redacts_and_stays_on_one_line ... ok
+test cli::tests::sync_add_is_one_shot_and_does_not_mount ... ok
+test cli::tests::unmount_without_daemon_succeeds_when_mount_is_absent ... ok
+test daemon::mount_check_linux::tests::mount_fallback_requires_exact_mount_delimiter ... ok
+test daemon::mount_check_linux::tests::proc_mount_parser_matches_only_exact_mountpoint_field ... ok
+test daemon::service::tests::async_add_registers_preparing_state_without_cloning ... ok
+test daemon::service::tests::async_add_rejects_inline_credentials_and_accepts_fixed_sources ... ok
+test daemon::service::tests::async_add_rejects_prepared_fixed_source_without_changing_git_state ... ok
+test daemon::service::tests::async_prepare_publishes_before_opening_gate_and_unmounts_cleanly ... ok
+test daemon::service::tests::constructor_lists_persisted_repositories_and_fills_distinct_roots ... ok
+test daemon::service::tests::daemon_state_root_lock_rejects_a_second_service_instance ... ok
+test daemon::service::tests::failed_async_prepare_persists_redacted_state_and_keeps_closed_placeholder ... ok
+test daemon::service::tests::fetch_now_matches_prepare_and_refresh_disabled_errors ... ok
+test daemon::service::tests::fetch_now_updates_managed_runtime_status_after_success ... ok
+test daemon::service::tests::gated_mount_blocks_access_until_ready_then_exposes_snapshot ... ok
+test daemon::service::tests::one_shot_fetch_now_is_visible_in_reconstructed_status ... ok
+test daemon::service::tests::persisted_prepared_fixed_source_is_rejected_before_async_preparation ... ok
+test daemon::service::tests::persisted_prepared_fixed_source_is_rejected_before_ready_mount ... ok
+test daemon::service::tests::queued_lifecycle_action_fails_if_repo_config_was_replaced ... ok
+test daemon::service::tests::refresh_status_and_remove_operate_on_registry_without_claiming_runtime ... ok
+test daemon::service::tests::registration_defaults_validate_name_depth_and_full_oid ... ok
+test daemon::service::tests::remount_request_without_daemon_times_out_and_is_finalized ... ok
+test daemon::service::tests::remove_repo_unmounts_managed_runtime_before_registry_delete ... ok
+test daemon::service::tests::repo_locks_serialize_service_instances_and_cancel_waiters ... ok
+test daemon::service::tests::request_prepare_accepts_fixed_source_and_persists_fresh_state ... ok
+test daemon::service::tests::request_prepare_persists_fresh_state_without_starting_a_worker ... ok
+test daemon::service::tests::run_daemon_prepares_mounts_and_cleans_up_on_cancellation ... ok
+test daemon::service::tests::run_daemon_refreshes_snapshot_to_current_local_head_before_mount ... ok
+test daemon::service::tests::run_daemon_restores_ready_repo_and_unmounts_it_on_cancellation ... ok
+test daemon::service::tests::short_lived_service_unmount_and_remount_are_processed_by_daemon ... ok
+test daemon::service::tests::stale_async_prepare_attempt_cannot_publish_snapshot_or_mark_ready ... ok
+test daemon::service::tests::sync_add_clones_publishes_snapshot_and_does_not_mount_or_start_workers ... ok
+test daemon::service::tests::sync_add_of_existing_clone_preserves_staged_index_changes ... ok
+test daemon::service::tests::sync_add_prepares_fixed_source_and_persists_receipt ... ok
+test daemon::service::tests::unmount_without_daemon_is_idempotent_when_mount_is_absent ... ok
+test daemon::size_update_batcher::tests::add_after_stop_is_ignored ... ok
+test daemon::size_update_batcher::tests::cancellation_flushes_and_duplicate_oids_keep_last_size ... ok
+test daemon::size_update_batcher::tests::stopped_batcher_flushes_pending_generation_and_oids ... ok
+test fusefs::adapter::dispatch_tests::dispatch_client_process_helper ... ignored, internal subprocess helper; run only with AFS_DISPATCH_TEST_CLIENT
+test fusefs::adapter::dispatch_tests::reliability_blocked_hydration_preserves_metadata_and_release_progress ... ignored, requires supervised fault runner; synchronous hydration currently starves dispatch
+test fusefs::adapter::dispatch_tests::reliability_closed_readiness_preserves_root_metadata_progress ... ignored, requires supervised fault runner; blocked readiness currently starves dispatch
+test fusefs::adapter::dispatch_tests::reliability_failed_unmount_retains_retryable_session ... ignored, requires supervised fault runner; failed unmount currently consumes the session handle
+test fusefs::adapter::dispatch_tests::reliability_unmount_cancels_blocked_hydration_requests ... ignored, requires supervised fault runner; unmount currently cannot cancel a hydration wait
+test fusefs::adapter::dispatch_tests::reliability_unmount_cancels_closed_readiness_requests ... ignored, requires supervised fault runner; unmount currently cannot cancel a readiness wait
+test fusefs::adapter::error_tests::displaced_inode_is_retained_until_lookup_and_open_references_are_released ... ok
+test fusefs::adapter::error_tests::missing_path_errors_map_to_enoent ... ok
+test fusefs::adapter::error_tests::nonempty_directory_error_maps_to_enotempty ... ok
+test fusefs::adapter::error_tests::rename_rewrites_inode_paths_and_stales_replaced_destination ... ok
+test fusefs::adapter::mounted_tests::production_adapter_mounts_reads_writes_symlinks_and_unmounts ... ok
+test fusefs::adapter::mounted_tests::rename_overwrite_keeps_open_destination_descriptors_independent ... ok
+test fusefs::merged::tests::child_name_checks_component_boundary_and_root ... ok
+test fusefs::merged::tests::child_paths_keep_invalid_utf8_bytes ... ok
+test fusefs::merged::tests::normalize_mode_defaults_only_empty_permission_bits ... ok
+test fusefs::ops::tests::read_chunk_handles_binary_and_eof ... ok
+test fusefs::ready_gate::tests::blocked_waiter_proceeds_when_gate_becomes_ready ... ok
+test fusefs::ready_gate::tests::cancelled_wait_does_not_change_gate_state ... ok
+test fusefs::ready_gate::tests::failed_gate_recovers_when_marked_ready ... ok
+test fusefs::ready_gate::tests::ready_gate_starts_open_or_closed ... ok
+test fusefs::ready_gate::tests::waiter_from_old_attempt_returns_not_ready_after_reset ... ok
+test gitstore::batch::tests::cancelled_waiter_does_not_steal_a_full_capacity_slot ... ok
+test gitstore::batch::tests::close_wakes_waiting_pool_acquisitions ... ok
+test gitstore::batch::tests::manager_resizes_existing_pools_and_close_is_idempotent ... ok
+test gitstore::batch::tests::pool_enforces_capacity_and_reuses_released_workers ... ok
+test gitstore::batch::tests::resizing_closes_idle_excess_and_close_rejects_new_acquires ... ok
+test gitstore::process::tests::kills_direct_child_outside_target_process_group ... ok
+test gitstore::recovery_tests::install_crash_child ... ignored, subprocess helper; parent supplies a private fixture and checkpoint
+test gitstore::recovery_tests::reliability_install_crash_after_backup_recovers_source_offline ... ignored, process-crash recovery acceptance gate; run explicitly
+test gitstore::recovery_tests::reliability_install_crash_after_candidate_recovers_source_offline ... ignored, process-crash recovery acceptance gate; run explicitly
+test gitstore::recovery_tests::reliability_install_rollback_failure_preserves_recoverable_backup ... ignored, rollback-failure recovery acceptance gate; run explicitly
+test gitstore::tests::ahead_behind_returns_zero_when_remote_branch_is_missing ... ok
+test gitstore::tests::batch_size_check_disables_lazy_fetch_and_updates_duplicate_oids ... ok
+test gitstore::tests::blob_to_cache_honors_cancelled_context_without_creating_destination ... ok
+test gitstore::tests::blobless_clone_fetches_an_exact_canonical_tag ... ok
+test gitstore::tests::bounded_blob_read_rejects_excess_without_poisoning_followup ... ok
+test gitstore::tests::cancellation_during_retry_backoff_preserves_both_failures ... ok
+test gitstore::tests::cancellation_while_writing_batch_input_reaps_child ... ok
+test gitstore::tests::commit_timestamp_matches_git_commit_epoch ... ok
+test gitstore::tests::credential_secrets_are_environment_only ... ok
+test gitstore::tests::credential_urls_cover_common_safe_and_rejected_forms ... ok
+test gitstore::tests::deadline_kills_pipe_holding_descendant_after_git_exits ... ok
+test gitstore::tests::existing_index_keeps_staged_entries ... ok
+test gitstore::tests::fetched_branch_transition_preserves_staged_changes ... ok
+test gitstore::tests::install_failure_after_backup_restores_refs_and_staged_index_without_leaking_backups ... ok
+test gitstore::tests::large_batch_input_and_output_do_not_deadlock ... ok
+test gitstore::tests::matching_source_receipt_restores_head_without_resetting_index ... ok
+test gitstore::tests::nul_records_preserve_raw_names_and_reject_tail ... ok
+test gitstore::tests::prepared_branch_refuses_non_fast_forward_without_moving_head_or_ref ... ok
+test gitstore::tests::retry_classifier_retries_transport_and_rejects_permanent_index_errors ... ok
+test gitstore::tests::sha1_and_sha256_object_ids_are_valid ... ok
+test gitstore::tests::source_acquisition_installs_verified_candidate_and_preserves_old_gitdir_on_mismatch ... ok
+test gitstore::tests::ssh_batch_mode_preserves_identity_and_replaces_existing_option ... ok
+test gitstore::tests::ssh_batch_mode_quotes_shell_tokens_and_preserves_expansions ... ok
+test gitstore::tests::ssh_batch_mode_removes_quoted_forms_and_preserves_proxy_command ... ok
+test gitstore::tests::status_hook_quotes_repo_name_and_does_not_touch_index_lock ... ok
+test gitstore::tests::tree_index_and_binary_cache_round_trip ... ok
+test gitstore::tests::tree_index_preserves_gitlink_as_directory ... ok
+test gitstore::tests::tree_index_preserves_non_ascii_paths ... ok
+test gitstore::tests::unix_deadline_kills_git_descendants ... ok
+test gitstore::tests::verify_blob_accepts_non_utf8_cache_path ... ok
+test gitstore::tests::zero_oid_matches_sha1_and_sha256_object_formats ... ok
+test hydrator::boundary_tests::classify_priority_preserves_source_tiers_and_case ... ok
+test hydrator::boundary_tests::queued_cache_hit_callback_can_reenter_queue_depth ... ok
+test hydrator::boundary_tests::unknown_size_cache_reads_are_bounded_and_preserve_oversized_cache ... ok
+test hydrator::concurrency_tests::cancelling_one_fetch_waiter_does_not_cancel_shared_fetch ... ok
+test hydrator::concurrency_tests::concurrent_start_and_stop_never_leave_unjoined_workers ... ok
+test hydrator::concurrency_tests::replacement_during_verification_is_rejected ... ok
+test hydrator::concurrency_tests::stop_completes_waiters_and_joins_blocked_fetch_worker ... ok
+test hydrator::concurrency_tests::verification_leader_timeout_does_not_cancel_live_follower ... ok
+test hydrator::inflight::tests::first_waiter_is_reported_and_cancelled_waiter_does_not_remove_peer ... ok
+test hydrator::inflight::tests::taking_a_key_completes_each_waiter_once ... ok
+test hydrator::source_inventory_extra_tests::missing_unknown_size_blob_uses_bounded_git_read_without_cache_write ... ok
+test hydrator::source_inventory_extra_tests::valid_known_cache_hit_skips_fetch ... ok
+test hydrator::source_inventory_extra_tests::verifier_pool_keeps_a_fixed_number_of_join_handles ... ok
+test hydrator::source_inventory_tests::changed_cache_identity_is_reverified_and_invalid_identity_refetched ... ok
+test hydrator::source_inventory_tests::eight_unknown_size_callers_share_one_verification_and_no_fetch ... ok
+test hydrator::source_inventory_tests::invalid_unknown_cache_refetches_instead_of_returning_cache_bytes ... ok
+test hydrator::source_inventory_tests::oversized_cache_bypasses_verify_and_preserves_file ... ok
+test hydrator::source_inventory_tests::queued_backlog_wakes_workers_until_all_objects_finish ... ok
+test hydrator::source_inventory_tests::short_exact_cache_read_is_an_error ... ok
+test hydrator::source_inventory_tests::truncated_known_cache_refetches_exact_binary_contents ... ok
+test hydrator::source_inventory_tests::verification_error_keeps_cache_then_later_verification_accepts_it ... ok
+test hydrator::tests::ensure_hydrated_verifies_existing_binary_cache_and_open_pins_descriptor ... ok
+test hydrator::tests::equal_priority_and_timestamp_keep_fifo_serial_order ... ok
+test hydrator::tests::explicit_hydration_uses_configured_repo_id_when_node_id_is_empty ... ok
+test hydrator::tests::known_oversized_read_fails_without_fetch_or_queue ... ok
+test hydrator::tests::priority_dedup_keeps_highest_metadata_and_one_slot ... ok
+test logging::tests::logger_filters_below_configured_level ... ok
+test logging::tests::logger_owned_sink_survives_constructor_scope_and_clone ... ok
+test logging::tests::typed_fields_are_redacted_and_scalar_types_survive ... ok
+test meta::tests::migration_batch_rolls_back_on_failure ... ok
+test meta::tests::two_connections_have_required_pragmas_and_text_bytes_round_trip ... ok
+test model::context::tests::cancellation_wakes_waiter ... ok
+test model::context::tests::child_cancel_does_not_cancel_parent_and_parent_cancels_child ... ok
+test model::context::tests::deadline_is_distinct ... ok
+test model::context::tests::detached_status_context_survives_parent_cancellation ... ok
+test model::context::tests::dropped_children_unregister_from_long_lived_parent ... ok
+test model::error::tests::combined_error_retains_both_causes ... ok
+test model::error::tests::deadline_is_distinct ... ok
+test model::tests::canonical_paths_preserve_bytes ... ok
+test model::tests::canonical_traits_are_object_safe ... ok
+test model::tests::checked_lookup_distinguishes_missing_from_sqlite_failure ... ok
+test model::tests::source_record_behaviors_and_validation_are_canonical ... ok
+test overlay::boundary_tests::copy_on_write_reads_the_pinned_source_file_positionally ... ok
+test overlay::boundary_tests::failed_rename_transaction_preserves_both_rows_and_backing_bytes ... ok
+test overlay::boundary_tests::rename_refuses_to_overwrite_destination_changed_after_snapshot ... ok
+test overlay::migration_tests::legacy_overlay_backfills_source_mode_and_change_time ... ok
+test overlay::persistence_tests::reliability_storage_abrupt_rename_transaction_recovery ... ignored, explicit SIGKILL persistence acceptance; run the reliability gate
+test overlay::persistence_tests::reliability_storage_copy_on_write_enospc_preserves_committed_state ... ignored, requires explicit AFS_FAULT_DIR private capped tmpfs; run the reliability gate
+test overlay::persistence_tests::reliability_storage_permission_denied_preserves_committed_state ... ignored, explicit non-root permission failure acceptance; run the reliability gate
+test overlay::persistence_tests::reliability_storage_sqlite_full_preserves_committed_overlay ... ignored, requires explicit AFS_FAULT_DIR private capped tmpfs; run the reliability gate
+test overlay::persistence_tests::sqlite_writer_contention_is_bounded_and_retry_preserves_committed_files ... ok
+test overlay::reconcile_tests::committed_symlink_target_clears_inline_overlay_entry ... ok
+test overlay::reconcile_tests::reconcile_does_not_delete_a_concurrent_mode_change ... ok
+test overlay::reconcile_tests::reconcile_removes_committed_content_and_rebases_divergent_content ... ok
+test overlay::source_behavior_tests::base_origin_symlink_rename_reconciles_after_commit ... ok
+test overlay::source_behavior_tests::chained_file_rename_keeps_original_source_and_drops_intermediate_whiteout ... ok
+test overlay::source_behavior_tests::chmod_is_retained_until_matching_committed_mode_and_content ... ok
+test overlay::source_behavior_tests::chmod_time_truncate_dirty_count_and_prefix_match_source_contract ... ok
+test overlay::source_behavior_tests::committed_create_and_tracked_file_rename_are_removed_from_overlay ... ok
+test overlay::source_behavior_tests::create_rename_and_recreate_keep_independent_backing_files ... ok
+test overlay::source_behavior_tests::failed_directory_mode_repair_leaves_source_row_unmoved ... ok
+test overlay::source_behavior_tests::mkdir_modes_and_mtime_repair_git_tree_permissions ... ok
+test overlay::source_behavior_tests::reconcile_committed_create_becomes_modify_when_base_differs ... ok
+test overlay::source_behavior_tests::reconcile_keeps_uncommitted_modify_create_whiteout_and_identical_rename ... ok
+test overlay::source_behavior_tests::reconcile_nil_lookup_and_live_whiteout_behave_as_noops_until_base_changes ... ok
+test overlay::source_behavior_tests::reconcile_rebases_content_while_preserving_local_executable_mode ... ok
+test overlay::source_behavior_tests::rename_and_mark_modified_from_base_preserves_backing_and_times ... ok
+test overlay::source_behavior_tests::tracked_file_rename_keeps_mtime_and_records_source_whiteout ... ok
+test overlay::source_behavior_tests::tracked_symlink_rename_reconciles_when_new_base_commits_target ... ok
+test overlay::tests::backing_paths_round_trip_non_utf8_bytes_after_reopen ... ok
+test overlay::tests::create_write_delete_and_reopen_preserve_overlay_state ... ok
+test overlay::tests::empty_backing_paths_use_go_compatible_text_and_repair_old_nulls ... ok
+test overlay::tests::list_by_prefix_uses_path_components_not_sql_wildcards ... ok
+test overlay::tests::negative_write_offset_is_rejected_without_mutating_backing ... ok
+test overlay::tests::paths_and_symlink_targets_remain_raw_text_bytes ... ok
+test overlay::tests::remove_cleans_up_mkdir_backing_directory ... ok
+test overlay::tests::sync_file_flushes_backing_file_and_upper_directory ... ok
+test overlay::tree_rename_tests::rename_tree_moves_overlay_subtree_and_rejects_nonempty_destination ... ok
+test overlay::tree_rename_tests::tree_rename_preserves_source_provenance_and_hides_replaced_base_paths ... ok
+test overlay::tree_rename_tests::tree_rename_reconciles_destination_root_and_rebases_tracked_child ... ok
+test overlay::tree_rename_tests::tree_rename_refuses_destination_changed_after_snapshot ... ok
+test overlay::tree_rename_tests::tree_rename_replaces_empty_or_deleted_overlay_destination_and_rejects_cycles ... ok
+test overlay::tree_rename_tests::tree_rename_whiteouts_tracked_entries_and_drops_source_tombstones ... ok
+test registry::cas_migration_tests::begin_prepare_and_acquisition_receipt_are_config_fenced ... ok
+test registry::cas_migration_tests::older_registry_schema_is_extended_and_duration_fallback_is_readable ... ok
+test registry::registry_roundtrip_tests::filesystem_paths_round_trip_non_utf8_bytes ... ok
+test registry::registry_roundtrip_tests::repo_fields_round_trip_and_upsert_preserves_created_time ... ok
+test registry::tests::acquisition_timestamp_survives_store_reopen ... ok
+test registry::tests::caller_timeout_does_not_fail_a_command_already_claimed_by_daemon ... ok
+test registry::tests::concurrent_daemon_claims_return_a_request_only_once ... ok
+test registry::tests::crashed_lifecycle_claims_requeue_or_expire ... ok
+test registry::tests::lifecycle_enqueue_is_config_fenced_and_idempotent ... ok
+test registry::tests::mount_intents_are_config_versioned_and_removed_with_repo ... ok
+test registry::tests::refresh_subseconds_and_config_fields_round_trip ... ok
+test registry::tests::stale_config_updates_are_rejected_atomically ... ok
+test snapshot::publication_crash_tests::reliability_snapshot_publication_crash_is_atomic ... ignored, explicit SIGKILL snapshot publication acceptance; run the reliability gate
+test snapshot::state_pruning_tests::head_ref_update_is_independent_of_generation_and_prune_keeps_cutoff ... ok
+test snapshot::tests::failed_publish_rolls_back_state_and_nodes ... ok
+test snapshot::tests::generations_publish_lookup_children_and_sizes_isolated ... ok
+test snapshot::tests::migration_drops_legacy_tables_and_size_index_is_used ... ok
+test watcher::tests::branch_switch_primes_new_ref ... ok
+test watcher::tests::first_loose_ref_appearance_after_switch_is_a_change ... ok
+test watcher::tests::head_ref_path_accepts_symbolic_and_ignores_detached_or_malformed_heads ... ok
+test watcher::tests::missing_head_read_does_not_panic_or_change_ref_state ... ok
+test watcher::tests::packed_startup_loose_ref_appearance_is_a_change ... ok
+test watcher::tests::ref_content_change_with_same_mtime_is_detected ... ok
+test watcher::tests::test_watch_triggers_on_current_branch_advance ... ok
+test watcher::tests::test_watch_triggers_on_head_change ... ok
+test watcher::tests::watch_ignores_index_only_changes ... ok
+
+test result: ok. 207 passed; 0 failed; 15 ignored; 0 measured; 0 filtered out; finished in 39.40s
+
+     Running unittests src/main.rs (target/debug/deps/artifact_fs-c6c98bfcf608957b)
+
+running 2 tests
+test tests::shutdown_signal_cancels_the_daemon_context ... ok
+test tests::signal_monitor_is_scoped_to_daemon_commands ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sqlite_compatibility.rs (target/debug/deps/sqlite_compatibility-41abf42a7093350e)
+
+running 1 test
+test sqlite_and_overlay_files_round_trip_between_go_and_rust ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.11s
+
+     Running unittests src/lib.rs (target/debug/deps/artifact_fs_compatibility_probes-8f2624609be424f4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compatibility.rs (target/debug/deps/compatibility-3a589dafe78f554e)
+
+running 4 tests
+test fuse_mount_options_byte_names_targets_offsets_and_join ... ok
+test readiness_stop_wakes_blocked_waiter ... ok
+test sqlite_text_round_trip ... ok
+test unix_descendant_deadline ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+   Doc-tests artifact_fs
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests artifact_fs_compatibility_probes
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

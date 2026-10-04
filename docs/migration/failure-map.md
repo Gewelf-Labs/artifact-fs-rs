@@ -1,0 +1,56 @@
+# Failure attribution: Rust versus Go
+
+Audited 2026-10-04 in the existing migration worktree. Runtime comparisons use Docker Desktop Linux, including the ordinary Linux-directory oracle. They do not establish native-host Linux or macFUSE results. The final shared suites used image `sha256:25f73bfe67415e499990987175fa4a85b27b46f009822bf30d953582dc7fffcc`.
+
+**Two shared filesystem failures are reproduced in both implementations. Three FUSE gates expose Rust-specific implementation defects by source comparison. Two Git crash gates expose a matching recovery-design gap in Go, but only Rust has been fault-tested at those checkpoints. Two unmount-cancellation failures remain unattributed.** Go also has mounted failures that current Rust tests pass.
+
+“Shared/inherited” describes existing Go behavior or matching source design; it does not require Rust to preserve an incorrect filesystem contract. “Go-only observed” means Rust passed the corresponding tested case here, not that the Go failure cannot involve kernel/platform interactions. Source inference is explicitly distinguished from paired fault-test evidence.
+
+The [gap remediation roadmap](../superpowers/plans/2026-10-04-gap-remediation/README.md) defines the ordered repairs, paired regressions and acceptance gates. It is a plan; the findings below remain open until verified execution closes them.
+
+## Current failures
+
+| ID | Failure and expected behavior | Rust | Go | Attribution |
+| --- | --- | --- | --- | --- |
+| F1 | Closed readiness must not block root metadata | Root GETATTR starves with 32 kernel-pending reads | Equivalent mounted fault gate not run; Go dispatches ordinary requests in separate goroutines and bypasses readiness for root attributes | Rust-specific dispatch defect by source comparison; paired Go acceptance pending |
+| F2 | Blocked hydration must not block unrelated metadata/RELEASE | Metadata and RELEASE fail to progress | Equivalent mounted fault gate not run; Go uses concurrent request dispatch and request contexts | Same Rust-specific dispatch defect; paired Go acceptance pending |
+| F3 | Failed EBUSY unmount must retain a usable retry handle | First failure consumes the session; retry reports success while still mounted | Go retains mount path/runtime after an error; fake-mount preservation test passes, real EBUSY comparison not run | Rust-specific session-ownership defect |
+| F4 | Unmount must cancel blocked readiness | EBUSY; readiness waiter remains blocked | Mounted counterpart not run; both daemon shutdowns try unmount before worker cancellation/gate failure | Unresolved provenance; shared shutdown-order risk |
+| F5 | Unmount must cancel blocked hydration | EBUSY; zero injected contexts cancelled | Mounted counterpart not run; Go request contexts differ from Rust background contexts, and daemon shutdown order is shared | Unresolved provenance |
+| G1 | Offline recovery after SIGKILL immediately following old GitDir → backup | Valid old state and candidate survive, destination is absent; two fresh retries fetch and fail | Same two-rename install protocol, no durable interrupted-install identity; matching fault gate not run | Inherited recovery-design gap indicated by code; runtime reproduction only in Rust |
+| G2 | Offline recovery after candidate → destination, before acquisition receipt | Valid installed candidate/old backup survive; two retries still fetch and fail | Same receipt-dependent reuse and receipt persistence after preparation/snapshot work; matching fault gate not run | Inherited recovery-design gap indicated by code; runtime reproduction only in Rust |
+| P1 | Unlink must preserve access through an already-open file descriptor | `fstat` and read return ENOENT | Same ENOENT from both operations in isolated paired probes | Confirmed shared behavior, including direct unlink and unlink after source rename |
+| P2 | Newly created symlinks must expose native permission bits | `000` instead of oracle `0777` | Same discrepancy | Confirmed shared behavior; both overlay writers store `0120000` without permission bits |
+| P3 | Rename-overwrite must preserve the displaced destination's open descriptor | Passes the retained overwrite regression and the corresponding sequence steps after the Rust fix | Old descriptor `fstat` and read return ESTALE | Existing Go defect previously present in Rust; fixed in current Rust |
+| D1 | Replacing an empty destination directory must give native errors through the old directory descriptor | Passes | `openat` returns ESTALE instead of ENOENT | Go-only observed |
+| D2 | Directory rename error-contract workflow | Passes | Latest run fails creating the destination directory with EIO, before the first rename assertion; prior run reached cross-parent rename and failed with EIO | Go-only observed; exact failing operation varies, root cause undiagnosed |
+| D3 | Concurrent directory rename/read workflow | Passes | Latest run gets EIO opening/readdir during rename; prior run also got EIO from rename itself | Go-only observed; intermittent operation/site |
+| D4 | General tracked-file rename | Passes | Earlier run got EIO opening `SECURITY.bak`; latest run passes | Go-only intermittent observation, still unresolved |
+| B1 | Repeated mounted benchmark reads | Final paired benchmark passes | Earlier driver run got EIO opening `comparison-corpus/001.bin` during the ninth warm-read pass; final paired benchmark passes | Go-only intermittent observation, not a cold-read failure |
+
+P2 appears in both fixed and seeded sequences; it is one observed behavior, not two independent defects. The `stress` suite repeats sequence failures while its 20 restart cycles pass for each backend. Seven failing reliability gates likewise do not imply seven unrelated root causes: F1/F2 share dispatch, and G1/G2 share the install/receipt protocol.
+
+## Evidence and source rationale
+
+- **Paired mounted results:** [latest selected log](evidence/2026-10-04-expanded-tests/selected.log), [prior selected log](evidence/2026-10-04-expanded-tests/selected-prior.log). The original Go descriptor sequence stopped at overwrite step 5, before Rust's unlink failure at step 12. It could not establish whether unlink was Rust-specific.
+- **Independent unlink attribution:** [Go events](evidence/2026-10-04-expanded-tests/unlink-attribution-go.json), [Rust events](evidence/2026-10-04-expanded-tests/unlink-attribution-rust.json), [temporary probe source](evidence/2026-10-04-expanded-tests/unlink-attribution-probe.go.txt). Both isolated scenarios failed identically against the native-directory oracle. The probe was added only inside a disposable container using the final image and rebuilt executables; production and retained test sources were unchanged. No mount remained. Reproduction files are also retained under ignored `test-results/2026-10-04-failure-map/`.
+- **Reliability results:** [all 13 gate results](evidence/2026-10-04-expanded-tests/reliability-results.json) and [assertion log](evidence/2026-10-04-expanded-tests/reliability.log). Only Rust currently has these mounted/checkpoint fault gates; they must not be reported as Go failures or Go passes.
+- **F1/F2 dispatch:** Rust [mount configuration](../../src/fusefs/adapter.rs) uses fuser 0.18's default single dispatcher thread, while readiness/hydration callbacks block synchronously. Go [mounting](../../internal/fusefs/fuse_unix.go) uses the pinned jacobsa/fuse `NewFileSystemServer`, which launches ordinary operations in separate goroutines. Go [gate exceptions](../../internal/fusefs/gated_fs.go) allow root metadata and releases. A larger bounded Rust pool alone would still need saturation testing.
+- **F3 ownership:** Rust `MountedSession::unmount` takes the session before fallible `umount_and_join`. Go's `mountedFSWrapper` retains its path/handle and `stopRuntime` preserves runtime state on failure. [Go fake-mount regression](../../internal/daemon/status_test.go) establishes that narrower preservation contract, not real EBUSY behavior.
+- **F4/F5 cancellation:** [Rust shutdown](../../src/daemon/service.rs) and [Go shutdown](../../internal/daemon/daemon.go) both unmount before worker cancellation/gate failure. Go's cancellable request contexts differ from Rust's background contexts. This prevents a confident shared-versus-unique conclusion without paired mounted fault tests.
+- **G1/G2 recovery:** Compare [Rust `prepare_source` and GitDir installation](../../src/gitstore/mod.rs) with [Go `PrepareSource` / `installGitDir`](../../internal/gitstore/gitstore.go). Both use receipt-gated local reuse and old→backup, candidate→destination replacement; [Go daemon receipt persistence](../../internal/daemon/daemon.go) follows preparation and snapshot publication. Existing Go restart tests supply a receipt or keep the remote available, so they do not cover these two offline crash windows.
+- **P1/P2 shared behavior:** Both adapters resolve metadata through the path after unlink. Go does pin/detach open backing handles, but that did not preserve mounted descriptor access in the probe. Both [Go](../../internal/overlay/store.go) and [Rust](../../src/overlay.rs) create symlink entries with mode `0120000`; the mounted adapters expose zero permission bits.
+
+## Earlier findings that are now fixed
+
+- **Prepared GitDir plus required commit:** previous Rust-only service regression. Go registration already rejected it. Rust now rejects it before mutation and also guards persisted configurations. Staged state/local-ref preservation tests pass.
+- **Rename-overwrite descriptor loss:** previously present in both; Rust is fixed, Go still fails (P3).
+- **Daemon cleanup registered too late and runner omissions/skips:** shared test-harness problems, not Rust runtime inheritance. Cleanup regression, dynamic inventory reconciliation and nested-skip rejection are now tested.
+- **SQLite NULL backing paths:** Rust writer incompatibility with Go, fixed. Current/historical-schema bidirectional fixtures and both full-daemon handoff directions pass.
+- **Linux benchmark-target Clippy and stale counts:** validation/documentation gaps, now corrected; Linux all-target Clippy passes.
+
+## Gaps that are not runtime failure attribution
+
+The crosswalk has 14 mapped, 30 partial and 249 unresolved entries. Its strict gate fails on 279 incomplete rows; this is missing semantic review, not evidence of 279 broken behaviors. Native-host Linux, macFUSE, hosted CI execution, additional supported historical schemas, all seven matched internal benchmark contracts and power-loss durability remain unverified.
+
+The paired final benchmark passes. The earlier Go failure occurred during **warm reads**, correcting the previous first-read/cold-read description. Its [report](evidence/2026-10-04-expanded-tests/benchmark-go-prior-failed.json) records all 64 initial reads complete, followed by 16,809,984 warm bytes (513 successful 32 KiB reads) and 514 latency samples; the failed attempt is included in the sample count. The [captured output](evidence/2026-10-04-expanded-tests/benchmark-go-prior-failed.log) identifies `comparison-corpus/001.bin` and EIO. This is a correctness/I/O failure, not evidence of a performance regression. The cause remains undiagnosed.

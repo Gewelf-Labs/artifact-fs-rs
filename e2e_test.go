@@ -29,7 +29,19 @@ const repoName = "e2e-test"
 
 func TestFUSEMountSmoke(t *testing.T) {
 	repo := newMountedE2ERepo(t)
-	if got := readFileStr(t, filepath.Join(repo.mountPath, "README.md")); !strings.Contains(got, "Test Repo") {
+	readme := filepath.Join(repo.mountPath, "README.md")
+	if got := readFileStr(t, readme); !strings.Contains(got, "Test Repo") {
+		info, statErr := os.Stat(readme)
+		t.Logf("mounted README stat info=%v error=%v", info, statErr)
+		if repo.binary != "" {
+			gitDir := filepath.Join(repo.root, "repos", repoName, "git")
+			oid := strings.TrimSpace(run(t, "", "git", "--git-dir", gitDir, "rev-parse", "HEAD:README.md"))
+			blobSize := strings.TrimSpace(run(t, "", "git", "--git-dir", gitDir, "cat-file", "-s", oid))
+			cache := filepath.Join(repo.root, "cache", "blobs", repoName, oid)
+			cacheInfo, cacheErr := os.Stat(cache)
+			_, status, statusErr := selectedE2EStatus(t, repo.root, repoName)
+			t.Logf("selected Rust read diagnostics git_dir=%s blob_oid=%s blob_size=%s cache_info=%v cache_error=%v status=%v status_error=%v", gitDir, oid, blobSize, cacheInfo, cacheErr, status, statusErr)
+		}
 		t.Fatalf("mounted README.md = %q", got)
 	}
 }
@@ -148,38 +160,57 @@ func TestE2E(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	binary := selectedE2EBinary(t)
+	var svc *daemon.Service
+	var cancel context.CancelFunc
+	var errCh chan error
+	var daemonCmd *exec.Cmd
+	if binary != "" {
+		addSelectedE2ERepo(t, root, mountDir, "--remote", remoteURL, "--branch", "main", "--refresh", "never")
+		daemonCmd = startSelectedE2EDaemon(t, binary, root, mountDir)
+	} else {
+		ctx, stop := context.WithCancel(context.Background())
+		cancel = stop
+		logger := logging.NewJSONLogger(os.Stderr, slog.LevelWarn)
+		var err error
+		svc, err = daemon.New(ctx, root, logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		svc.SetMountRoot(mountDir)
 
-	logger := logging.NewJSONLogger(os.Stderr, slog.LevelWarn)
-	svc, err := daemon.New(ctx, root, logger)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer svc.Close()
-	svc.SetMountRoot(mountDir)
+		cfg := model.RepoConfig{
+			Name:              repoName,
+			ID:                model.RepoID(repoName),
+			RemoteURL:         remoteURL,
+			RemoteURLRedacted: auth.RedactRemoteURL(remoteURL),
+			Branch:            "main",
+			RefreshInterval:   5 * time.Minute,
+			MountRoot:         mountDir,
+			Enabled:           true,
+		}
+		if err := svc.AddRepo(ctx, cfg); err != nil {
+			cancel()
+			_ = svc.Close()
+			t.Fatalf("add-repo: %v", err)
+		}
 
-	cfg := model.RepoConfig{
-		Name:              repoName,
-		ID:                model.RepoID(repoName),
-		RemoteURL:         remoteURL,
-		RemoteURLRedacted: auth.RedactRemoteURL(remoteURL),
-		Branch:            "main",
-		RefreshInterval:   5 * time.Minute,
-		MountRoot:         mountDir,
-		Enabled:           true,
+		// Start the daemon in background (it blocks on ctx.Done)
+		errCh = make(chan error, 1)
+		go func() { errCh <- svc.Start(ctx) }()
 	}
-	if err := svc.AddRepo(ctx, cfg); err != nil {
-		t.Fatalf("add-repo: %v", err)
+	selectedRepo := &mountedE2ERepo{
+		root: root, mountDir: mountDir, mountPath: mountPath, svc: svc,
+		cancel: cancel, errCh: errCh, daemonCmd: daemonCmd, binary: binary,
 	}
-
-	// Start the daemon in background (it blocks on ctx.Done)
-	errCh := make(chan error, 1)
-	go func() { errCh <- svc.Start(ctx) }()
+	defer selectedRepo.close(t)
 
 	// Wait for the FUSE mount to appear
 	if !waitForMount(t, mountPath, 60*time.Second) {
-		cancel()
+		logSelectedE2EDaemonOutput(t, daemonCmd)
+		if svc != nil {
+			cancel()
+		}
 		t.Fatal("FUSE mount did not appear within timeout")
 	}
 	t.Logf("mount active at %s", mountPath)
@@ -492,12 +523,7 @@ func TestE2E(t *testing.T) {
 	})
 
 	// ---- Teardown ----
-	cancel()
-	select {
-	case <-errCh:
-	case <-time.After(10 * time.Second):
-		t.Log("daemon did not exit within 10s")
-	}
+	selectedRepo.stop(t)
 }
 
 func TestE2EFilesystemDirectoryMoveWorkflows(t *testing.T) {
@@ -1115,16 +1141,28 @@ func TestE2EVerifiedSource(t *testing.T) {
 		Enabled:               true,
 	}
 
-	firstCtx, firstCancel := context.WithCancel(context.Background())
-	firstSvc, err := daemon.New(firstCtx, root, logging.NewJSONLogger(os.Stderr, slog.LevelWarn))
-	if err != nil {
-		t.Fatal(err)
-	}
-	firstSvc.SetMountRoot(mountDir)
-	if err := firstSvc.AddRepo(firstCtx, cfg); err != nil {
-		firstCancel()
-		_ = firstSvc.Close()
-		t.Fatalf("add verified repo: %v", err)
+	binary := selectedE2EBinary(t)
+	var firstSvc *daemon.Service
+	var firstCtx context.Context
+	var firstCancel context.CancelFunc
+	var firstErrCh chan error
+	var firstCmd *exec.Cmd
+	if binary != "" {
+		addSelectedE2ERepo(t, root, mountDir, "--remote", remoteURL, "--ref", "refs/heads/main", "--require-commit", requiredCommit, "--depth", "1", "--refresh", "never")
+		firstCmd = startSelectedE2EDaemon(t, binary, root, mountDir)
+	} else {
+		firstCtx, firstCancel = context.WithCancel(context.Background())
+		var err error
+		firstSvc, err = daemon.New(firstCtx, root, logging.NewJSONLogger(os.Stderr, slog.LevelWarn))
+		if err != nil {
+			t.Fatal(err)
+		}
+		firstSvc.SetMountRoot(mountDir)
+		if err := firstSvc.AddRepo(firstCtx, cfg); err != nil {
+			firstCancel()
+			_ = firstSvc.Close()
+			t.Fatalf("add verified repo: %v", err)
+		}
 	}
 
 	gitDir := filepath.Join(root, "repos", repoName, "git")
@@ -1135,22 +1173,30 @@ func TestE2EVerifiedSource(t *testing.T) {
 	readmeOID := strings.TrimSpace(run(t, "", "git", "--git-dir", gitDir, "rev-parse", "HEAD:README.md"))
 	readmeCachePath := filepath.Join(blobCacheDir, readmeOID)
 	if _, err := os.Stat(readmeCachePath); !os.IsNotExist(err) {
-		firstCancel()
-		_ = firstSvc.Close()
+		if firstSvc != nil {
+			firstCancel()
+			_ = firstSvc.Close()
+		}
 		t.Fatalf("verified acquisition hydrated README before mount read: %v", err)
 	}
 
-	firstErrCh := make(chan error, 1)
-	go func() { firstErrCh <- firstSvc.Start(firstCtx) }()
+	if firstSvc != nil {
+		firstErrCh = make(chan error, 1)
+		go func() { firstErrCh <- firstSvc.Start(firstCtx) }()
+	}
 	if !waitForMount(t, mountPath, 60*time.Second) {
-		firstCancel()
-		_ = firstSvc.Close()
+		logSelectedE2EDaemonOutput(t, firstCmd)
+		if firstSvc != nil {
+			firstCancel()
+			_ = firstSvc.Close()
+		}
 		t.Fatal("verified-source FUSE mount did not appear within timeout")
 	}
+	firstRepo := &mountedE2ERepo{root: root, mountDir: mountDir, mountPath: mountPath, svc: firstSvc, cancel: firstCancel, errCh: firstErrCh, daemonCmd: firstCmd, binary: binary}
 	firstStopped := false
 	defer func() {
 		if !firstStopped {
-			stopE2EDaemon(t, firstSvc, firstCancel, firstErrCh, mountPath)
+			firstRepo.stop(t)
 		}
 	}()
 	if got, want := readFileStr(t, filepath.Join(mountPath, ".git")), "gitdir: "+gitDir+"\n"; got != want {
@@ -1160,19 +1206,35 @@ func TestE2EVerifiedSource(t *testing.T) {
 		t.Fatalf("verified Git index through mount = %v, want [README.md]", got)
 	}
 
-	assertVerifiedSourceStatus(t, firstSvc, requiredCommit)
+	assertVerifiedSourceStatus(t, firstSvc, binary, root, requiredCommit)
+	if binary != "" {
+		initialOriginTracking := exec.Command("git", "--git-dir", gitDir, "show-ref", "--verify", "--quiet", "refs/remotes/origin/main")
+		if err := initialOriginTracking.Run(); err == nil {
+			t.Fatalf("fixed-source acquisition seeded refs/remotes/origin/main before the remote advanced; required=%s refs=%s fetchspec=%s", requiredCommit, run(t, "", "git", "--git-dir", gitDir, "show-ref"), run(t, "", "git", "--git-dir", gitDir, "config", "--get-all", "remote.origin.fetch"))
+		}
+	}
 	if got := readFileStr(t, filepath.Join(mountPath, "README.md")); !strings.Contains(got, "Test Repo") {
 		t.Fatalf("README.md = %q", got)
 	}
 	if _, err := os.Stat(readmeCachePath); err != nil {
 		t.Fatalf("mounted read did not hydrate README: %v", err)
 	}
-	status, err := firstSvc.Status(context.Background(), repoName)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if status.HydratedBlobCount == 0 {
-		t.Fatalf("mounted status did not report hydrated README: %+v", status)
+	if binary != "" {
+		_, details, err := selectedE2EStatus(t, root, repoName)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if details["hydrated_blobs"] == "0" || details["hydrated_blobs"] == "" {
+			t.Fatalf("mounted status did not report hydrated README: %v", details)
+		}
+	} else {
+		status, err := firstSvc.Status(context.Background(), repoName)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if status.HydratedBlobCount == 0 {
+			t.Fatalf("mounted status did not report hydrated README: %+v", status)
+		}
 	}
 
 	overlayReadme := "# local verified overlay\n"
@@ -1182,12 +1244,22 @@ func TestE2EVerifiedSource(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(mountPath, "local-only.txt"), []byte("overlay\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	status, err = firstSvc.Status(context.Background(), repoName)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !status.DirtyOverlay {
-		t.Fatalf("mounted status did not report dirty overlay: %+v", status)
+	if binary != "" {
+		_, details, err := selectedE2EStatus(t, root, repoName)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if details["overlay_dirty"] != "true" {
+			t.Fatalf("mounted status did not report dirty overlay: %v", details)
+		}
+	} else {
+		status, err := firstSvc.Status(context.Background(), repoName)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !status.DirtyOverlay {
+			t.Fatalf("mounted status did not report dirty overlay: %+v", status)
+		}
 	}
 	assertGitStatus(t, mountPath, map[string]string{
 		"README.md":      " M",
@@ -1206,13 +1278,13 @@ func TestE2EVerifiedSource(t *testing.T) {
 	run(t, updateWork, "git", "-c", "user.name=E2E Test", "-c", "user.email=e2e@test", "commit", "-m", "advance remote")
 	run(t, updateWork, "git", "push", "origin", "main")
 	time.Sleep(time.Second)
-	assertVerifiedSourceStatus(t, firstSvc, requiredCommit)
+	assertVerifiedSourceStatus(t, firstSvc, binary, root, requiredCommit)
 	if _, err := os.Stat(filepath.Join(mountPath, "REMOTE-ONLY.md")); !os.IsNotExist(err) {
 		t.Fatalf("disabled refresh exposed remote-only file: %v", err)
 	}
 	remoteTracking := exec.Command("git", "--git-dir", gitDir, "show-ref", "--verify", "--quiet", "refs/remotes/origin/main")
 	if err := remoteTracking.Run(); err == nil {
-		t.Fatal("disabled refresh fetched refs/remotes/origin/main")
+		t.Fatalf("disabled refresh fetched refs/remotes/origin/main; refs=%s fetchspec=%s", run(t, "", "git", "--git-dir", gitDir, "show-ref"), run(t, "", "git", "--git-dir", gitDir, "config", "--get-all", "remote.origin.fetch"))
 	}
 
 	alternateCommit := strings.TrimSpace(gitCmd(t, mountPath,
@@ -1222,27 +1294,50 @@ func TestE2EVerifiedSource(t *testing.T) {
 	))
 	gitCmd(t, mountPath, "update-ref", "--no-deref", "HEAD", alternateCommit)
 	time.Sleep(time.Second)
-	assertVerifiedSourceStatus(t, firstSvc, requiredCommit)
+	assertVerifiedSourceStatus(t, firstSvc, binary, root, requiredCommit)
 
-	stopE2EDaemon(t, firstSvc, firstCancel, firstErrCh, mountPath)
+	firstRepo.stop(t)
 	firstStopped = true
 
-	secondCtx, secondCancel := context.WithCancel(context.Background())
-	secondSvc, err := daemon.New(secondCtx, root, logging.NewJSONLogger(os.Stderr, slog.LevelWarn))
-	if err != nil {
-		t.Fatal(err)
+	var secondSvc *daemon.Service
+	var secondCancel context.CancelFunc
+	var secondErrCh chan error
+	var secondCmd *exec.Cmd
+	var err error
+	if binary != "" {
+		secondCmd = startSelectedE2EDaemon(t, binary, root, mountDir)
+	} else {
+		secondCtx, cancel := context.WithCancel(context.Background())
+		secondCancel = cancel
+		secondSvc, err = daemon.New(secondCtx, root, logging.NewJSONLogger(os.Stderr, slog.LevelWarn))
+		if err != nil {
+			t.Fatal(err)
+		}
+		secondSvc.SetMountRoot(mountDir)
+		secondErrCh = make(chan error, 1)
+		go func() { secondErrCh <- secondSvc.Start(secondCtx) }()
 	}
-	secondSvc.SetMountRoot(mountDir)
-	secondErrCh := make(chan error, 1)
-	go func() { secondErrCh <- secondSvc.Start(secondCtx) }()
 	if !waitForMount(t, mountPath, 60*time.Second) {
-		secondCancel()
-		_ = secondSvc.Close()
+		logSelectedE2EDaemonOutput(t, secondCmd)
+		if secondSvc != nil {
+			secondCancel()
+			_ = secondSvc.Close()
+		}
 		t.Fatal("verified-source FUSE mount did not reappear after restart")
 	}
-	defer stopE2EDaemon(t, secondSvc, secondCancel, secondErrCh, mountPath)
+	secondRepo := &mountedE2ERepo{root: root, mountDir: mountDir, mountPath: mountPath, svc: secondSvc, cancel: secondCancel, errCh: secondErrCh, daemonCmd: secondCmd, binary: binary}
+	defer secondRepo.stop(t)
 
-	assertVerifiedSourceStatus(t, secondSvc, requiredCommit)
+	assertVerifiedSourceStatus(t, secondSvc, binary, root, requiredCommit)
+	restartTracking := exec.Command("git", "--git-dir", gitDir, "show-ref", "--verify", "--quiet", "refs/remotes/origin/main")
+	if err := restartTracking.Run(); err == nil {
+		t.Fatal("fixed-source restart fetched refs/remotes/origin/main")
+	} else if exitErr, ok := err.(*exec.ExitError); !ok || exitErr.ExitCode() != 1 {
+		t.Fatalf("check origin/main after restart: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(mountPath, "REMOTE-ONLY.md")); !os.IsNotExist(err) {
+		t.Fatalf("fixed-source restart exposed remote-only file: %v", err)
+	}
 	if head := strings.TrimSpace(gitCmd(t, mountPath, "rev-parse", "HEAD")); head != requiredCommit {
 		t.Fatalf("HEAD after restart = %q, want required commit %q", head, requiredCommit)
 	}
@@ -1258,8 +1353,25 @@ func TestE2EVerifiedSource(t *testing.T) {
 	})
 }
 
-func assertVerifiedSourceStatus(t *testing.T, svc *daemon.Service, requiredCommit string) {
+func assertVerifiedSourceStatus(t *testing.T, svc *daemon.Service, binary, root, requiredCommit string) {
 	t.Helper()
+	if binary != "" {
+		state, status, err := selectedE2EStatus(t, root, repoName)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if state != "mounted" ||
+			status["source_ref"] != "refs/heads/main" ||
+			status["required_commit"] != requiredCommit ||
+			status["head"] != requiredCommit ||
+			status["ref"] != "refs/heads/main" ||
+			status["acquisition"] != "verified" ||
+			status["remote_refresh"] != "disabled" ||
+			status["last_fetch"] != "never" {
+			t.Fatalf("verified source status = %v", status)
+		}
+		return
+	}
 	status, err := svc.Status(context.Background(), repoName)
 	if err != nil {
 		t.Fatal(err)

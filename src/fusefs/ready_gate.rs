@@ -13,6 +13,8 @@ struct State {
 pub struct ReadyGate {
     state: Mutex<State>,
     changed: Condvar,
+    #[cfg(all(test, target_os = "linux"))]
+    waiting: std::sync::atomic::AtomicUsize,
 }
 
 impl ReadyGate {
@@ -24,10 +26,14 @@ impl ReadyGate {
                 epoch: 0,
             }),
             changed: Condvar::new(),
+            #[cfg(all(test, target_os = "linux"))]
+            waiting: std::sync::atomic::AtomicUsize::new(0),
         }
     }
 
     pub fn wait(&self, ctx: &OpContext) -> Result<(), Error> {
+        #[cfg(all(test, target_os = "linux"))]
+        let _waiting = Waiting::new(&self.waiting);
         let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
         let epoch = state.epoch;
         loop {
@@ -52,6 +58,11 @@ impl ReadyGate {
                 }));
             }
         }
+    }
+
+    #[cfg(all(test, target_os = "linux"))]
+    pub(super) fn waiting_count(&self) -> usize {
+        self.waiting.load(std::sync::atomic::Ordering::Acquire)
     }
 
     pub fn reset(&self) {
@@ -82,6 +93,22 @@ impl ReadyGate {
         state.failure = Some(error.unwrap_or_else(|| Error::not_ready("repository is not ready")));
         state.epoch = state.epoch.wrapping_add(1);
         self.changed.notify_all();
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+struct Waiting<'a>(&'a std::sync::atomic::AtomicUsize);
+#[cfg(all(test, target_os = "linux"))]
+impl<'a> Waiting<'a> {
+    fn new(waiting: &'a std::sync::atomic::AtomicUsize) -> Self {
+        waiting.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+        Self(waiting)
+    }
+}
+#[cfg(all(test, target_os = "linux"))]
+impl Drop for Waiting<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, std::sync::atomic::Ordering::AcqRel);
     }
 }
 

@@ -1,0 +1,113 @@
+[
+  {
+    "name": "fusefs::adapter::dispatch_tests::reliability_closed_readiness_preserves_root_metadata_progress",
+    "passed": false,
+    "elapsed_seconds": 3.611197026,
+    "log": "reliability-01-fusefs-adapter-dispatch_tests-reliability_closed_readiness_preserves_root_metadata_progress.log",
+    "exit_code": 101,
+    "timed_out": false,
+    "error": "exit status 101"
+  },
+  {
+    "name": "fusefs::adapter::dispatch_tests::reliability_blocked_hydration_preserves_metadata_and_release_progress",
+    "passed": false,
+    "elapsed_seconds": 3.503394005,
+    "log": "reliability-02-fusefs-adapter-dispatch_tests-reliability_blocked_hydration_preserves_metadata_and_release_progress.log",
+    "exit_code": 101,
+    "timed_out": false,
+    "error": "exit status 101"
+  },
+  {
+    "name": "fusefs::adapter::dispatch_tests::reliability_unmount_cancels_closed_readiness_requests",
+    "passed": false,
+    "elapsed_seconds": 0.303140688,
+    "log": "reliability-03-fusefs-adapter-dispatch_tests-reliability_unmount_cancels_closed_readiness_requests.log",
+    "exit_code": 101,
+    "timed_out": false,
+    "error": "exit status 101"
+  },
+  {
+    "name": "fusefs::adapter::dispatch_tests::reliability_unmount_cancels_blocked_hydration_requests",
+    "passed": false,
+    "elapsed_seconds": 0.321342937,
+    "log": "reliability-04-fusefs-adapter-dispatch_tests-reliability_unmount_cancels_blocked_hydration_requests.log",
+    "exit_code": 101,
+    "timed_out": false,
+    "error": "exit status 101"
+  },
+  {
+    "name": "fusefs::adapter::dispatch_tests::reliability_failed_unmount_retains_retryable_session",
+    "passed": false,
+    "elapsed_seconds": 0.139414261,
+    "log": "reliability-05-fusefs-adapter-dispatch_tests-reliability_failed_unmount_retains_retryable_session.log",
+    "exit_code": 101,
+    "timed_out": false,
+    "error": "exit status 101"
+  },
+  {
+    "name": "gitstore::recovery_tests::reliability_install_crash_after_backup_recovers_source_offline",
+    "passed": false,
+    "elapsed_seconds": 0.631275346,
+    "log": "reliability-06-gitstore-recovery_tests-reliability_install_crash_after_backup_recovers_source_offline.log",
+    "exit_code": 101,
+    "timed_out": false,
+    "error": "exit status 101"
+  },
+  {
+    "name": "gitstore::recovery_tests::reliability_install_crash_after_candidate_recovers_source_offline",
+    "passed": false,
+    "elapsed_seconds": 0.629824918,
+    "log": "reliability-07-gitstore-recovery_tests-reliability_install_crash_after_candidate_recovers_source_offline.log",
+    "exit_code": 101,
+    "timed_out": false,
+    "error": "exit status 101"
+  },
+  {
+    "name": "gitstore::recovery_tests::reliability_install_rollback_failure_preserves_recoverable_backup",
+    "passed": true,
+    "elapsed_seconds": 0.276561014,
+    "log": "reliability-08-gitstore-recovery_tests-reliability_install_rollback_failure_preserves_recoverable_backup.log",
+    "exit_code": 0,
+    "timed_out": false
+  },
+  {
+    "name": "overlay::persistence_tests::reliability_storage_abrupt_rename_transaction_recovery",
+    "passed": true,
+    "elapsed_seconds": 0.238806867,
+    "log": "reliability-09-overlay-persistence_tests-reliability_storage_abrupt_rename_transaction_recovery.log",
+    "exit_code": 0,
+    "timed_out": false
+  },
+  {
+    "name": "overlay::persistence_tests::reliability_storage_copy_on_write_enospc_preserves_committed_state",
+    "passed": true,
+    "elapsed_seconds": 0.087222098,
+    "log": "reliability-10-overlay-persistence_tests-reliability_storage_copy_on_write_enospc_preserves_committed_state.log",
+    "exit_code": 0,
+    "timed_out": false
+  },
+  {
+    "name": "overlay::persistence_tests::reliability_storage_sqlite_full_preserves_committed_overlay",
+    "passed": true,
+    "elapsed_seconds": 0.020562758,
+    "log": "reliability-11-overlay-persistence_tests-reliability_storage_sqlite_full_preserves_committed_overlay.log",
+    "exit_code": 0,
+    "timed_out": false
+  },
+  {
+    "name": "overlay::persistence_tests::reliability_storage_permission_denied_preserves_committed_state",
+    "passed": true,
+    "elapsed_seconds": 0.08778502,
+    "log": "reliability-12-overlay-persistence_tests-reliability_storage_permission_denied_preserves_committed_state.log",
+    "exit_code": 0,
+    "timed_out": false
+  },
+  {
+    "name": "snapshot::publication_crash_tests::reliability_snapshot_publication_crash_is_atomic",
+    "passed": true,
+    "elapsed_seconds": 0.169630512,
+    "log": "reliability-13-snapshot-publication_crash_tests-reliability_snapshot_publication_crash_is_atomic.log",
+    "exit_code": 0,
+    "timed_out": false
+  }
+]

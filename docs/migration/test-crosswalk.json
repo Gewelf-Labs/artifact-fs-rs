@@ -1,0 +1,2951 @@
+{
+  "version": 1,
+  "scope": "internal/**/*.go Test/Benchmark declarations; all platform build tags",
+  "entries": [
+    {
+      "source": "internal/auth/redact_test.go",
+      "symbol": "TestHasInlineCredentials",
+      "kind": "test",
+      "sha256": "5c69ddcbdb4204d8a049f6b5883e15e43627b134f9711b2157436184c00c09e1",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/auth/redact_test.go",
+      "symbol": "TestRedactLogStringBoundsDiagnostics",
+      "kind": "test",
+      "sha256": "0412a2fb2bfa87b964a57a2fa32a2d5b90944c525fabcbeacf508e4564ac5251",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/auth/redact_test.go",
+      "symbol": "TestRedactLogStringRemovesRemoteReferences",
+      "kind": "test",
+      "sha256": "9927b157c66bea98b2646c1d4278cb43ede064af5105459a468c94f87aa5a95e",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/auth/redact_test.go",
+      "symbol": "TestRedactRemoteURL",
+      "kind": "test",
+      "sha256": "6507bd22a5eb60a29fdb3c217f10bdd3d134cc19931bca5e839128724b9c1b90",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/cli/cli_test.go",
+      "symbol": "TestAddRepoAsyncCLIFlagValidation",
+      "kind": "test",
+      "sha256": "deed5768209fe3a464679e8898df50a19d2ca739d0b882b3083673b64e67381c",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/cli/cli_test.go",
+      "symbol": "TestAddRepoAsyncCLIRegistersWithoutClone",
+      "kind": "test",
+      "sha256": "6a006e58cecccac7c0c3a7551065d11d2403b0a40df41e100bee3da8fef4a2d2",
+      "status": "partial",
+      "reason": "Rust checks queued output, preparing status and no clone, but does not run the required-commit/ref/depth/never combination or verify list-repos uses the legacy short branch column.",
+      "rust": [
+        {
+          "file": "src/cli.rs",
+          "symbol": "async_register_only",
+          "kind": "test",
+          "sha256": "c516eb53d40a123b70112c2ccacdaf6292a4844671d67f75bdc20a782b95bbaa"
+        }
+      ]
+    },
+    {
+      "source": "internal/cli/cli_test.go",
+      "symbol": "TestFormatStatusLineFormatsFetchTimestamp",
+      "kind": "test",
+      "sha256": "541068e2d21c140aa2a6ed53b55736abfc660caeee383531a4fa031e4500ab94",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/cli/cli_test.go",
+      "symbol": "TestFormatStatusLineKeepsPrepareErrorSingleLine",
+      "kind": "test",
+      "sha256": "0b46950b0d0bd7daad1bc490b223ede34ed3746a1ac95f6e11fcfd3fa2e21907",
+      "status": "partial",
+      "reason": "Rust checks newline removal and one exact normalized error. Go also supplies a tab and requires both newline/tab removal.",
+      "rust": [
+        {
+          "file": "src/cli.rs",
+          "symbol": "status_format_redacts_and_stays_on_one_line",
+          "kind": "test",
+          "sha256": "41eb946b5ee7f44465db3203d4bc5c082ce8487f07eab3a9ef1c0dff35d64907"
+        }
+      ]
+    },
+    {
+      "source": "internal/cli/cli_test.go",
+      "symbol": "TestFormatStatusLineRedactsPrepareError",
+      "kind": "test",
+      "sha256": "84910892ccd51a734368a3837c285248681eeb6626eca699547a2ea4ed38940e",
+      "status": "partial",
+      "reason": "Rust checks username/password URL redaction; Go additionally checks a token username plus access_token query parameter.",
+      "rust": [
+        {
+          "file": "src/cli.rs",
+          "symbol": "status_format_redacts_and_stays_on_one_line",
+          "kind": "test",
+          "sha256": "41eb946b5ee7f44465db3203d4bc5c082ce8487f07eab3a9ef1c0dff35d64907"
+        }
+      ]
+    },
+    {
+      "source": "internal/cli/cli_test.go",
+      "symbol": "TestFormatStatusLineUsesNeverForUnsetFetch",
+      "kind": "test",
+      "sha256": "cdd0b6d045750af5ed52ba5bcd7f4be817f9079ca9ae459cb8d287da37f435de",
+      "status": "partial",
+      "reason": "Rust asserts required_commit=none only; Go additionally checks default head/ref/fetch/acquisition/base/refresh/hydration fields and excludes the zero timestamp.",
+      "rust": [
+        {
+          "file": "src/cli.rs",
+          "symbol": "status_format_redacts_and_stays_on_one_line",
+          "kind": "test",
+          "sha256": "41eb946b5ee7f44465db3203d4bc5c082ce8487f07eab3a9ef1c0dff35d64907"
+        }
+      ]
+    },
+    {
+      "source": "internal/cli/cli_test.go",
+      "symbol": "TestPrepareCLIReportsQueuedPrepare",
+      "kind": "test",
+      "sha256": "153ab4da27f25c730f9c2a0f1f20450d57ec7edabea4d48f9f53ebe6849ffd13",
+      "status": "mapped",
+      "reason": "Both register an async repository, invoke prepare, require exit zero and exact preparing repo output; Rust also checks persisted preparing status.",
+      "rust": [
+        {
+          "file": "src/cli.rs",
+          "symbol": "prepare_requests_service_work_before_reporting_success",
+          "kind": "test",
+          "sha256": "10d3dc67e698d638de5f8abeed036238787ee7ddbc2df573a34d4aa5620e06ae"
+        }
+      ]
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestAddRepoAsyncRegistersWithoutClone",
+      "kind": "test",
+      "sha256": "922be95fa8f9d6a27515fdda6277547ade318bf0b2ee27c2045c9ecf64738a71",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestAddRepoAsyncRejectsInlineCredentials",
+      "kind": "test",
+      "sha256": "b9ed7db732ab7bf1305fff915008dfae01d0dfb2e06baa4b4f69902c6b378742",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestAddRepoPreparedGitDirValidation",
+      "kind": "test",
+      "sha256": "400c86c8af50d893dcdb06cc2f40b16db5772e37e8679c9f06bccf845c6302c9",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestAddRepoSyncBuildTreeCancellationIsPersisted",
+      "kind": "test",
+      "sha256": "0ba3035cc877f6919e80bcb232d1d10177b27ccf5da4b7d1119dfd36ed144fef",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestAddRepoSyncCancellationIsLoggedAndPersisted",
+      "kind": "test",
+      "sha256": "fd911a35a8b2a30fb5bc8a8c9380e4b944c0efa6a1532753433e82084c8beaf9",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestAddRepoSyncFailureDoesNotOverwriteNewerConfig",
+      "kind": "test",
+      "sha256": "8172f453b5f6cf90ba388a15b6d49b3cb505d32055d318aec8d108d616986681",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestAddRepoSyncFailureIsLoggedAndPersisted",
+      "kind": "test",
+      "sha256": "d988724c0d620cd64492a2dba5f5a76dda4b5c2e540517961602df3bc3a25705",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestAddRepoSyncReregistrationUpdatesExistingCloneBranch",
+      "kind": "test",
+      "sha256": "676e96d7b7c47c3b1b6fe552324900310f7f1480f26a5901d96f9c98a61d380b",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestAddRepoSyncTimeoutIsLoggedAndPersisted",
+      "kind": "test",
+      "sha256": "08ba5d0472454191b622eaca1332bf607719fc0a79f932bae10b8c7b172836e1",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestMountRepoPreparationTimesOutAndReleasesLock",
+      "kind": "test",
+      "sha256": "d5912d727c3f02914fd91fe7c9d47571b8539350c451fe96c46683375717450e",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestPrepareRequeuesReadyVerifiedSourceForRecovery",
+      "kind": "test",
+      "sha256": "3a3a78a61a5729430924012d321a00123dcee5c899dc844147d6e6b8a9253a18",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestRepoPrepareLockSerializesServices",
+      "kind": "test",
+      "sha256": "7ecd1fb64be46dffba6df78a7ba86be06a053e5ed96ec02049c66d4f81552264",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestRestartRunningPrepareSkipsStalePreparingSnapshot",
+      "kind": "test",
+      "sha256": "f35316f9578ca2ac142a74af869d5b1214feb5937a79b520cd2351be6ff19bd6",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestRunPrepareDoesNotMarkSupersededConfigFailed",
+      "kind": "test",
+      "sha256": "30d21cafa576ad74bbd7a10b62f1b6afaf5879db161995ab3d06492feac75745",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestRunPrepareDoesNotMarkSupersededConfigReady",
+      "kind": "test",
+      "sha256": "6cad806b3383e8aaa1d17728a8ba26a451b803a77e88b087f6712e09a8f9ab04",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestRunPrepareDoesNotOpenGateWhenReadyPersistenceFails",
+      "kind": "test",
+      "sha256": "009ad17058327080125335974cb5d2773f5fcb1772c3729f73fd4f1d858c8e97",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestRunPrepareFailurePersistsRedactedError",
+      "kind": "test",
+      "sha256": "fe3e40a832dd602e594b6ddb4b509e71147f909a51ae0bf039f9cf9a5ba2d577",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestRunPrepareFreshCloneSkipsSecondFetchForBranchFetchRef",
+      "kind": "test",
+      "sha256": "bd2b98d6a2e6a1be41e04b059b2f4389de58201522a5663dc822b5db8d0c7966",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestRunPreparePreparedGitDirPublishesSnapshotAndMarksReady",
+      "kind": "test",
+      "sha256": "c0203b44d533a982972c19d2e38ba7536dd23d909728f79a6d4b7f6be69b1136",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestRunPrepareRejectsPersistedInlineCredentialsBeforeClone",
+      "kind": "test",
+      "sha256": "7b792540c7c0dffdb0582a104e01b58db243215527161cbc1a8f76547fb66ccf",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestRunPrepareReportsRemoteConfigurationPhase",
+      "kind": "test",
+      "sha256": "5ede20591a2dce1c98cf562e89d8746a17cf248da6a6a6dc5c37934cffa5280f",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestSameBranchRefPreservesNonBranchNamespaces",
+      "kind": "test",
+      "sha256": "92b4349189059b983e0f5124411edc7bd27bc3aaae74bbaf1623e0a514866fdc",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestSizeUpdateBatcherFlushesOnStop",
+      "kind": "test",
+      "sha256": "71875f454e48663e243ec608cd58f2b62028e9f0f6981752c5f2f2491b97d5fe",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestStartPrepareWorkerTimesOutAndPersistsFailed",
+      "kind": "test",
+      "sha256": "b458b9efc6f044cbcc6920c81ba809f9673caded41106adabeddbba4623655d5",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestSupersededPrepareDoesNotMutateExistingClone",
+      "kind": "test",
+      "sha256": "3df7933082beffd04d02eb7cc892bfce864349ca823b3814096422acd70563da",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestSyncPrepareRetainsPreviousGenerationForDaemonHandoff",
+      "kind": "test",
+      "sha256": "050530392f64cd1481774b06af33ad87f344fbb23f8f10a0b99a34c28af28241",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestSyncPrepareRetryPersistsCurrentFailure",
+      "kind": "test",
+      "sha256": "22edecf110136dff6577f8494508b2258988ec5273ceafe8202266bd09089af7",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestSyncRegistrationIsNotMountedWhilePreparing",
+      "kind": "test",
+      "sha256": "8b1be3f27add072db428db77bd4419fe2e30887ce77bb36ab50be7062f61e47a",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/async_test.go",
+      "symbol": "TestSyncReposSkipsResetWhilePrepareWorkerInFlight",
+      "kind": "test",
+      "sha256": "146ecc5e4267779885989e0b19f11f45089da992e74d0e4d6b0b6dd9c07afabe",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/status_test.go",
+      "symbol": "TestFSMonitorDirtyPathsIncludesChangedPathsAndRenameEndpoints",
+      "kind": "test",
+      "sha256": "2f2176d965cf3621d9450af6501b607542b3115aa7144a333ba581e36bd2dc50",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/status_test.go",
+      "symbol": "TestFSMonitorHookOutputsDirtyOverlayPaths",
+      "kind": "test",
+      "sha256": "6564d27d5bff8e41e45c19a7398726775fd1657175db7ffd4ad2d7438a0b51c8",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/status_test.go",
+      "symbol": "TestJoinRuntimeMountIsNotCanceledWithWorkers",
+      "kind": "test",
+      "sha256": "9c59d93b4c24e114ff6a8cb555d32b61387ca9c3ad7f4ec9614c4c56e9495fce",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/status_test.go",
+      "symbol": "TestPersistedVerifiedStatusDoesNotCountAcquisitionAsRefresh",
+      "kind": "test",
+      "sha256": "c1e2ac31c7657bc51951ea54ca99d168afaa608b9d448fa05982a1ba35bb5c99",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/status_test.go",
+      "symbol": "TestReadPersistedStatusIncludesHydrationStats",
+      "kind": "test",
+      "sha256": "523ce6a281303989e8882a790f5c0d01aa23ffbed083f04ce411b5a53717157d",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/status_test.go",
+      "symbol": "TestRequiredCommitIgnoresHEADWatcher",
+      "kind": "test",
+      "sha256": "c52d45023ccea1af5fe5a18d1678f7ee7fb3aa734bce6f218c46b388181f24cc",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/status_test.go",
+      "symbol": "TestStopRuntimeKeepsWorkersAliveWhenUnmountFails",
+      "kind": "test",
+      "sha256": "2da897fa11952044b60a3e17663886695c714d11ed9f4f3be78f11f08b05e1e8",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/status_test.go",
+      "symbol": "TestVerifiedSourceStatusAndRefreshPolicy",
+      "kind": "test",
+      "sha256": "3caabd2558906a4a2d79e073feda7750191db791ac13a93884f558a50e922328",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/daemon/status_test.go",
+      "symbol": "TestWriteHookFieldRejectsShortWrite",
+      "kind": "test",
+      "sha256": "65a1c2ac94f4a18d050f91f512bd9afc52d717d3f24da8752d48b11219942f2a",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestCreateAndReadOverlaySymlink",
+      "kind": "test",
+      "sha256": "f2aaacc3a2bc4ea2eb6174b4bc8695f8cf1dbf43378502dc8075c9232409d658",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestDetachedFileHandleRemainsReadableWritableAndSyncable",
+      "kind": "test",
+      "sha256": "9881a19942be3cd634b23fbeb3a76281dfba3a6f3b72c9c9f4b4066b976175d0",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestGetInodeAttributesHydratesUnknownSizeBaseFileAttributes",
+      "kind": "test",
+      "sha256": "21d90a5e586fd3525cdcff672c203e573da81a399a5acc03561863ccbbae1418",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestGetInodeAttributesHydrationFailureReturnsEIO",
+      "kind": "test",
+      "sha256": "6c9e49335a5ab1dc1751fde8fb3bc302c7647ba89f80fd175671ecf9223f14ed",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestGitFileAttrsUsesOneTimestamp",
+      "kind": "test",
+      "sha256": "6938fd4fd1fe1210cca6664121e925f8bd9d55b02ad329c3f8773fba4e0388f3",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestInodeAndHandleCreationWaitForNamespaceMutation",
+      "kind": "test",
+      "sha256": "d2796a80e8efdebb8034b28e6a882849333e0c67648e945d9297d39c0361f941",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestInodeAttrsPreservesExplicitZeroDirMode",
+      "kind": "test",
+      "sha256": "0d7973f17e2c4d116fbc819cf663dd8f667a6d54ecd2f44fbad935dd15205108",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestInodeAttrsPreservesSeparateTimes",
+      "kind": "test",
+      "sha256": "4804aa0518f758b6013997aea66bbd4bd9a9e1337ff4d176fdcffba460405ec4",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestLookUpInodeHydratesUnknownSizeBaseFileAttributes",
+      "kind": "test",
+      "sha256": "2ae5ac5c0b0a14edcf66b260b283fffd274ef9ba1e6723ba20ed82bc983006f0",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestLookUpInodeResolvesUnknownBaseAttributeSizes",
+      "kind": "test",
+      "sha256": "eecf06e63a9e3f71973dd9067be7d50a970e6897ccd3caa0c1398071178b5b85",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestMoveInodePathPreservesSourceIdentityAndStalesReplacement",
+      "kind": "test",
+      "sha256": "8c946ea0fc7ca25e758931277571962e5241aaa41a93ef59f5d8ef65c21349c6",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestMoveInodePathRewritesDirectoryDescendants",
+      "kind": "test",
+      "sha256": "7646ad2c48a10a9f583958fab09303e4cdb74fb1e9aa987e4ae61e1d76cab97b",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestReadDirPlusDoesNotHydrateUnknownSizeBaseFile",
+      "kind": "test",
+      "sha256": "f180a3c1c3c5a21988f6d192d1fe0214b4484db70ac21d63dc93b6f282fc9e8b",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestReadDirPlusDropsLookupWhenEntryDoesNotFit",
+      "kind": "test",
+      "sha256": "653422e848779c618fed568f3d5181097e7e806c26c5e6a09de547e6ab215f19",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestReadDirPlusUsesOpenDirGeneration",
+      "kind": "test",
+      "sha256": "dc02d27d58cb094709e4a1e042152fe5bd3fa1c942d412cadb57c1250a706981",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestReadDirPlusUsesReaddirMetadataWithoutHydration",
+      "kind": "test",
+      "sha256": "dfb5aa65c3d74b4112f3b54fbab47c832957d89caffc9e25cc3b8601d6a80067",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestRenameReturnsNativeErrorsBeforeMutatingOverlay",
+      "kind": "test",
+      "sha256": "46fe8ac8c880b95e69e0d99f42ab436134a3e5eb4ce9d2921685049d565231ef",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestRootInodeAttributesDoNotRequireResolver",
+      "kind": "test",
+      "sha256": "ddd260775d9fc496c6fb9cc69441a209cc352713b0c909a574308f90499aec77",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestRootInodeAttributesUseStableResolverAttrsWhenReady",
+      "kind": "test",
+      "sha256": "b3bf7d25d3a0afa508c56cdff0a88b0aeaf76c4fe19f5ea3516a021f3b3f8b1d",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestSetInodeAttributesAppliesExecutableBit",
+      "kind": "test",
+      "sha256": "70d695cb912e5fdfd7db2db2062505f4216de0ae0dfa4c2f98cf557b317648b6",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/fuse_unix_test.go",
+      "symbol": "TestWriteThroughOpenedBaseHandlePromotesAndWrites",
+      "kind": "test",
+      "sha256": "cb67448db6f4b8da210263af73a97cd9806ef1788f4942c340835d91a76f5899",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/gated_fs_test.go",
+      "symbol": "TestGatedFileSystemBlocksUntilReady",
+      "kind": "test",
+      "sha256": "b24e48dc00949ea398badd704c00b8533a30def3c991d1633c0066d53317a49f",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/gated_fs_test.go",
+      "symbol": "TestGatedFileSystemFailedGateReturnsEIO",
+      "kind": "test",
+      "sha256": "a8fa5189d0afe5acdf144f0d8549c45db0602717ae5a9a7129e6d36e5a51b38e",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestChildName",
+      "kind": "test",
+      "sha256": "d4a8356892394412907f3c1109232e664a6623cca1231e27df5967bcccd6ae79",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestGetattrBaseFileFallsBackToGeneration",
+      "kind": "test",
+      "sha256": "67dc44c7740ebd62549e97d74e3bb1d31f7e9d550678359426a44f6eee0f29fc",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestGetattrBaseFileUsesCommitTime",
+      "kind": "test",
+      "sha256": "489ce60efc7bd43df68e003e7c04bd1af2e374444b69c72dd2e2907eeb452444",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestGetattrReturnsMtime",
+      "kind": "test",
+      "sha256": "5df828948fdeb54f113ae387f907084753a50a2edec4d43620a46ab053c608d3",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestReaddirMergesSnapshotAndOverlay",
+      "kind": "test",
+      "sha256": "6a64cc8ae7d8c1f078ebaf2a54cf38fdac630db16a97b0a076e46dba86b64574",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestReaddirSkipsOverlayEntryForListedDirectory",
+      "kind": "test",
+      "sha256": "61738208b068e9e16c6960e80049e667c202a3348c692a1d0a63c89c88bb7555",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestReaddirTypedReturnsTypes",
+      "kind": "test",
+      "sha256": "51b18a2ad5187f6acd9a63129fe4290718e4a154fa28b4b1acc7b19808136c6c",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestReaddirWhiteoutRemovesEntry",
+      "kind": "test",
+      "sha256": "db0f31ae5b784de5b60123e4fc86a293997720c6a6436472bd5007ae85807ea7",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestRenameAllowsOverlayDirectoryReplacingBaseFileAtSource",
+      "kind": "test",
+      "sha256": "88fdf1ae8c3376ced08f22a75c50dfb4028be696f32678707290335ab5f6a7c3",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestRenameAllowsOverlayFileShadowingBaseDirectory",
+      "kind": "test",
+      "sha256": "9f0b453fddf21f8efa77339d02c83c78b8207b5548f5f0bee7e182863c1c4862",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestRenameAllowsPromotedBaseDirectory",
+      "kind": "test",
+      "sha256": "99a4afc8ea19af0df2c283b06fc263b44248e49bf2f7054edaad3113adf83a61",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestRenameBaseFileRejectsBaseDirectoryDestination",
+      "kind": "test",
+      "sha256": "2e71ce04ba51700f315420f452a9f0af0fc615df04eef8b6d393b9533149c363",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestRenameCreateOverBaseBecomesModify",
+      "kind": "test",
+      "sha256": "1306a1e023b683d6e9e94392f28a29d4fcffd2dc005ad5eb527abd14dbf23c72",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestRenameDirectoryRejectsDescendantDestination",
+      "kind": "test",
+      "sha256": "bee7c088afd22779538ee8c0d044590adcf936b0d1dd1d9897f6a2f270c98ecc",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestRenameDirectoryRejectsNonEmptyDestination",
+      "kind": "test",
+      "sha256": "64f36adba828b86497d5ac8b25f67e3b5104c1d2c98ec9be051c588da4ceee25",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestRenameModifyRejectsBaseDirectoryDestination",
+      "kind": "test",
+      "sha256": "0bb76b2df16c7acc44a239d0705976c0df14a3e3749596cef595ae8da2693849",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestRenameMovesBaseDirectoryTree",
+      "kind": "test",
+      "sha256": "f76c215c32c79b1d0790f6d65e5ca3a1e2f0dd8810ea944e2074def29239601f",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestRenameMovesNonEmptyOverlayDirectoryTree",
+      "kind": "test",
+      "sha256": "b23ac9d47380fb4e3fdeb27f9671fa9c06d32ea553a62c88cf0eb1ff48106dd6",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestRenameOverlayMkdirRejectsBaseFileDestination",
+      "kind": "test",
+      "sha256": "4a394b146d513ef8f1d6ae7123dd5affc63ca65024f125ff2f67b21a9eebe39e",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestRenameSameBasePathNoop",
+      "kind": "test",
+      "sha256": "af389829ab8d066f92e226f5688106e4502fe692aab6b1234ec41e36544d0aba",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestResolveOverlayTakesPrecedence",
+      "kind": "test",
+      "sha256": "77266c55205149e9776d2a93ee1f7c3626d4f4c045c416e6b2680ac39a247102",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestResolvePrefersWhiteout",
+      "kind": "test",
+      "sha256": "ca72f475b494b3b4d70bb4ccd4b6a624ef2c7b7d5af7310ac4609e016f04f771",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestSetMtimePromotesBaseFileWithSeparateCtime",
+      "kind": "test",
+      "sha256": "1911cb70416464c63612bf0535673c50eabbfb2d11a56970dc2919a4ad2f18d2",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/merged_test.go",
+      "symbol": "TestSetMtimeRejectsRootAndBaseSymlink",
+      "kind": "test",
+      "sha256": "7cf9553f100af5e17a9f3bb5c0a7e50491681608b3d2d38a95bcb2ae28025da4",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/ops_test.go",
+      "symbol": "TestFileHandleCachesHydratedBaseFile",
+      "kind": "test",
+      "sha256": "e600965040669b34a5ea1bb8263f7261205ddd6d0cc80c8e4d4ba644a0bdb33d",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/ops_test.go",
+      "symbol": "TestFileHandleInvalidatesCacheAfterOverlappingWrite",
+      "kind": "test",
+      "sha256": "704ca4e26e2a27219f6204cb1cdbc008d2c38b0c9470949bf50b06a4a39b13db",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/ops_test.go",
+      "symbol": "TestFileHandleRehydratesAfterGenerationChange",
+      "kind": "test",
+      "sha256": "715a7c0fb6388c87db6c5e95c0fe97f8870d5cc95510ebfb706879b1fa8efb94",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/ops_test.go",
+      "symbol": "TestPrefetchDirBatchesReaddirMetadata",
+      "kind": "test",
+      "sha256": "5aa3d373429e735498213d6c5a0a079be29d94a8aa376a8df367fcd2613fa552",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/ops_test.go",
+      "symbol": "TestPrefetchDirCapsAndPrioritizesTasks",
+      "kind": "test",
+      "sha256": "814ca72a3555feca9e41c9176f2af4c69b37c11eda7a017a1b2ee2a58b5f40af",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/ops_test.go",
+      "symbol": "TestRenameBaseDirectoryDoesNotResurrectReplacedDestinationDescendants",
+      "kind": "test",
+      "sha256": "34c0e097f3e9b32e65bfca8e52abc6f932a14800602490c94fbe83d7fd5b04c8",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/ops_test.go",
+      "symbol": "TestRenameBaseDirectoryHydratesAndMovesContents",
+      "kind": "test",
+      "sha256": "a33233953cc57ac35c5b379ce641af9c9b53443a53d1a9b6528bc5f5854af856",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/ops_test.go",
+      "symbol": "TestRenameBaseDirectoryHydratesBeforeMutatingOverlay",
+      "kind": "test",
+      "sha256": "84f64b417f3e8a320dcfcd9a75e6c16903f06704c3bd9e8a7d2d0b6b83bc049f",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/ops_test.go",
+      "symbol": "TestRenameDirectoryRejectsDestinationChildCreatedDuringHydration",
+      "kind": "test",
+      "sha256": "d2ce06d76812239f8c5dc30a94f16f9701eec5958c27a6e0c9314d06e804e0a2",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/readsymlink_unix_test.go",
+      "symbol": "TestReadSymlinkReadsUnknownBlobThroughBoundedRead",
+      "kind": "test",
+      "sha256": "7a9c0cc3dcf80077df3da446257f0450eddd5b30b1a9d8e6b31f61c25ba28d60",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/readsymlink_unix_test.go",
+      "symbol": "TestReadSymlinkRejectsKnownOversizedBlobBeforeHydration",
+      "kind": "test",
+      "sha256": "2f39b7cca1d44b5a57678e773364bb6dd318b343efb02f5a860b00f8e49c8719",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/readsymlink_unix_test.go",
+      "symbol": "TestReadSymlinkRejectsNegativeKnownBlobBeforeHydration",
+      "kind": "test",
+      "sha256": "029c607dfcf43e3351fce1574e6c3370ac68257cfaab83b6d82eea98a9e4dfd6",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/readsymlink_unix_test.go",
+      "symbol": "TestReadSymlinkRejectsUnknownOversizedBlobWithoutHydration",
+      "kind": "test",
+      "sha256": "65dc8ed5d074fbcc248376e02e48c09f5ccc4c6ba2f314b916c51713fa7701b6",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/ready_gate_test.go",
+      "symbol": "TestReadyGateFailureFailsFastAndCanReset",
+      "kind": "test",
+      "sha256": "0667085f6828cd0e0f737d83ada933a451181f0894fb8e4a3b9b67daa90bb249",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/ready_gate_test.go",
+      "symbol": "TestReadyGateMarkReadyAfterFailureRecovers",
+      "kind": "test",
+      "sha256": "9836c7a835050b31eede62591aaa6f72a507a841a6b65e58cf8fc95a4e34ee5b",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/fusefs/ready_gate_test.go",
+      "symbol": "TestReadyGateWaitsUntilReady",
+      "kind": "test",
+      "sha256": "03e8b49824e6002b403a439b856d91b44affee051cfe7bd23a665da47c153bc8",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_benchmark_test.go",
+      "symbol": "BenchmarkBuildTreeIndexSynthetic",
+      "kind": "benchmark",
+      "sha256": "2a56ba648bcdaa3986f77345c175798b0631023524c55620ea27391d3d574fa8",
+      "status": "partial",
+      "reason": "Inspected matching 4096 deterministic blobs across 16 directories, payload/path shapes and setup/HEAD resolution outside timed BuildTreeIndex iterations. Rust validates 4113 nodes but does not report Go allocation metrics; paired measurements remain unverified.",
+      "rust": [
+        {
+          "file": "benches/gitstore.rs",
+          "symbol": "main",
+          "kind": "workload",
+          "sha256": "81a12841643303a97c189b2c50985302c14e6289ee304f9657c1a0fb467a9085"
+        }
+      ]
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestBatchPoolBoundsConcurrentProcesses",
+      "kind": "test",
+      "sha256": "9ab0b8b14786b6e8560035466fd7fb70d520dfe55d5ed888599938408e0fae5c",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestBatchResolveSizesDisablesLazyFetch",
+      "kind": "test",
+      "sha256": "a6f84e5932a2b02451f6d68d31fddfdb6932a618c66513a618f759c724f64559",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestBlobToCacheBinarySafe",
+      "kind": "test",
+      "sha256": "1428113c14ec9d073b6deb7a953463af228237c88cfa4b72343f2dc710944aff",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestBlobToCacheHonorsCanceledContext",
+      "kind": "test",
+      "sha256": "c254d608ad1fb91206af1d1770afb26e55ffcb0d8fdf9c1d0b09a9bb7de96cdf",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestBoundedGitErrorPreservesClassificationAfterTruncation",
+      "kind": "test",
+      "sha256": "ffa44e67d6ba11c579cec2e3521903049000777b7e0038bbb6e5f9cfd7777104",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestBuildTreeIndexNonASCIIPaths",
+      "kind": "test",
+      "sha256": "8ff332e5538a1d664ea7c5f5aa6d78e12f310ccef6161b9e1172d4be43f55502",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestBuildTreeIndexPreservesGitlinkAsDirectory",
+      "kind": "test",
+      "sha256": "5a1fc17fa11e534e4af2347cac58e8d0e8682e39162a7db63c5b24297e9578b4",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestBuildTreeIndexPropagatesBatchCancellation",
+      "kind": "test",
+      "sha256": "8e05c50651ffe2a5f2cf0ab80514c30e825646444fc4434c8391549185466204",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCloneAndFetchRefSkipTags",
+      "kind": "test",
+      "sha256": "e7e9a213022098d76ece1f0dec3f82bc54899e047be5d3c8bb198be053893c65",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCloneBloblessDoesNotRetryPermanentError",
+      "kind": "test",
+      "sha256": "d27a6ddee44affadc4a192ad5752d70ba15757a4616b7bba14a394e966b0fbdc",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCloneBloblessPreservesTransportFailureAtCallerDeadline",
+      "kind": "test",
+      "sha256": "55fe765a02adbade147a522a328ee58700a7fe502163524e00dab35c35347150",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCloneBloblessRejectsMalformedCredentialURLBeforeGit",
+      "kind": "test",
+      "sha256": "f78a008aab3ddb1af0d121df9b3f398461e5c76b94981a41d7139eda8b8d3153",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCloneBloblessRejectsMalformedGitStyleCredentialBeforeGit",
+      "kind": "test",
+      "sha256": "0046e724a20c51af1577419859e4e405aad11ee61163ce1938a4d6f9c39e047b",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCloneBloblessRejectsMalformedHTTPParseErrorBeforeGit",
+      "kind": "test",
+      "sha256": "903c3adb48b0503041f522750f036bb871156fe752e692034bb8a91eb377766f",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCloneBloblessRejectsMalformedHTTPSUserinfoBeforeGit",
+      "kind": "test",
+      "sha256": "70047ca1a0b4121c9f0e49fee0d873e7bc89b757d9c71430ff9bc5f2ebaaf5ed",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCloneBloblessRejectsPathSplitHTTPCredentialsBeforeGit",
+      "kind": "test",
+      "sha256": "d22c27ea6b06ac9fe4cf95f23359188e909bfc764a12c69a9f470adc3fbc7795",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCloneBloblessRetriesTransientTransportErrors",
+      "kind": "test",
+      "sha256": "7d063afbfec4e4e719a3950fbfebf8a85004d06c91db885f60c78d4dd38b62ed",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCloneBloblessUsesExactCanonicalTag",
+      "kind": "test",
+      "sha256": "d885160163ed7b23f03c6b9927a672de7324df171ff6ea07331fff607a570b58",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCommitTimestamp",
+      "kind": "test",
+      "sha256": "ccffd47a1d2e681f04fbeb12826f8e14b70f98b4b14bdfe2db3bec1014fb4694",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestConfigureStatusOptimizationDoesNotWriteIndex",
+      "kind": "test",
+      "sha256": "f6f9e2d2f5cf25addea054e3ec3fe3fb085fe84942a3e7f2548e1d4e489dc70b",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCredentialEnvAllowsAtInHTTPSPath",
+      "kind": "test",
+      "sha256": "0b06bed5cb479739f6a2ebfdbf3fb644e23901ec1585924cf8e70a144e71262e",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCredentialEnvAllowsFileURLPathWithAtSign",
+      "kind": "test",
+      "sha256": "d8b14b100dbc8d18a11fc9a1dc0abe43b4b628f9fb162cbf9194505ccbea54db",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCredentialEnvAllowsSCPStyleRootPathWithAtSign",
+      "kind": "test",
+      "sha256": "c19aadff7eef7416bf34d80dbdb91f2534d2b6c44ee951057987af82827269df",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCredentialEnvKeepsSecretsOutOfHelperCommand",
+      "kind": "test",
+      "sha256": "8bbbe818c3b3475b5dd1a1aecba923ababde9bf61ddef8b173eeb19e2ee2e6a3",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCredentialEnvNoCredentials",
+      "kind": "test",
+      "sha256": "97ef3c99b4851a0352e99cd41359e73b6d4c0748790a6f8b97d0e2fd944cedad",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCredentialEnvPreservesSSHUsername",
+      "kind": "test",
+      "sha256": "0365b1f944f708d9d8b25adf9e0b6dd64fdb24ed9dd67f8ccdf897c3b6b5893d",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCredentialEnvRejectsCredentialedHTTPWithoutAuthority",
+      "kind": "test",
+      "sha256": "fb32bb3e07efa7128f1c0e2ffebbbef28eab187b466e3081cb6d1747d9f74050",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCredentialEnvRejectsGitProtocolUsername",
+      "kind": "test",
+      "sha256": "14211b00359eae892fef4f45bf5be16b55d4a2b3d49b6aead521bc036e85eb75",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCredentialEnvRejectsHTTPSLikeUserinfoTypos",
+      "kind": "test",
+      "sha256": "27a9b25c1089dd05f2abd56b3621b14831286f2e9c73543d9a5a60905169e6bc",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCredentialEnvRejectsMalformedSSHPassword",
+      "kind": "test",
+      "sha256": "4dc93995ee17e3d6f6db8bfe9400b1276accb41a69d48845d0f32ff37f039704",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCredentialEnvRejectsQueryAndFragment",
+      "kind": "test",
+      "sha256": "36da3723847ef01ab8b66e7197924537053f5715f0c95a0fda877205a60bf692",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCredentialEnvRejectsSSHPassword",
+      "kind": "test",
+      "sha256": "2ac38a232d80adc0223bf685a975c43ab0af087362db686ea412fae585cc2109",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCredentialEnvRejectsSSHTokenUsername",
+      "kind": "test",
+      "sha256": "6ca88517cc2917db3bf59e623d60fd23f23fdd0584fb6bfe505b3f2f89adafbb",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCredentialEnvScopesCredentialsToOriginalAuthority",
+      "kind": "test",
+      "sha256": "eb63a548ca17c4a6a2250c8f2ad852a2e339cd81797cfbba4f87dd9873aea152",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestCredentialEnvTokenAsUsername",
+      "kind": "test",
+      "sha256": "56f9a7d073a669e6bc0c3705a304df0351c812f5a8cba843d7d31a43f5ee5a86",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestEnsureIndexInitializedCreatesMissingAlternateIndex",
+      "kind": "test",
+      "sha256": "6feda8b740b91faaed4aa7d7b94c243a4d6b1c15dd1c91240369ee8a05986d6c",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestEnsureIndexInitializedCreatesMissingIndex",
+      "kind": "test",
+      "sha256": "6d7d6891af453e4c17f54f7b158024e093a44f7367b960f2f4b50fafb4b8e33f",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestEnsureIndexInitializedDoesNotReadTreeWhenIndexExists",
+      "kind": "test",
+      "sha256": "acaa197690d777a609450f611a049238afdacdb2d72d8f8122bd76f0fd6b3f3a",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestEnsureIndexInitializedHonorsCanceledContext",
+      "kind": "test",
+      "sha256": "7a774b82faabafc83fb290c28d9288c48685c0875130d3112889401dfa657b08",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestEnsureIndexInitializedPreservesAlternateIndex",
+      "kind": "test",
+      "sha256": "64334fbbb566dbfcde56bcbb5738ca16dc4bcb63203894acdd0f80e2a58cf8f3",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestEnsureIndexInitializedPreservesStagedEntries",
+      "kind": "test",
+      "sha256": "e498f3477da625866d87d47eb7dd42b9ebe8b96bbd502627f7f5a665ab1cef0e",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestEnsureIndexInitializedRejectsCorruptIndex",
+      "kind": "test",
+      "sha256": "784b39a241d8390b32b25626c9f2c6398bbce9aa09671fa17a867152a5bf16ba",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestEnsureIndexInitializedRejectsEmptyAlternateIndexPath",
+      "kind": "test",
+      "sha256": "dcf57c9b65878d80206f61650bcee16b6edefe72f8191b03520d3506991e1445",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestExistingCloneCredentialOperationsKeepCredentialsOutOfArguments",
+      "kind": "test",
+      "sha256": "bdc808392939b2a9c81108fed5c2ce914e585c6d8cd8bfc492e10f4a8638e1e6",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestFSMonitorHookScriptQuotesArgs",
+      "kind": "test",
+      "sha256": "f3e93628e8b0e597bd44e6fd23aef1dd38bab40f63cc65786c5e5e68fc8117d7",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestFetchRefNonInteractiveAndPrepareFetchedBranch",
+      "kind": "test",
+      "sha256": "2c30129bc51fa6cfec94d7bae37a2f560542354b65cc7f09d63ddc6fd669e31b",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestFetchRefNonInteractiveFullRefPreparesDetachedHEAD",
+      "kind": "test",
+      "sha256": "949aef7123bbb03b799af675116a17502daec579e88250ae3b12fbba187195c9",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestFetchRefNonInteractiveRetriesTransientFailures",
+      "kind": "test",
+      "sha256": "c16b20a4705fc88101ef343e3a4634c1271a4be65a17a25c03b8869e6463515c",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestFetchStartsBeforeRemoteLookupCompletes",
+      "kind": "test",
+      "sha256": "8cb022983bf47ef10d70f7775943e02fe12efa0d547e55fef790166c9cc96290",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestKillCommandProcessGroupReportsExitedProcess",
+      "kind": "test",
+      "sha256": "8fb7ec4a6de563570e6cb3578f64aba034c2339af0d8e322d1e0675c2813ea3d",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestNonInteractiveGitEnvDefaultSSHBatchMode",
+      "kind": "test",
+      "sha256": "bbd7e514a6465c07b2b3fbbb18b91f225fa69cb2dbbb1f3fb17ba74e502708d4",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestNonInteractiveGitEnvForcesSSHBatchMode",
+      "kind": "test",
+      "sha256": "b10331afc4b17b8f90341ddf18f570e979465f44080577aadb1a2e6f598a0afb",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestNonInteractiveGitEnvPreservesEscapedDollar",
+      "kind": "test",
+      "sha256": "45568770eb84b3b05fa90b04200ad42b6998cb5198acf0ff854b60bd10dcb2a9",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestNonInteractiveGitEnvPreservesProxyCommand",
+      "kind": "test",
+      "sha256": "c0daa52a8af811b5f1615891899713ceece2c92dc7937831933d42e9bbae9c0c",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestNonInteractiveGitEnvPreservesShellExpansion",
+      "kind": "test",
+      "sha256": "bdbdf99bdd217050e932f824015e55daf6217c37c367b4deb5a43f28e65a6098",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestNonInteractiveGitEnvQuotesShellMetacharacters",
+      "kind": "test",
+      "sha256": "43a6444a79e8787542fb1caa19b3581aa931e93e373c602402efe3699ea14a1b",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestNonInteractiveGitEnvStripsQuotedBatchMode",
+      "kind": "test",
+      "sha256": "958573e9fc5d04ed0ca7fd797f49eb0cc802c65e7e6c083ed75cfb7a8c75def0",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestPrepareExistingCloneNonInteractiveUpdatesBranch",
+      "kind": "test",
+      "sha256": "ba2487f55091a2e0dd0df51bd28bb0fadfed36061911df256e26496cccb7e4f4",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestPrepareExistingCloneRejectsCredentialedRemoteBeforeSetURL",
+      "kind": "test",
+      "sha256": "9fc3d4f61c479c6eef3d9979b480e2ad3340b28676fa63797857764b8ebcc01d",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestPrepareFetchedBranchConflictDoesNotMoveHEAD",
+      "kind": "test",
+      "sha256": "35f7fe9c68984990cfaabd5b1106626a65c0fb8f9d9068d6487c401f922ac60e",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestPrepareFetchedBranchPreservesStagedEntries",
+      "kind": "test",
+      "sha256": "d1c6ce420e836e7f7c3694e4e81e4659abf2f8c1c57f50be5c62da2fe31dcd74",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestPrepareFetchedBranchRefusesPreparedGitDirRewind",
+      "kind": "test",
+      "sha256": "b09c1a003706f8d330c1dae160e9bf9ef6b5d00750c8b4b0d3e21120d7bc3535",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestPrepareSourceIsShallowAndVerifiesRequiredCommit",
+      "kind": "test",
+      "sha256": "c74e1042582d670e9311ecd3e7081d459dc4ab876463c50c8e624cab6a775840",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestPrepareSourceReacquiresMissingOrCorruptReceiptGitDir",
+      "kind": "test",
+      "sha256": "cfbe4fc46907a4ca286896e303e4995cae2ac67558c85ecb4e506b1170e45737",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestPrepareSourceReceiptPreservesIndexAndRestoresHEAD",
+      "kind": "test",
+      "sha256": "ec452606fa4ce364f02a902919794fc76d7dc1231361bfca5142d51c31f1eec8",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestPrepareSourceSupportsSHA256Remote",
+      "kind": "test",
+      "sha256": "3bfcda238f4838ba4f95878c8e3ec954e764235d519cdb8f559a5c8c583dfc29",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestReadBlobRespectsMaxBytes",
+      "kind": "test",
+      "sha256": "89220984f085d8e30e726afedf23731b6916dd2d1f683784288e34ebc5ec108e",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestReadNullDelimitedRejectsPartialFinalRecord",
+      "kind": "test",
+      "sha256": "f61fb047ad569b40974b3499360d1e346ee2be027c9c97a30342c227f9af05a8",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestReadTreeHEAD",
+      "kind": "test",
+      "sha256": "8d3b87414f81aad2cad0bbe9ea1ff8fe33893a3bda43531624e97b10c69e39ca",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestRedactTruncatedCredentialPrefix",
+      "kind": "test",
+      "sha256": "98d452b860e8ca5b16eb9b3295f2d3bf555d1ffff1bfb4ad02e94591dc1f8cf4",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestRemoteLookupIncludesConfiguredAndActualOrigin",
+      "kind": "test",
+      "sha256": "51cadaaa3e5923227a8588b6bb980c4d4ee129d3fdf0cabfbcba649725717bdd",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestResolveHEADAndBuildTreeIndex",
+      "kind": "test",
+      "sha256": "c3b1e566473df7982e1d495a20a91aeab6de3aef9df4879466d8b852acdf74c6",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestRetryGitOperationBoundedExhaustion",
+      "kind": "test",
+      "sha256": "12e8d0ad0f4d625271a4affd733f8f88aee6b02af0d4a9aa20fa79165bae878b",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestRetryGitOperationCancellationBeforeNextAttemptPreservesFailure",
+      "kind": "test",
+      "sha256": "6407ef0e6d138b1674bc611675ffd699c0b357ea0dc5ca537c5eec390f061b33",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestRetryGitOperationCancellationRacePreservesBothCauses",
+      "kind": "test",
+      "sha256": "7f3fc112b9e8a8452df0d0d21ff792c44df2b2305bd07cb1007366bccc95a9c7",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestRetryGitOperationLogsCancellationDuringBackoff",
+      "kind": "test",
+      "sha256": "7396ce27395fc51f09757218067c7fb33f76f4f12762e0d5744ecbaa3c66418d",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestRetryGitOperationPermanentFailures",
+      "kind": "test",
+      "sha256": "3a121c7c3b2cdc53ee8fc6ce9be9899e69f42c78ee8de8dcf7bcc297da3900bd",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestRetryGitOperationRedactsExactLocalRemote",
+      "kind": "test",
+      "sha256": "54a9fae09683e421f3e089052d590949ab36cb22092d23694cca550d5919ca25",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestRunGitCancellationKillsDescendants",
+      "kind": "test",
+      "sha256": "d7e1c297b3595ac6b720aea598976485f5b5610d03c4089a4254b7d7cc187df1",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestRunGitClassifiesBeforeCredentialRedaction",
+      "kind": "test",
+      "sha256": "b1396135e8466f8b44385600f59b72f896e2ff1e1b4028dff945a15de1509077",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestSetBatchPoolSizeUpdatesExistingAndNewPools",
+      "kind": "test",
+      "sha256": "11d0ff3a1266c6d9972918f70c17b169bab6518e4d68b815f7d406b151ed2d08",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestStreamTreeRecordsPreservesDeadline",
+      "kind": "test",
+      "sha256": "1f8b6bb62a246bfe119bef67fac48eadff1d9b5e866039e541927ef16cd58f96",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestTransientGitErrorIndependentSignatures",
+      "kind": "test",
+      "sha256": "e33cb2da67782fca85032978f1ceb788ab7983d714f8d7a966d06f2955e125ff",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestTransientGitErrorRejectsStandaloneLocalIndexPackFailure",
+      "kind": "test",
+      "sha256": "ed32444b630043b017401c03ff2dbdf25f90b82caabec506801057ce749e54cb",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestValidatePreparedGitDirAllowsAtInHTTPSOriginPath",
+      "kind": "test",
+      "sha256": "c0477176e422dea00c8ca2922257bf6d757ac8b72003305cbb9a3d035efde825",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestValidatePreparedGitDirRejectsCredentialedOrigin",
+      "kind": "test",
+      "sha256": "411e6b29d9dd7f0da997344fc54bce982e7f2ada32aea84718f99b6b6d0d91f5",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestValidatePreparedGitDirRejectsMalformedCredentialedOrigin",
+      "kind": "test",
+      "sha256": "52d919b50d8e9bbcffe5155b32726e720c3a09ce06c9a08bfda1f66e5147db33",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/gitstore_test.go",
+      "symbol": "TestZeroOIDForGitDirMatchesObjectFormat",
+      "kind": "test",
+      "sha256": "7775568ae4d8168538e864f81fe3002e66cdee1b79e156a755507eaa41729c8c",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/process_unix_test.go",
+      "symbol": "TestBatchResolveSizesCancellationClosesEscapedDescriptorPipes",
+      "kind": "test",
+      "sha256": "79388985a1334b24af66a3e335c7074585958ff9576036fddf781d92b7b17af5",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/process_unix_test.go",
+      "symbol": "TestRunGitCancellationClosesEscapedDescriptorPipes",
+      "kind": "test",
+      "sha256": "9548f9f1c2b6145a0ec65a466f6823b1559476095222148c4a19c8633c5d635f",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/process_unix_test.go",
+      "symbol": "TestRunGitEscapedDescriptorHelper",
+      "kind": "test",
+      "sha256": "f806ca2210e7eff817ee31b3af31ea4357f9295da69d68a5dc510194a6bc6f76",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/gitstore/process_unix_test.go",
+      "symbol": "TestStreamTreeRecordsCancellationClosesEscapedDescriptorPipes",
+      "kind": "test",
+      "sha256": "a95d7ae500dece0424c4a249601e6a13628ae78c5728f85aa29b14d46ca5fbdb",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/hydrator/hydrator_benchmark_test.go",
+      "symbol": "BenchmarkAsyncHydration",
+      "kind": "benchmark",
+      "sha256": "61e818b54f0b3f065a64985f89529fb8291ec1e8b4b56dd506209b2482e6be85",
+      "status": "partial",
+      "reason": "Inspected matching 4096 nodes, 8 hydrator workers and 32 callers with a fresh cache per iteration. Rust fake-store setup/timed allocation work differs and allocation metrics/Go comparison are not established.",
+      "rust": [
+        {
+          "file": "benches/hydrator.rs",
+          "symbol": "benchmark_async_hydration",
+          "kind": "workload",
+          "sha256": "056f6a9e0d22ae8e218cdc9883d73abbc033fb3bee0fc491cd49226b7290f3e5"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_benchmark_test.go",
+      "symbol": "BenchmarkAsyncHydrationDuplicateReads",
+      "kind": "benchmark",
+      "sha256": "77f8248f05dca90e1f0d1ffb46052f9507145634a1a01131133b4e07940260df",
+      "status": "partial",
+      "reason": "Inspected matching 512 OIDs x8 paths, 8 workers, 32 callers and 100us fetch delay. Rust asserts 512 fetches; timed fake-store setup and Go allocation/comparative measurements remain unreconciled.",
+      "rust": [
+        {
+          "file": "benches/hydrator.rs",
+          "symbol": "benchmark_duplicate_reads",
+          "kind": "workload",
+          "sha256": "c358ee202adfe2d223c1b924d47ba28755358c3e8f96c7e65c0a541f905b6046"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_benchmark_test.go",
+      "symbol": "BenchmarkAsyncHydrationGitStore",
+      "kind": "benchmark",
+      "sha256": "cb801486499d78c2b3979ba3629cd9dcf18c78892e16dfaadc145a13f7a943c0",
+      "status": "partial",
+      "reason": "Inspected matching local 2048-blob fixture, 8 Git/worker slots, 32 callers, setup outside timing and fresh cache per iteration. Full timing/allocation accounting and paired Go/Rust execution remain open.",
+      "rust": [
+        {
+          "file": "benches/hydrator.rs",
+          "symbol": "benchmark_gitstore_hydration",
+          "kind": "workload",
+          "sha256": "87158bdcb93db341394928f558ea4f0f37ae08fad6c98ad711e418b4172a835f"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_benchmark_test.go",
+      "symbol": "BenchmarkQueuedCachedPrefetch",
+      "kind": "benchmark",
+      "sha256": "912bd1d880553c125beebfb66d527025599b4a1198681f8a2657505f245f5a94",
+      "status": "partial",
+      "reason": "Inspected matching 512 preseeded cache objects, 8 workers, zero fetches and one verification per object. Rust completion callbacks/setup and absent allocation metrics still need matched Go measurements.",
+      "rust": [
+        {
+          "file": "benches/hydrator.rs",
+          "symbol": "benchmark_queued_cached_prefetch",
+          "kind": "workload",
+          "sha256": "1f29839c2df24931e88a9937af289438df2a87c171d1738a5dc98db9be205b5a"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_benchmark_test.go",
+      "symbol": "BenchmarkQueuedDuplicatePrefetch",
+      "kind": "benchmark",
+      "sha256": "9012622460c9d6852673beecc17f0356e380b9a1c7f94a40792a80e6a7f0a68b",
+      "status": "partial",
+      "reason": "Inspected matching 512 OIDs x8 queued paths and 8 workers; Rust reports/asserts 512 fetches. Rust callback completion and timed fake map setup differ from Go idle polling; compare timing and allocation results.",
+      "rust": [
+        {
+          "file": "benches/hydrator.rs",
+          "symbol": "benchmark_queued_duplicate_prefetch",
+          "kind": "workload",
+          "sha256": "d7e53cdb41d4ba6b87e8c2206fd26e41f2efea7b9b9830604ab1c56d1c144429"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_benchmark_test.go",
+      "symbol": "BenchmarkQueuedPrefetchWorkerRamp",
+      "kind": "benchmark",
+      "sha256": "0ba271ce4968b2c73b4abc8492dbf24c54b6b2fb0e09771b00c001c7e17cc641",
+      "status": "partial",
+      "reason": "Inspected matching 8 unique tasks, 8 workers and 10ms fetch delay with 8 fetches. Rust completion callbacks and Go idle polling/timing must be reconciled; allocation/comparative measurements are absent.",
+      "rust": [
+        {
+          "file": "benches/hydrator.rs",
+          "symbol": "benchmark_worker_ramp",
+          "kind": "workload",
+          "sha256": "789cbd152ebcefd94c92fc760a89a1e7a730a539464c2dd59be3bc1ad98e98f8"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestClassifyPriority",
+      "kind": "test",
+      "sha256": "1fccfb91f56e2862be97432e922b5265bcedbae9db575d7e5db9d133ee1a1f11",
+      "status": "partial",
+      "reason": "README and PNG priority assertions match; Rust checks src/main.rs, not the Go fixture src/main.go. Add the retained .go classification case.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "classify_priority_preserves_source_tiers_and_case",
+          "kind": "test",
+          "sha256": "b60acd93c6c7480019cbcdef98d4ccedf822a21a7f93079743cd34b9305fcb77"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestEnqueueDedupesAndUpgradesPriority",
+      "kind": "test",
+      "sha256": "6ea6ed10c0fc69eb9b4e0fe695834e2cb74da70bc908aa21ee842c6ec0014e9a",
+      "status": "partial",
+      "reason": "Rust checks one queue slot and upgraded path/priority through individual enqueue calls, but does not exercise Go's enqueue-batch upgrade path.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "priority_dedup_keeps_highest_metadata_and_one_slot",
+          "kind": "test",
+          "sha256": "09524ee4a4bf00f5e2a598a0989f6ac1f1d9f9afffc1c95fe36a47c7d701c9c9"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestEnsureHydratedJoinsActiveFetch",
+      "kind": "test",
+      "sha256": "a689e2d6997a8d955a3c2789a8cabf4e69ae08dc77b277a4818b3b1a1d7f20b0",
+      "status": "partial",
+      "reason": "Rust tests one deadline-limited leader and one successful follower; Go requires nine successful readers of one held fetch and exactly one fetch. Preserve that fan-in/count case.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "cancelling_one_fetch_waiter_does_not_cancel_shared_fetch",
+          "kind": "test",
+          "sha256": "9150628635ff08b1573b1fd1997a34e3da81de9f23ba057b2d81dbf7e4a24c43"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestEnsureHydratedRefetchesTruncatedKnownBlob",
+      "kind": "test",
+      "sha256": "3ae8bac0de5b354958c957335c0a5d600f36ab7a93cb3aff6bdb3093a6b760c0",
+      "status": "partial",
+      "reason": "Rust asserts refetched bytes and size for truncated known cache, but omits Go's exact returned cache path and one-fetch counter assertions.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "truncated_known_cache_refetches_exact_binary_contents",
+          "kind": "test",
+          "sha256": "a5b89623309663db7ccacd517d43689e64c23a83c026748d88e4d961ece30aa6"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestEnsureHydratedRefetchesUnknownSizeCacheHit",
+      "kind": "test",
+      "sha256": "244c3ba1b9c66121dea106c1f2f032919d55cb3154ffc1fb230a9f4295add030",
+      "status": "mapped",
+      "reason": "Both make an unknown-size cache verification fail and assert successful refetch, returned payload size and exactly one fetch; Rust also asserts replacement bytes.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "invalid_unknown_cache_refetches_instead_of_returning_cache_bytes",
+          "kind": "test",
+          "sha256": "c7954bc012f2dd48509d915dc74beea60f243290e796e7395a8cc21405fc8a45"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestEnsureHydratedRevalidatesChangedCacheFile",
+      "kind": "test",
+      "sha256": "e0b51c2102d84cf1b98a66b72355173a8e51cb39af8609c276637b3eb89051ec",
+      "status": "partial",
+      "reason": "Rust reproduces content/mtime change, returned bytes/size and three verifications; it does not assert the Go one-fetch counter.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "changed_cache_identity_is_reverified_and_invalid_identity_refetched",
+          "kind": "test",
+          "sha256": "547009212dcebd1de668c885bfd90731e231cf5c0df4d4dd8ce1333fbaf9b64d"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestEnsureHydratedUsesValidKnownBlobCacheHit",
+      "kind": "test",
+      "sha256": "6ca619cb97e26993fb91fc1b201cd1118f72bfa0bb83064e935397523c964831",
+      "status": "partial",
+      "reason": "Rust asserts known-cache size, unchanged bytes and zero fetches; it discards the returned path, which Go compares with the cache path.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "valid_known_cache_hit_skips_fetch",
+          "kind": "test",
+          "sha256": "44ad01a4be2c4fdfa324f50daa8adb0d49acad9864cc95ad35cb1b095d680ff7"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestEnsureHydratedUsesValidUnknownSizeCacheHit",
+      "kind": "test",
+      "sha256": "ee7ead6159130307702915e9000b08f0de337327a52db3b81d395d620c935c46",
+      "status": "partial",
+      "reason": "The shared Rust case exercises unknown-size cache success, sizes and no fetch for eight callers, but discards returned paths checked by this Go declaration.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "eight_unknown_size_callers_share_one_verification_and_no_fetch",
+          "kind": "test",
+          "sha256": "84f37ab524676b4e6648a34b7d1fd818001ecb6badc8bfaa380fd795c2c8314c"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestEnsureHydratedVerificationIgnoresLeaderTimeout",
+      "kind": "test",
+      "sha256": "d5c5c78c2639172eb87784b7c2ea42ae5fcfc5da156fd96ecad1dcc26842e868",
+      "status": "partial",
+      "reason": "Rust proves leader timeout does not fail a follower, but uses a known-size node and does not assert Go's exactly-one verification for the unknown-size scenario.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "verification_leader_timeout_does_not_cancel_live_follower",
+          "kind": "test",
+          "sha256": "88d1f428ebc34f22ba19a55dc40ee0080f097ed0fb712832ff84a24e08103e0d"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestEnsureHydratedVerifiesUnknownCacheHitOnce",
+      "kind": "test",
+      "sha256": "72fbad8fee2a13fd07084219d636439b14651ba1c12c54fc00057b2660125204",
+      "status": "mapped",
+      "reason": "Both synchronize eight unknown-size readers around a held verification, require all succeed, and assert one verification with zero fetches.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "eight_unknown_size_callers_share_one_verification_and_no_fetch",
+          "kind": "test",
+          "sha256": "84f37ab524676b4e6648a34b7d1fd818001ecb6badc8bfaa380fd795c2c8314c"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestOpenHydratedPinsVerifiedCacheFile",
+      "kind": "test",
+      "sha256": "95425963b53d2f3a1146715e12b130e8e1ab62723edea6d6e43ea4e2073fb61a",
+      "status": "mapped",
+      "reason": "Both open a verified cached descriptor, replace the cache pathname, and require the descriptor to return original bytes; Rust adds invalid-UTF8 payload coverage.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "ensure_hydrated_verifies_existing_binary_cache_and_open_pins_descriptor",
+          "kind": "test",
+          "sha256": "98533349bd2e030cb7743ceccf4f63d8ec4fabef265d9168ede19f11576cb5e9"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestQueuedHydrationUsesValidCacheHit",
+      "kind": "test",
+      "sha256": "acd94aec9ee085b827e81cd2ace995fbf27ae67f1f45336709f5f6a735fe08de",
+      "status": "partial",
+      "reason": "Rust checks callback result and reentrant queue depth with an unknown-size task. Go uses a known-size task and asserts zero fetches, one verification and unchanged cache bytes; those assertions remain unported.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "queued_cache_hit_callback_can_reenter_queue_depth",
+          "kind": "test",
+          "sha256": "b6f536d9fb730d9bf36542aac8a1f42c38e1c3522c68f4496041f125f4582265"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestQueuedHydrationWakesWorkersForBacklog",
+      "kind": "test",
+      "sha256": "23f7f8051fcb53c9bb446c3d211c9a045923549f15dc6b315ef2cbe68f43f86e",
+      "status": "mapped",
+      "reason": "Both queue four distinct OIDs, hold all four worker fetches before release, then require the queue/active backlog to drain; Rust additionally validates persisted blob sizes and fetch count.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "queued_backlog_wakes_workers_until_all_objects_finish",
+          "kind": "test",
+          "sha256": "8a2316a4e09caf1305812a56675813d0a25d7276059cb9839772a7d55f18b410"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestReadBlobRejectsKnownOversizedWithoutFetch",
+      "kind": "test",
+      "sha256": "86a49f385e9f40da2fb03483f3604aa288002d5715b013acb0a8b98c6698b8b0",
+      "status": "partial",
+      "reason": "Rust checks BlobTooLarge and empty queue but omits Go's independent BlobToCache and ReadBlob zero-call assertions.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "known_oversized_read_fails_without_fetch_or_queue",
+          "kind": "test",
+          "sha256": "f77953b607caeb9c838ac3d8806bb26335657d2ff8fd979d9bf26c08a8b6589a"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestReadBlobSkipsVerificationForOversizedCache",
+      "kind": "test",
+      "sha256": "128508297c3f9cd0145964d1807e93c51f0069b74840078a8cbf45533e299169",
+      "status": "partial",
+      "reason": "Rust verifies zero cache verification, one bounded Git read and preserved cache on BlobTooLarge. Go instead requires the fallback to succeed with a smaller payload; the success-path assertion is missing.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "oversized_cache_bypasses_verify_and_preserves_file",
+          "kind": "test",
+          "sha256": "89c41140e7d377748c75490e3578dd451faf8c080a47631a27c0f31e5fb83f10"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestReadBlobUsesBoundedFetcherForUnknownSize",
+      "kind": "test",
+      "sha256": "745d93878ec569963c886aa2cb3615bd23a846e767bfae567922b368d341bdfd",
+      "status": "partial",
+      "reason": "Rust checks unknown-size bounded-read error, one ReadBlob call and absent cache file; Go also explicitly asserts zero BlobToCache calls.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "missing_unknown_size_blob_uses_bounded_git_read_without_cache_write",
+          "kind": "test",
+          "sha256": "58db97e1c6fd12cc7c2f4bce540dce6cf51b6ae851dcde33a6135363f89d30d5"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestReadCachedBlobRejectsShortRead",
+      "kind": "test",
+      "sha256": "45ae561ac20107f5ba1052617582e97636b8bc9f95e5274bf1e461dd53996e95",
+      "status": "mapped",
+      "reason": "Both supply fewer file bytes than the expected cache size and require an error rather than a successful short read.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "short_exact_cache_read_is_an_error",
+          "kind": "test",
+          "sha256": "017f88063f8dfac756cdde6e8cc145f997b1bce26b2a34b4104c4692be070f8b"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestStopWaitsForWorkerAndRejectsLaterWork",
+      "kind": "test",
+      "sha256": "2bedbaa51b5fbe3a4861ddd5c9f9e62ca8ecb0dea95c2ff55090fe3b090e0a12",
+      "status": "partial",
+      "reason": "Rust checks held-worker join, existing waiter Stopped errors and ignored enqueue after stop. It omits Go's fresh EnsureHydrated call after Stop returning ErrStopped.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "stop_completes_waiters_and_joins_blocked_fetch_worker",
+          "kind": "test",
+          "sha256": "ec9e8059b83c7767ac1fd85094338444442c6f93b497f400d536224fe31814f6"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestValidateCachedBlobKeepsFileOnVerifyError",
+      "kind": "test",
+      "sha256": "0da10d7b1877a0729858bcf7c841423cdd977d4407574b2ec326c410d8ff3cda",
+      "status": "partial",
+      "reason": "Rust verifies an error leaves cache untrusted/present and later succeeds with its size, but its fixture node is known-size while Go explicitly exercises unknown-size validation.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "verification_error_keeps_cache_then_later_verification_accepts_it",
+          "kind": "test",
+          "sha256": "e2bd7e05a3c748d36e475eef7332b3811a82463521b9a982e478a299c5b01f8d"
+        }
+      ]
+    },
+    {
+      "source": "internal/hydrator/hydrator_test.go",
+      "symbol": "TestValidateCachedBlobRejectsReplacementDuringVerification",
+      "kind": "test",
+      "sha256": "dce89ffd4e2f3ffb181bc7ce4dfc0234c9199eb6194afbd22e46119d78a15840",
+      "status": "partial",
+      "reason": "Both reject pathname replacement during held verification. Rust forces a different mtime and asserts identity changed; Go also covers replacement without forced mtime differences, which remains a platform-sensitive gap.",
+      "rust": [
+        {
+          "file": "src/hydrator/mod.rs",
+          "symbol": "replacement_during_verification_is_rejected",
+          "kind": "test",
+          "sha256": "a5db1a0c510429269f2f931e6e7b97175332c61ed8cb0888189884ed170a4e3e"
+        }
+      ]
+    },
+    {
+      "source": "internal/logging/logging_test.go",
+      "symbol": "TestNewJSONLoggerRedactsEveryStringBoundary",
+      "kind": "test",
+      "sha256": "c6b2c93146c58a91b471ca7ef79d32b3c70cb0eb2523eadf25fccea6b87f8486",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/meta/sqlite_test.go",
+      "symbol": "TestOpenDBConfiguresEveryConnection",
+      "kind": "test",
+      "sha256": "f25aeaae40fb3f519690527a85915358b5f98f195e2a794bec8e64517621d1c2",
+      "status": "mapped",
+      "reason": "Both hold two actual simultaneous connections and assert busy_timeout=5000 and foreign_keys=1 on each; the Rust case additionally checks raw TEXT bytes.",
+      "rust": [
+        {
+          "file": "src/meta.rs",
+          "symbol": "two_connections_have_required_pragmas_and_text_bytes_round_trip",
+          "kind": "test",
+          "sha256": "51cfd08db9795b3dd3ae9d1873ae7bf857fa25ec82d6669747dd9ee156cd6847"
+        }
+      ]
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestCreateAndGet",
+      "kind": "test",
+      "sha256": "424d6df13ca4f2110865914dd6c942143273e0a12473856baecdcd413bedd283",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestCreateSymlinkReconcilesAfterCommit",
+      "kind": "test",
+      "sha256": "172ffbbc71051b5b5d86b478bbb19ae4f7d6940ff900abcf57fda71235a66d84",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestDirtyCount",
+      "kind": "test",
+      "sha256": "eaa0062a693ae2a98b598e3a084327fd52cc7867bf6bb66ac5501372bfa2a4a6",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestEnsureCopyOnWritePreservesSize",
+      "kind": "test",
+      "sha256": "2559a1db2f252e73edd2f946541fd6357c27151e42957e413f737cab7750d628",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestListByPrefix",
+      "kind": "test",
+      "sha256": "614580ca0d6b3a27cfcf2ba4518fb3eef056293ae32a60582dda1f928298141e",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestMkdir",
+      "kind": "test",
+      "sha256": "8870d84c206af52d19e8470203e48334f52ccb7c6c97dae7b9e2ec8f5302c251",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestMkdirNormalizesGitTreeMode",
+      "kind": "test",
+      "sha256": "1e00ef6c9c9df1ed38a0362796cc2e435fa158c55d6040cf316a48da095e695e",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestMkdirPreservesExplicitZeroMode",
+      "kind": "test",
+      "sha256": "f0cb874df60b31c565bb6df27bae0e72d528a1072f3a5c86e114d21acd2cf6d7",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestNewBackfillsOverlayMetadata",
+      "kind": "test",
+      "sha256": "50b7750b0c566321b2b3723e75ecc1d6af894337b1318bd9f43038d693c95836",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestReconcileAfterCommit",
+      "kind": "test",
+      "sha256": "2628ea0641828642fa00a1c1070ac581cecf9c1b2ce7b67f23d0e69e8688e084",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestReconcileDoesNotDeleteConcurrentModeChange",
+      "kind": "test",
+      "sha256": "17c04c465ee10dedef3d88d339cdc26a383da9a77767b20510abdaf87231bab1",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestReconcileKeepsRenameWhenIdenticalSourceStillExists",
+      "kind": "test",
+      "sha256": "27add55469eeb9d3c951aef24ff86a4fa29fce8f32c4b8ba93f5b2d1c63bb898",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestReconcileKeepsValidEntries",
+      "kind": "test",
+      "sha256": "097a396f52e88377d3bc04bb26447f1ab5e45f0426aec9d1bcd5fa4e91a4b9a6",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestReconcileNilLookup",
+      "kind": "test",
+      "sha256": "bdf183736bdb355e906e8b79cdfff2a195fae9f429d88a86e6d28481f89cf123",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestReconcilePreservesDivergentChainedRenameAndRemovesIntermediateWhiteout",
+      "kind": "test",
+      "sha256": "4ca6095fcd08e18ab2ac352da0991113615e9b0a01c228de81777f3068466726",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestReconcilePreservesDivergentRenameAcrossBaseChange",
+      "kind": "test",
+      "sha256": "1fb950b73bc50042a4e0d4b189421222f11e927c8aa6332387adc37326dbc217",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestReconcilePreservesUnstagedModeAfterContentCommit",
+      "kind": "test",
+      "sha256": "a231d12b7deaf56d73e943a7699f60354889fbe2a07faa05aa2faab18381053e",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRemoveCreatesWhiteout",
+      "kind": "test",
+      "sha256": "4a2bca173ca1a0eac51d6ef7146a7c05d9acbb06265e57ea6ee79de88b1bbd34",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameBaseSymlinkReconcilesAfterCommit",
+      "kind": "test",
+      "sha256": "2e1c13d88b6a273314319c4bb84f6acd9d23f8667a0e18c7f9d0274894d70f97",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameChainPreservesOriginalSourceForReconcile",
+      "kind": "test",
+      "sha256": "b6b3c1318d904871c392fdd33e72d179c1716120eb1a3603093b4927d65f74a5",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameCreateRemainsCreateAcrossReconcile",
+      "kind": "test",
+      "sha256": "0a4000c14f6b26c597ff118b2788e2ceea58e33c0215820b34cf8fe07f05c708",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameDBFirst",
+      "kind": "test",
+      "sha256": "b379a38e667f6b6bafab809ab5a0644aa0fa3fbea9d7484cc45e3cc17fdcc07b",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameMovesNonEmptyOverlayDirectory",
+      "kind": "test",
+      "sha256": "6c0d0b4416b70016ff0bb3b41aaac49fe40628aa17d3364a10e58d9d2bed2233",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameOverlayDirectoryCleansUTF8DeletedDescendants",
+      "kind": "test",
+      "sha256": "281ea2706ff5ef250e3212f50801b330047cab2a476f327b1df4a9a8f9204568",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameOverlayDirectoryDoesNotDependOnDestinationBackingPath",
+      "kind": "test",
+      "sha256": "5a5115acf2b5f1df2b0c47378d2dfb37b3b7187130ec658ea2165a17d85c060b",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameOverlayDirectoryIgnoresDeletedDescendants",
+      "kind": "test",
+      "sha256": "c20c459a08737f802c55f979f125e162156c7fabfd5e14bee02a72e72a9993e3",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenamePreservesDirectoryKindAndRepairsMode",
+      "kind": "test",
+      "sha256": "0fd019482c71c8b9442c0776a4437aae773a56829b0e6f73a468fdc4a1687d07",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameRepairsDirectoryModeBeforeCommitting",
+      "kind": "test",
+      "sha256": "d1fa16d9b7a1776cb2f32c7746c504853c7c4a57bdfe4698483ca673eb7b962a",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameSameMissingPathReturnsNotExist",
+      "kind": "test",
+      "sha256": "03e6d75b7706ac239788eb4e3b345c171cf46f924556a577823a6a0552b4421f",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameSamePathNoop",
+      "kind": "test",
+      "sha256": "11c3c589b8ae51a564fff634ea8f6a4767484b8de6e959455167eed1c326b439",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameThenRecreateSourceUsesDistinctBacking",
+      "kind": "test",
+      "sha256": "7b94d033769a572476b9f9b9c1ff7641bb882e72862de54f83565c63d606a5a8",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameTreeAllowsDeletedDestinationDescendants",
+      "kind": "test",
+      "sha256": "31c961844b0f938467e908e598c12f416113610677c936dc173c8edfa464dc76",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameTreeKeepsReplacedBaseDescendantsHidden",
+      "kind": "test",
+      "sha256": "133273e9380fd3331f0ea3b013a299ad415049d2235777bcaf0c9d4ede59f95c",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameTreePersistsAcrossReopen",
+      "kind": "test",
+      "sha256": "fa67e4cc705682001e86068331391cd47cb20859a2e8a66cce851759e6daefbc",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameTreeReconcilesAcrossBaseChange",
+      "kind": "test",
+      "sha256": "1ce76ccc1739ae7b8ae8f0f40e882ab4d66ee88ec4024c469b431269b4895d25",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameTreeRejectsNonEmptyOverlayDestinationWithoutMutation",
+      "kind": "test",
+      "sha256": "bdf1aac299f7b02e54687decf8a3f89d95046b0b33f9e609a0b95be3b1f35480",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameTreeReplacesEmptyOverlayDestination",
+      "kind": "test",
+      "sha256": "bd712dc8eb56720a6ddf791943297e5acb213edb27a896643f86da05454d27ee",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestRenameTreeWhiteoutsEveryTrackedSourcePath",
+      "kind": "test",
+      "sha256": "2c6346d2d35c7f51372af0b311a1007b84a012916921ca2a28e51ea00ea86c7a",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestSetModePreservesUncommittedModeAndReconcilesCommittedMode",
+      "kind": "test",
+      "sha256": "dca9d7ec1700c741aad9dd2de2672fdee80508562b8e5728281d39eff4ab058a",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestSetMtime",
+      "kind": "test",
+      "sha256": "e78b4b7e20ede3214e6a4dea87dbb87bb354d7983ab240a7446f38dbd9105f80",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestSetMtimeRepairsGitTreeDirectoryMode",
+      "kind": "test",
+      "sha256": "38404e563639aa97764f02b8cc68ba09e4f8549af0dd2fa8d70771d43bf03922",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestTruncateUpdatesSizeAndTimes",
+      "kind": "test",
+      "sha256": "440b3a2f5bc12e30919640ccf17fe4f36fb6b2dff4609b579340b9aed2ad5ed1",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/overlay/store_test.go",
+      "symbol": "TestWriteAndRead",
+      "kind": "test",
+      "sha256": "53857a3056fd6a0f191c2b602e9af06104a0a7e6ac93c8e6e27749150663445a",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/registry/registry_test.go",
+      "symbol": "TestBeginPrepareChangesVersionWithCompareAndSwap",
+      "kind": "test",
+      "sha256": "1a6bf26693b7e9717371ce98baef5da24142faec7014673a472f2d49013e308d",
+      "status": "partial",
+      "reason": "Rust checks stale begin rejection and receipt fencing; Go also asserts the resulting config version, requested prepare state and cleared error after BeginPrepare.",
+      "rust": [
+        {
+          "file": "src/registry.rs",
+          "symbol": "begin_prepare_and_acquisition_receipt_are_config_fenced",
+          "kind": "test",
+          "sha256": "75b9afec9f74dead5d2b8a04db946b0b5c782494ddc2e37f0077ef9d3c375da1"
+        }
+      ]
+    },
+    {
+      "source": "internal/registry/registry_test.go",
+      "symbol": "TestPrepareStateUpdateRejectsOlderConfigVersion",
+      "kind": "test",
+      "sha256": "6a45c278a477076aed401a0a41f05ff04ecc16d6b5e6ffc9f03147eab5763e57",
+      "status": "partial",
+      "reason": "Both reject a stale prepare-state update with RepoChanged and retain preparing state; Rust does not check retained config version or empty error after rejection.",
+      "rust": [
+        {
+          "file": "src/registry.rs",
+          "symbol": "stale_config_updates_are_rejected_atomically",
+          "kind": "test",
+          "sha256": "21cb86bdada8d7b62e30c59b21ea062cab1f1cd2d7ac84c8da14d3f30a9edf79"
+        }
+      ]
+    },
+    {
+      "source": "internal/registry/registry_test.go",
+      "symbol": "TestRepoPrepareFieldsRoundTrip",
+      "kind": "test",
+      "sha256": "01583025b865c728af403166fc5686159faae0654bc80edf99c44bdebd4a0de1",
+      "status": "partial",
+      "reason": "Rust compares a full config after upsert and another case records acquisition, but the combined Go path updates failed prepare state/error and checks prepared-GitDir/fetch/source policy plus the receipt. That exact state-update sequence remains unmapped.",
+      "rust": [
+        {
+          "file": "src/registry.rs",
+          "symbol": "repo_fields_round_trip_and_upsert_preserves_created_time",
+          "kind": "test",
+          "sha256": "4bd77d4cfd1989c89ec181fbdca2aef724471952100ff9fca32dd6be0f93f946"
+        }
+      ]
+    },
+    {
+      "source": "internal/registry/registry_test.go",
+      "symbol": "TestSubsecondRefreshRoundTripsWithoutChangingPrepareState",
+      "kind": "test",
+      "sha256": "06247b9f91ce628b418a6d32601f54c44294be1bee08ecef78a156a42b7067e7",
+      "status": "partial",
+      "reason": "Both assert 250ms survives refresh update; Rust does not assert the existing preparing state remains unchanged.",
+      "rust": [
+        {
+          "file": "src/registry.rs",
+          "symbol": "refresh_subseconds_and_config_fields_round_trip",
+          "kind": "test",
+          "sha256": "df2200b6441c9c33461b793a9dc096132a2607df93d7e2598873c16b753184b8"
+        }
+      ]
+    },
+    {
+      "source": "internal/snapshot/store_test.go",
+      "symbol": "TestCurrentGeneration",
+      "kind": "test",
+      "sha256": "5fbd3ac9252e4c5bd59f196d4a8059c116da4ca530226a9309f77877e53a76d4",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/snapshot/store_test.go",
+      "symbol": "TestGenerationCleanup",
+      "kind": "test",
+      "sha256": "c74001cf2be1dc590237d0898597938a29ef44677ed698f580434ddb0052c6b1",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/snapshot/store_test.go",
+      "symbol": "TestListChildren",
+      "kind": "test",
+      "sha256": "d04a62f4b9a04d73a5489fcd70cc9cb55295b27a947d50ac2c79ef9dc3907616",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/snapshot/store_test.go",
+      "symbol": "TestNewDropsLegacyTables",
+      "kind": "test",
+      "sha256": "8e68c53f8fd7986c7fc677c5d3f9690b0ca8a961e4d112dd45c8fdc993cd622b",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/snapshot/store_test.go",
+      "symbol": "TestPublishAndGetNode",
+      "kind": "test",
+      "sha256": "9592cdfa59d430144a0e63c56408af403bb1aa111c35c0eb6b5943057dcb6d62",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/snapshot/store_test.go",
+      "symbol": "TestUpdateSizeUsesGenerationObjectOIDIndex",
+      "kind": "test",
+      "sha256": "c4aad8973da155c11735e125d881b8b3c103cc528ae79dce228985a200f54f6e",
+      "status": "unresolved",
+      "reason": "No assertion-level Rust mapping has been reviewed for this declaration; compare every table/subtest and fixture contract before classifying it as mapped.",
+      "rust": []
+    },
+    {
+      "source": "internal/watcher/watcher_test.go",
+      "symbol": "TestHeadChangedDetectsRefContentChangeWithSameMtime",
+      "kind": "test",
+      "sha256": "7d4263495968b06045508deac7dcfdd4042cfcc987fb5bc270fa7ee497b9ea46",
+      "status": "mapped",
+      "reason": "Both restore the ref mtime after changing its contents and assert that content still triggers a change.",
+      "rust": [
+        {
+          "file": "src/watcher.rs",
+          "symbol": "ref_content_change_with_same_mtime_is_detected",
+          "kind": "test",
+          "sha256": "5edca86b8e694c8ff558af8f860ceb49d583d06361fbf1ffe586b7107ee5fb41"
+        }
+      ]
+    },
+    {
+      "source": "internal/watcher/watcher_test.go",
+      "symbol": "TestHeadChangedPrimesNewBranchRef",
+      "kind": "test",
+      "sha256": "d7ef557f37ceb83af6ef5426c88e03e178405c7cab783a8dd4a69251efbfac7a",
+      "status": "mapped",
+      "reason": "Both prime without a change, detect a HEAD branch switch, then detect the first advance of that new branch.",
+      "rust": [
+        {
+          "file": "src/watcher.rs",
+          "symbol": "branch_switch_primes_new_ref",
+          "kind": "test",
+          "sha256": "3f2056d946266dcda7e49bef765124bf5afecc597fc045c0c7e9760a7862361b"
+        }
+      ]
+    },
+    {
+      "source": "internal/watcher/watcher_test.go",
+      "symbol": "TestHeadChangedTreatsFirstLooseRefAppearanceAsChange",
+      "kind": "test",
+      "sha256": "a0c87505f43af54b0eeabc8c3891385842ff2b3bc66c8fb05f8614b4bdbd4972",
+      "status": "mapped",
+      "reason": "Both switch to a branch with no loose ref and require its first loose-ref appearance to be reported as a change.",
+      "rust": [
+        {
+          "file": "src/watcher.rs",
+          "symbol": "first_loose_ref_appearance_after_switch_is_a_change",
+          "kind": "test",
+          "sha256": "abe94108f7fefda31dfbaa007f15ff70efa43785ea0bbd2bf61c56a671e32d01"
+        }
+      ]
+    },
+    {
+      "source": "internal/watcher/watcher_test.go",
+      "symbol": "TestHeadChangedTreatsPackedStartupRefAppearanceAsChange",
+      "kind": "test",
+      "sha256": "3759f343b2cc966f321fbeaf79bfa810af64f7dcd728bda21dd6c5dc0f425a1c",
+      "status": "mapped",
+      "reason": "Both start with symbolic HEAD but no loose branch ref, prime without a change, then require its first appearance to be detected.",
+      "rust": [
+        {
+          "file": "src/watcher.rs",
+          "symbol": "packed_startup_loose_ref_appearance_is_a_change",
+          "kind": "test",
+          "sha256": "eb1154a0240839ef4570230a2f0e29f97dd45ed22f0ca0caf0abdb5fd0d39045"
+        }
+      ]
+    },
+    {
+      "source": "internal/watcher/watcher_test.go",
+      "symbol": "TestWatchIgnoresIndexOnlyChanges",
+      "kind": "test",
+      "sha256": "dd85755b220082ba83014fe676a04e1c3db30590a112f2be5521941e2aebb777",
+      "status": "mapped",
+      "reason": "Both consume the initial callback, mutate only index, and require no callback during a bounded observation interval.",
+      "rust": [
+        {
+          "file": "src/watcher.rs",
+          "symbol": "watch_ignores_index_only_changes",
+          "kind": "test",
+          "sha256": "e4bb506083b5d381e1459092a6e99de4d23e37b4fa6b06651944fe3e8eba77db"
+        }
+      ]
+    },
+    {
+      "source": "internal/watcher/watcher_test.go",
+      "symbol": "TestWatchTriggersOnCurrentBranchAdvance",
+      "kind": "test",
+      "sha256": "35fd3f7fb7d16e937aa6062aa5f839b8fa547f5a9734859e68af9ef4f069cdd7",
+      "status": "mapped",
+      "reason": "Both prime the watcher, change the current branch ref contents, and require a callback.",
+      "rust": [
+        {
+          "file": "src/watcher.rs",
+          "symbol": "test_watch_triggers_on_current_branch_advance",
+          "kind": "test",
+          "sha256": "d3c9002c55fba52612310cfff46a9fc63aa2a8ebba409e7da1a62284ad314fcf"
+        }
+      ]
+    },
+    {
+      "source": "internal/watcher/watcher_test.go",
+      "symbol": "TestWatchTriggersOnHeadChange",
+      "kind": "test",
+      "sha256": "9a6cc8c32242d3a071138466ed286e4e12b261245206793d0a005a8cbbce3434",
+      "status": "mapped",
+      "reason": "Both wait for the initial reconciliation callback, switch symbolic HEAD from main to feature, and require a subsequent callback.",
+      "rust": [
+        {
+          "file": "src/watcher.rs",
+          "symbol": "test_watch_triggers_on_head_change",
+          "kind": "test",
+          "sha256": "515caf2fc0c168aa1aad3a19a61041c5954cacd55f8fa7da76e8761fcecc2467"
+        }
+      ]
+    }
+  ]
+}

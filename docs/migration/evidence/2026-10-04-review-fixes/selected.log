@@ -1,0 +1,514 @@
++ go build -o /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go ./cmd/artifact-fs
+go: downloading github.com/urfave/cli v1.22.17
+go: downloading golang.org/x/sys v0.47.0
+go: downloading modernc.org/sqlite v1.56.0
+go: downloading github.com/jacobsa/fuse v0.0.0-20260630194014-a124548f6da7
+go: downloading github.com/cpuguy83/go-md2man/v2 v2.0.7
+go: downloading github.com/russross/blackfriday/v2 v2.1.0
+go: downloading modernc.org/libc v1.75.3
+go: downloading github.com/dustin/go-humanize v1.0.1
+go: downloading modernc.org/memory v1.12.0
+go: downloading github.com/google/uuid v1.6.0
+go: downloading modernc.org/mathutil v1.7.1
+go: downloading github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec
++ cargo build --locked --bin artifact-fs
+info: syncing channel updates for 1.98.1-x86_64-unknown-linux-gnu
+info: latest update on 2026-09-03 for version 1.98.1 (48a229cea 2026-09-01)
+info: downloading 2 components
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded zmij v1.0.23
+  Downloaded cpufeatures v0.2.17
+  Downloaded cfg-if v1.0.5
+  Downloaded block-buffer v0.10.4
+  Downloaded generic-array v0.14.7
+  Downloaded crypto-common v0.1.7
+  Downloaded cfg_aliases v0.2.2
+  Downloaded equivalent v1.0.2
+  Downloaded form_urlencoded v1.2.2
+  Downloaded yoke-derive v0.8.4
+  Downloaded scopeguard v1.2.0
+  Downloaded r2d2_sqlite v0.35.0
+  Downloaded idna_adapter v1.2.1
+  Downloaded itoa v1.0.18
+  Downloaded memoffset v0.9.1
+  Downloaded ref-cast v1.0.27
+  Downloaded utf8_iter v1.0.4
+  Downloaded cpufeatures v0.3.1
+  Downloaded proc-macro-crate v3.5.0
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded fallible-streaming-iterator v0.1.9
+  Downloaded potential_utf v0.1.6
+  Downloaded sha1 v0.10.6
+  Downloaded version_check v0.9.5
+  Downloaded scheduled-thread-pool v0.2.7
+  Downloaded ref-cast-impl v1.0.27
+  Downloaded zerofrom-derive v0.1.8
+  Downloaded percent-encoding v2.3.2
+  Downloaded page_size v0.6.0
+  Downloaded digest v0.10.7
+  Downloaded foldhash v0.2.0
+  Downloaded displaydoc v0.2.7
+  Downloaded find-msvc-tools v0.1.14
+  Downloaded zerofrom v0.1.8
+  Downloaded num_enum v0.7.6
+  Downloaded shlex v2.0.1
+  Downloaded pkg-config v0.3.34
+  Downloaded rand_core v0.10.1
+  Downloaded synstructure v0.14.0
+  Downloaded r2d2 v0.8.10
+  Downloaded toml_datetime v1.1.1+spec-1.1.0
+  Downloaded writeable v0.6.4
+  Downloaded fallible-iterator v0.3.0
+  Downloaded quote v1.0.47
+  Downloaded num_enum_derive v0.7.6
+  Downloaded tinystr v0.8.4
+  Downloaded sha2 v0.10.9
+  Downloaded zerovec-derive v0.11.6
+  Downloaded rustversion v1.0.23
+  Downloaded autocfg v1.5.1
+  Downloaded lock_api v0.4.14
+  Downloaded unicode-ident v1.0.26
+  Downloaded litemap v0.8.3
+  Downloaded toml_parser v1.1.3+spec-1.1.0
+  Downloaded parking_lot_core v0.9.12
+  Downloaded yoke v0.8.3
+  Downloaded getrandom v0.4.3
+  Downloaded hashlink v0.12.2
+  Downloaded bitflags v2.13.2
+  Downloaded parking_lot v0.12.5
+  Downloaded icu_provider v2.1.1
+  Downloaded proc-macro2 v1.0.107
+  Downloaded icu_properties v2.1.2
+  Downloaded smallvec v1.16.2
+  Downloaded log v0.4.34
+  Downloaded chacha20 v0.10.2
+  Downloaded icu_locale_core v2.1.1
+  Downloaded icu_normalizer v2.1.1
+  Downloaded icu_normalizer_data v2.1.1
+  Downloaded uuid v1.26.1
+  Downloaded toml_edit v0.25.15+spec-1.1.0
+  Downloaded serde_core v1.0.229
+  Downloaded icu_collections v2.1.1
+  Downloaded zerotrie v0.2.5
+  Downloaded serde v1.0.229
+  Downloaded url v2.5.8
+  Downloaded indexmap v2.14.2
+  Downloaded rand v0.10.3
+  Downloaded typenum v1.20.1
+  Downloaded cc v1.6.0
+  Downloaded memchr v2.8.3
+  Downloaded fuser v0.18.0
+  Downloaded idna v1.1.0
+  Downloaded zerocopy-derive v0.8.59
+  Downloaded zerovec v0.11.8
+  Downloaded icu_properties_data v2.1.2
+  Downloaded regex v1.13.1
+  Downloaded serde_json v1.0.151
+  Downloaded aho-corasick v1.1.5
+  Downloaded rusqlite v0.40.2
+  Downloaded hashbrown v0.17.1
+  Downloaded winnow v1.0.4
+  Downloaded vcpkg v0.2.15
+  Downloaded zerocopy v0.8.59
+  Downloaded syn v2.0.119
+  Downloaded syn v3.0.6
+  Downloaded nix v0.31.3
+  Downloaded regex-syntax v0.8.11
+  Downloaded regex-automata v0.4.18
+  Downloaded libc v0.2.189
+  Downloaded libsqlite3-sys v0.38.2
+   Compiling artifact-fs v0.1.0 (/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.28s
+selected E2E binary (go): /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
++ go test -count=1 -run ^(TestFUSEMountSmoke)$ -timeout 2m -json .
+=== RUN   TestFUSEMountSmoke
+    e2e_test.go:31: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_test.go:31: started selected daemon pid=5672 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestFUSEMountSmoke (0.66s)
+PASS
+ok  	github.com/cloudflare/artifact-fs	0.667s
+verified 1 required top-level tests and all reported subtests; no skips
++ go test -count=1 -run ^(TestE2EAsyncPreparedGitDirBlocksUntilReady|TestE2EAsyncPreparedGitDirFailureThenRetry|TestE2EGitCleanState|TestE2ESelectedBinaryCleanup|TestE2EGitStatusDetectsSameSizeRewriteAfterMtimeRestore|TestE2EGitStatusPorcelain|TestE2EGitRenameTrackedDirectory|TestE2EGitCheckoutBranchSwitch|TestE2EGitCheckoutConflictKeepsLocalChanges|TestE2EGitCheckoutRestorePath|TestE2EGitMergeAndRebase|TestE2EGitCommitModifyTrackedFile|TestE2EGitCommitPreservesUnstagedAfterStagedCommit|TestE2EGitCommitTrackedRename|TestE2EGitCommitTrackedDelete|TestE2EGitCommitExecutableBit|TestE2EGitCommitSymlink|TestE2EGitResetHardCleanAndStash|TestE2EGitPullFastForward|TestE2EGitPush|TestE2E|TestE2EFilesystemDirectoryMoveWorkflows|TestE2EFilesystemDirectoryRenamePersistsAcrossRestart|TestE2EFilesystemDirectoryRenameConcurrentAccess|TestE2EVerifiedSource)$ -timeout 20m -json .
+=== RUN   TestE2EAsyncPreparedGitDirBlocksUntilReady
+    e2e_async_test.go:35: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_async_test.go:35: started selected daemon pid=5936 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EAsyncPreparedGitDirBlocksUntilReady (1.25s)
+=== RUN   TestE2EAsyncPreparedGitDirFailureThenRetry
+    e2e_async_test.go:102: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_async_test.go:102: started selected daemon pid=6098 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EAsyncPreparedGitDirFailureThenRetry (3.30s)
+=== RUN   TestE2EGitCleanState
+    e2e_git_test.go:398: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:398: started selected daemon pid=6484 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitCleanState (0.85s)
+=== RUN   TestE2ESelectedBinaryCleanup
+    e2e_git_test.go:428: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:428: started selected daemon pid=6714 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:437: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2ESelectedBinaryCleanup (1.29s)
+=== RUN   TestE2EGitStatusDetectsSameSizeRewriteAfterMtimeRestore
+    e2e_git_test.go:487: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:487: started selected daemon pid=6927 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitStatusDetectsSameSizeRewriteAfterMtimeRestore (0.87s)
+=== RUN   TestE2EGitStatusPorcelain
+    e2e_git_test.go:517: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:517: started selected daemon pid=7150 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitStatusPorcelain (0.90s)
+=== RUN   TestE2EGitRenameTrackedDirectory
+    e2e_git_test.go:557: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:557: started selected daemon pid=7387 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitRenameTrackedDirectory (1.29s)
+=== RUN   TestE2EGitCheckoutBranchSwitch
+    e2e_git_test.go:615: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:615: started selected daemon pid=7665 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitCheckoutBranchSwitch (1.06s)
+=== RUN   TestE2EGitCheckoutConflictKeepsLocalChanges
+    e2e_git_test.go:652: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:652: started selected daemon pid=7949 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitCheckoutConflictKeepsLocalChanges (0.94s)
+=== RUN   TestE2EGitCheckoutRestorePath
+    e2e_git_test.go:695: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:695: started selected daemon pid=8228 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitCheckoutRestorePath (0.88s)
+=== RUN   TestE2EGitMergeAndRebase
+    e2e_git_test.go:712: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:712: started selected daemon pid=8458 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitMergeAndRebase (1.09s)
+=== RUN   TestE2EGitCommitModifyTrackedFile
+    e2e_git_test.go:774: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:774: started selected daemon pid=8847 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitCommitModifyTrackedFile (0.88s)
+=== RUN   TestE2EGitCommitPreservesUnstagedAfterStagedCommit
+    e2e_git_test.go:799: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:799: started selected daemon pid=9088 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitCommitPreservesUnstagedAfterStagedCommit (0.89s)
+=== RUN   TestE2EGitCommitTrackedRename
+    e2e_git_test.go:831: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:831: started selected daemon pid=9332 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitCommitTrackedRename (0.87s)
+=== RUN   TestE2EGitCommitTrackedDelete
+    e2e_git_test.go:859: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:859: started selected daemon pid=9576 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitCommitTrackedDelete (0.90s)
+=== RUN   TestE2EGitCommitExecutableBit
+    e2e_git_test.go:877: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:877: started selected daemon pid=9819 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitCommitExecutableBit (1.28s)
+=== RUN   TestE2EGitCommitSymlink
+    e2e_git_test.go:940: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:940: started selected daemon pid=10154 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitCommitSymlink (1.78s)
+=== RUN   TestE2EGitResetHardCleanAndStash
+    e2e_git_test.go:989: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:989: started selected daemon pid=10542 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitResetHardCleanAndStash (1.19s)
+=== RUN   TestE2EGitPullFastForward
+    e2e_git_test.go:1057: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:1057: started selected daemon pid=10896 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitPullFastForward (1.23s)
+=== RUN   TestE2EGitPush
+    e2e_git_test.go:1088: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_git_test.go:1088: started selected daemon pid=11251 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EGitPush (0.85s)
+=== RUN   TestE2E
+    e2e_test.go:153: using local test repo: file:///tmp/artifact-fs-m0.0EJTTc/tmp/TestE2E2769935329/001/test-repo.git
+    e2e_test.go:163: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_test.go:170: started selected daemon pid=11497 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_test.go:216: mount active at /tmp/artifact-fs-m0.0EJTTc/tmp/TestE2E2769935329/004/e2e-test
+=== RUN   TestE2E/fs/ls_root
+--- PASS: TestE2E/fs/ls_root (0.00s)
+=== RUN   TestE2E/fs/cat_gitfile
+--- PASS: TestE2E/fs/cat_gitfile (0.00s)
+=== RUN   TestE2E/fs/read_tracked_file
+--- PASS: TestE2E/fs/read_tracked_file (0.01s)
+=== RUN   TestE2E/fs/ls_subdir
+--- PASS: TestE2E/fs/ls_subdir (0.00s)
+=== RUN   TestE2E/fs/stat_size
+--- PASS: TestE2E/fs/stat_size (0.01s)
+=== RUN   TestE2E/fs/read_nested
+--- PASS: TestE2E/fs/read_nested (0.01s)
+=== RUN   TestE2E/fs/create_file
+--- PASS: TestE2E/fs/create_file (0.01s)
+=== RUN   TestE2E/fs/mkdir
+--- PASS: TestE2E/fs/mkdir (0.00s)
+=== RUN   TestE2E/fs/write_nested
+--- PASS: TestE2E/fs/write_nested (0.00s)
+=== RUN   TestE2E/fs/rename_nonempty_overlay_directory
+--- PASS: TestE2E/fs/rename_nonempty_overlay_directory (0.00s)
+=== RUN   TestE2E/fs/rename
+--- PASS: TestE2E/fs/rename (0.00s)
+=== RUN   TestE2E/fs/unlink
+--- PASS: TestE2E/fs/unlink (0.00s)
+=== RUN   TestE2E/fs/rmdir
+--- PASS: TestE2E/fs/rmdir (0.00s)
+=== RUN   TestE2E/fs/modify_tracked
+--- PASS: TestE2E/fs/modify_tracked (0.01s)
+=== RUN   TestE2E/fs/rename_tracked
+--- PASS: TestE2E/fs/rename_tracked (0.02s)
+=== RUN   TestE2E/fs/truncate_tracked
+--- PASS: TestE2E/fs/truncate_tracked (0.02s)
+=== RUN   TestE2E/git/log
+--- PASS: TestE2E/git/log (0.00s)
+=== RUN   TestE2E/git/branch
+--- PASS: TestE2E/git/branch (0.00s)
+=== RUN   TestE2E/git/rev-parse
+--- PASS: TestE2E/git/rev-parse (0.00s)
+=== RUN   TestE2E/git/show
+--- PASS: TestE2E/git/show (0.01s)
+=== RUN   TestE2E/git/remote
+--- PASS: TestE2E/git/remote (0.00s)
+=== RUN   TestE2E/git/stash_list
+--- PASS: TestE2E/git/stash_list (0.00s)
+=== RUN   TestE2E/git/diff
+--- PASS: TestE2E/git/diff (0.01s)
+=== RUN   TestE2E/git/add
+--- PASS: TestE2E/git/add (0.02s)
+=== RUN   TestE2E/git/reset
+--- PASS: TestE2E/git/reset (0.09s)
+=== RUN   TestE2E/git/status
+--- PASS: TestE2E/git/status (0.02s)
+=== RUN   TestE2E/git/commit
+--- PASS: TestE2E/git/commit (0.04s)
+--- PASS: TestE2E (0.94s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/cli_move_preserves_tree_and_open_handles
+    e2e_test.go:701: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_test.go:701: started selected daemon pid=11787 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/cli_move_preserves_tree_and_open_handles (0.68s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/recursive_copy_move_and_replace_empty_destination
+    e2e_test.go:834: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_test.go:834: started selected daemon pid=11894 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_test.go:883: mounted openat replaced destination = stale file handle, want native ENOENT
+--- FAIL: TestE2EFilesystemDirectoryMoveWorkflows/recursive_copy_move_and_replace_empty_destination (0.76s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/replace_visible_empty_tracked_destination
+    e2e_test.go:950: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_test.go:950: started selected daemon pid=12042 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/replace_visible_empty_tracked_destination (0.68s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/replace_deleted_tracked_destination
+    e2e_test.go:989: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_test.go:989: started selected daemon pid=12159 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/replace_deleted_tracked_destination (0.67s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/reject_nonempty_destination
+    e2e_test.go:1004: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_test.go:1004: started selected daemon pid=12275 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/reject_nonempty_destination (0.66s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/native_rename_error_contract
+    e2e_test.go:1031: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_test.go:1031: started selected daemon pid=12383 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/native_rename_error_contract (0.67s)
+--- FAIL: TestE2EFilesystemDirectoryMoveWorkflows (4.13s)
+=== RUN   TestE2EFilesystemDirectoryRenamePersistsAcrossRestart
+    e2e_test.go:539: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_test.go:539: started selected daemon pid=12489 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_test.go:566: started selected daemon pid=12623 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EFilesystemDirectoryRenamePersistsAcrossRestart (1.40s)
+=== RUN   TestE2EFilesystemDirectoryRenameConcurrentAccess
+    e2e_test.go:593: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_test.go:593: started selected daemon pid=12752 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EFilesystemDirectoryRenameConcurrentAccess (0.94s)
+=== RUN   TestE2EVerifiedSource
+    e2e_test.go:1144: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_test.go:1152: started selected daemon pid=12960 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+    e2e_test.go:1308: started selected daemon pid=13100 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-go
+--- PASS: TestE2EVerifiedSource (3.27s)
+FAIL
+FAIL	github.com/cloudflare/artifact-fs	34.268s
+selected E2E binary (rust): /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+TestE2EFilesystemDirectoryMoveWorkflows/recursive_copy_move_and_replace_empty_destination failed
+TestE2EFilesystemDirectoryMoveWorkflows failed
+package github.com/cloudflare/artifact-fs failed
+package github.com/cloudflare/artifact-fs has no passing terminal event
++ go test -count=1 -run ^(TestFUSEMountSmoke)$ -timeout 2m -json .
+=== RUN   TestFUSEMountSmoke
+    e2e_test.go:31: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_test.go:31: started selected daemon pid=13420 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestFUSEMountSmoke (1.62s)
+PASS
+ok  	github.com/cloudflare/artifact-fs	1.620s
+verified 1 required top-level tests and all reported subtests; no skips
++ go test -count=1 -run ^(TestE2EAsyncPreparedGitDirBlocksUntilReady|TestE2EAsyncPreparedGitDirFailureThenRetry|TestE2EGitCleanState|TestE2ESelectedBinaryCleanup|TestE2EGitStatusDetectsSameSizeRewriteAfterMtimeRestore|TestE2EGitStatusPorcelain|TestE2EGitRenameTrackedDirectory|TestE2EGitCheckoutBranchSwitch|TestE2EGitCheckoutConflictKeepsLocalChanges|TestE2EGitCheckoutRestorePath|TestE2EGitMergeAndRebase|TestE2EGitCommitModifyTrackedFile|TestE2EGitCommitPreservesUnstagedAfterStagedCommit|TestE2EGitCommitTrackedRename|TestE2EGitCommitTrackedDelete|TestE2EGitCommitExecutableBit|TestE2EGitCommitSymlink|TestE2EGitResetHardCleanAndStash|TestE2EGitPullFastForward|TestE2EGitPush|TestE2E|TestE2EFilesystemDirectoryMoveWorkflows|TestE2EFilesystemDirectoryRenamePersistsAcrossRestart|TestE2EFilesystemDirectoryRenameConcurrentAccess|TestE2EVerifiedSource)$ -timeout 20m -json .
+=== RUN   TestE2EAsyncPreparedGitDirBlocksUntilReady
+    e2e_async_test.go:35: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_async_test.go:35: started selected daemon pid=13686 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EAsyncPreparedGitDirBlocksUntilReady (1.68s)
+=== RUN   TestE2EAsyncPreparedGitDirFailureThenRetry
+    e2e_async_test.go:102: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_async_test.go:102: started selected daemon pid=13859 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EAsyncPreparedGitDirFailureThenRetry (3.58s)
+=== RUN   TestE2EGitCleanState
+    e2e_git_test.go:398: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:398: started selected daemon pid=14362 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitCleanState (1.10s)
+=== RUN   TestE2ESelectedBinaryCleanup
+    e2e_git_test.go:428: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:428: started selected daemon pid=14611 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:437: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2ESelectedBinaryCleanup (1.59s)
+=== RUN   TestE2EGitStatusDetectsSameSizeRewriteAfterMtimeRestore
+    e2e_git_test.go:487: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:487: started selected daemon pid=14888 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitStatusDetectsSameSizeRewriteAfterMtimeRestore (1.11s)
+=== RUN   TestE2EGitStatusPorcelain
+    e2e_git_test.go:517: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:517: started selected daemon pid=15135 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitStatusPorcelain (1.09s)
+=== RUN   TestE2EGitRenameTrackedDirectory
+    e2e_git_test.go:557: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:557: started selected daemon pid=15382 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitRenameTrackedDirectory (1.51s)
+=== RUN   TestE2EGitCheckoutBranchSwitch
+    e2e_git_test.go:615: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:615: started selected daemon pid=15688 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitCheckoutBranchSwitch (1.21s)
+=== RUN   TestE2EGitCheckoutConflictKeepsLocalChanges
+    e2e_git_test.go:652: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:652: started selected daemon pid=15957 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitCheckoutConflictKeepsLocalChanges (1.10s)
+=== RUN   TestE2EGitCheckoutRestorePath
+    e2e_git_test.go:695: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:695: started selected daemon pid=16225 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitCheckoutRestorePath (1.09s)
+=== RUN   TestE2EGitMergeAndRebase
+    e2e_git_test.go:712: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:712: started selected daemon pid=16473 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitMergeAndRebase (1.20s)
+=== RUN   TestE2EGitCommitModifyTrackedFile
+    e2e_git_test.go:774: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:774: started selected daemon pid=16767 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitCommitModifyTrackedFile (0.98s)
+=== RUN   TestE2EGitCommitPreservesUnstagedAfterStagedCommit
+    e2e_git_test.go:799: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:799: started selected daemon pid=17028 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitCommitPreservesUnstagedAfterStagedCommit (0.95s)
+=== RUN   TestE2EGitCommitTrackedRename
+    e2e_git_test.go:831: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:831: started selected daemon pid=17285 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitCommitTrackedRename (0.95s)
+=== RUN   TestE2EGitCommitTrackedDelete
+    e2e_git_test.go:859: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:859: started selected daemon pid=17536 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitCommitTrackedDelete (0.96s)
+=== RUN   TestE2EGitCommitExecutableBit
+    e2e_git_test.go:877: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:877: started selected daemon pid=17787 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitCommitExecutableBit (1.46s)
+=== RUN   TestE2EGitCommitSymlink
+    e2e_git_test.go:940: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:940: started selected daemon pid=18116 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitCommitSymlink (1.96s)
+=== RUN   TestE2EGitResetHardCleanAndStash
+    e2e_git_test.go:989: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:989: started selected daemon pid=18525 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitResetHardCleanAndStash (1.27s)
+=== RUN   TestE2EGitPullFastForward
+    e2e_git_test.go:1057: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:1057: started selected daemon pid=18787 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitPullFastForward (1.47s)
+=== RUN   TestE2EGitPush
+    e2e_git_test.go:1088: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_git_test.go:1088: started selected daemon pid=19182 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EGitPush (0.97s)
+=== RUN   TestE2E
+    e2e_test.go:153: using local test repo: file:///tmp/artifact-fs-m0.0EJTTc/tmp/TestE2E3892590340/001/test-repo.git
+    e2e_test.go:163: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_test.go:170: started selected daemon pid=19453 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_test.go:216: mount active at /tmp/artifact-fs-m0.0EJTTc/tmp/TestE2E3892590340/004/e2e-test
+=== RUN   TestE2E/fs/ls_root
+--- PASS: TestE2E/fs/ls_root (0.00s)
+=== RUN   TestE2E/fs/cat_gitfile
+--- PASS: TestE2E/fs/cat_gitfile (0.00s)
+=== RUN   TestE2E/fs/read_tracked_file
+--- PASS: TestE2E/fs/read_tracked_file (0.02s)
+=== RUN   TestE2E/fs/ls_subdir
+--- PASS: TestE2E/fs/ls_subdir (0.00s)
+=== RUN   TestE2E/fs/stat_size
+--- PASS: TestE2E/fs/stat_size (0.01s)
+=== RUN   TestE2E/fs/read_nested
+--- PASS: TestE2E/fs/read_nested (0.01s)
+=== RUN   TestE2E/fs/create_file
+--- PASS: TestE2E/fs/create_file (0.01s)
+=== RUN   TestE2E/fs/mkdir
+--- PASS: TestE2E/fs/mkdir (0.00s)
+=== RUN   TestE2E/fs/write_nested
+--- PASS: TestE2E/fs/write_nested (0.00s)
+=== RUN   TestE2E/fs/rename_nonempty_overlay_directory
+--- PASS: TestE2E/fs/rename_nonempty_overlay_directory (0.00s)
+=== RUN   TestE2E/fs/rename
+--- PASS: TestE2E/fs/rename (0.00s)
+=== RUN   TestE2E/fs/unlink
+--- PASS: TestE2E/fs/unlink (0.00s)
+=== RUN   TestE2E/fs/rmdir
+--- PASS: TestE2E/fs/rmdir (0.00s)
+=== RUN   TestE2E/fs/modify_tracked
+--- PASS: TestE2E/fs/modify_tracked (0.01s)
+=== RUN   TestE2E/fs/rename_tracked
+--- PASS: TestE2E/fs/rename_tracked (0.02s)
+=== RUN   TestE2E/fs/truncate_tracked
+--- PASS: TestE2E/fs/truncate_tracked (0.02s)
+=== RUN   TestE2E/git/log
+--- PASS: TestE2E/git/log (0.00s)
+=== RUN   TestE2E/git/branch
+--- PASS: TestE2E/git/branch (0.00s)
+=== RUN   TestE2E/git/rev-parse
+--- PASS: TestE2E/git/rev-parse (0.00s)
+=== RUN   TestE2E/git/show
+--- PASS: TestE2E/git/show (0.00s)
+=== RUN   TestE2E/git/remote
+--- PASS: TestE2E/git/remote (0.00s)
+=== RUN   TestE2E/git/stash_list
+--- PASS: TestE2E/git/stash_list (0.00s)
+=== RUN   TestE2E/git/diff
+--- PASS: TestE2E/git/diff (0.00s)
+=== RUN   TestE2E/git/add
+--- PASS: TestE2E/git/add (0.01s)
+=== RUN   TestE2E/git/reset
+--- PASS: TestE2E/git/reset (0.11s)
+=== RUN   TestE2E/git/status
+--- PASS: TestE2E/git/status (0.02s)
+=== RUN   TestE2E/git/commit
+--- PASS: TestE2E/git/commit (0.04s)
+--- PASS: TestE2E (1.06s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/cli_move_preserves_tree_and_open_handles
+    e2e_test.go:701: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_test.go:701: started selected daemon pid=19724 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/cli_move_preserves_tree_and_open_handles (0.87s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/recursive_copy_move_and_replace_empty_destination
+    e2e_test.go:834: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_test.go:834: started selected daemon pid=19857 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/recursive_copy_move_and_replace_empty_destination (0.86s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/replace_visible_empty_tracked_destination
+    e2e_test.go:950: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_test.go:950: started selected daemon pid=20038 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/replace_visible_empty_tracked_destination (0.86s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/replace_deleted_tracked_destination
+    e2e_test.go:989: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_test.go:989: started selected daemon pid=20180 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/replace_deleted_tracked_destination (0.86s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/reject_nonempty_destination
+    e2e_test.go:1004: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_test.go:1004: started selected daemon pid=20324 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/reject_nonempty_destination (0.78s)
+=== RUN   TestE2EFilesystemDirectoryMoveWorkflows/native_rename_error_contract
+    e2e_test.go:1031: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_test.go:1031: started selected daemon pid=20456 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows/native_rename_error_contract (0.85s)
+--- PASS: TestE2EFilesystemDirectoryMoveWorkflows (5.08s)
+=== RUN   TestE2EFilesystemDirectoryRenamePersistsAcrossRestart
+    e2e_test.go:539: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_test.go:539: started selected daemon pid=20588 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_test.go:566: started selected daemon pid=20735 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EFilesystemDirectoryRenamePersistsAcrossRestart (1.61s)
+=== RUN   TestE2EFilesystemDirectoryRenameConcurrentAccess
+    e2e_test.go:593: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_test.go:593: started selected daemon pid=20886 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EFilesystemDirectoryRenameConcurrentAccess (1.16s)
+=== RUN   TestE2EVerifiedSource
+    e2e_test.go:1144: mounted E2E implementation: /tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_test.go:1152: started selected daemon pid=21135 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+    e2e_test.go:1308: started selected daemon pid=21269 binary=/tmp/artifact-fs-m0.0EJTTc/artifact-fs-rust
+--- PASS: TestE2EVerifiedSource (3.52s)
+PASS
+ok  	github.com/cloudflare/artifact-fs	39.677s
+verified 25 required top-level tests and all reported subtests; no skips

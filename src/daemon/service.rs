@@ -13,7 +13,6 @@ use crate::{
     fusefs, hydrator,
     model::{OverlayStore, SnapshotStore},
 };
-#[cfg(unix)]
 use std::path::Path;
 #[cfg(unix)]
 use std::sync::Mutex;
@@ -178,12 +177,7 @@ impl Service {
                 "--prepared-gitdir requires --async",
             ));
         }
-        if cfg.prepared_git_dir && !cfg.required_commit.is_empty() {
-            return Err(Error::new(
-                model::ErrorKind::Other,
-                "--prepared-gitdir is not supported with --require-commit",
-            ));
-        }
+        validate_prepared_git_source(&cfg)?;
         if options.asynchronous {
             if cfg.remote_url.trim().is_empty() && !cfg.prepared_git_dir {
                 return Err(Error::new(
@@ -230,14 +224,7 @@ impl Service {
         }
 
         let prepare_ctx = ctx.with_timeout(SYNC_PREPARE_TIMEOUT);
-        let prepare_result = if !registered_cfg.required_commit.is_empty() {
-            Err(Error::new(
-                model::ErrorKind::Other,
-                "fixed-commit/source replacement is not implemented; refusing to mutate the configured Git directory",
-            ))
-        } else {
-            self.prepare_sync_repo(&prepare_ctx, &cfg)
-        };
+        let prepare_result = self.prepare_sync_repo(&prepare_ctx, &cfg);
         let state_ctx = OpContext::detached_with_timeout(PREPARE_STATE_WRITE_TIMEOUT);
         match prepare_result {
             Ok(()) => {
@@ -272,13 +259,14 @@ impl Service {
             if current.config_version != cfg.config_version {
                 return Err(Error::repo_changed("repo config changed"));
             }
-            if cfg.prepared_git_dir {
+            if !cfg.required_commit.is_empty() {
+                self.prepare_fixed_source(ctx, cfg)?;
+            } else if cfg.prepared_git_dir {
                 return Err(Error::new(
                     model::ErrorKind::Other,
                     "--prepared-gitdir requires --async",
                 ));
-            }
-            if cfg.git_dir.exists() && !cfg.remote_url.trim().is_empty() {
+            } else if cfg.git_dir.exists() && !cfg.remote_url.trim().is_empty() {
                 self.git.configure_remote_with_credentials(ctx, cfg)?;
                 self.git
                     .fetch_ref_with_credentials(ctx, cfg, &cfg.fetch_ref)?;
@@ -309,6 +297,28 @@ impl Service {
         })
     }
 
+    fn prepare_fixed_source(&self, ctx: &OpContext, cfg: &model::RepoConfig) -> Result<(), Error> {
+        let source = model::GitStore::prepare_source(
+            &*self.git,
+            ctx,
+            cfg,
+            &model::SourceRequirement {
+                ref_name: cfg.branch.clone(),
+                required_commit: cfg.required_commit.clone(),
+                depth: cfg.history_depth,
+            },
+        )?;
+        validate_prepared_source(cfg, &source)?;
+        if source.acquired
+            || cfg.acquired_ref != source.ref_name
+            || !cfg.acquired_commit.eq_ignore_ascii_case(&source.commit)
+            || cfg.acquired_at.is_none()
+        {
+            self.registry.record_acquisition(ctx, cfg, &source)?;
+        }
+        Ok(())
+    }
+
     /// Mount a closed placeholder and start one cancellable preparation worker.
     pub fn prepare(&self, ctx: &OpContext, name: &str) -> Result<(), Error> {
         #[cfg(not(unix))]
@@ -323,19 +333,7 @@ impl Service {
         {
             ctx.check()?;
             let mut cfg = self.registry.get_repo(ctx, name)?;
-            if !cfg.required_commit.is_empty() {
-                let error = unsupported_source_replacement();
-                self.persist_prepare_failure(ctx, &cfg, &error)?;
-                return Err(error);
-            }
-            if cfg.prepared_git_dir {
-                let error = Error::new(
-                    model::ErrorKind::Other,
-                    "prepared Git directory preparation is not implemented in this runtime slice",
-                );
-                self.persist_prepare_failure(ctx, &cfg, &error)?;
-                return Err(error);
-            }
+            validate_prepared_git_source(&cfg)?;
             if self
                 .runtimes
                 .lock()
@@ -518,14 +516,9 @@ impl Service {
                             worker_runtime.gate.mark_failed(Some(error.clone()));
                             worker_runtime.hydrator.stop();
                             worker_runtime.sizes.stop();
-                            let unmount_error = worker_runtime.mounted.unmount().err();
-                            match (status_error, unmount_error) {
-                                (Some(status), Some(unmount)) => {
-                                    Err(Error::combine(Error::combine(error, status), unmount))
-                                }
-                                (Some(status), None) => Err(Error::combine(error, status)),
-                                (None, Some(unmount)) => Err(Error::combine(error, unmount)),
-                                (None, None) => Err(error),
+                            match status_error {
+                                Some(status) => Err(Error::combine(error, status)),
+                                None => Err(error),
                             }
                         }
                     }
@@ -696,18 +689,6 @@ impl Service {
     pub fn request_prepare(&self, ctx: &OpContext, name: &str) -> Result<(), Error> {
         ctx.check()?;
         let cfg = self.registry.get_repo(ctx, name)?;
-        if !cfg.required_commit.is_empty() {
-            return Err(Error::new(
-                model::ErrorKind::Other,
-                "fixed-commit/source replacement is not implemented; refusing to mutate the configured Git directory",
-            ));
-        }
-        if cfg.prepared_git_dir {
-            return Err(Error::new(
-                model::ErrorKind::Other,
-                "prepared Git directory preparation is not implemented",
-            ));
-        }
         if auth::has_inline_credentials(&cfg.remote_url) {
             return Err(Error::new(
                 model::ErrorKind::Other,
@@ -795,11 +776,23 @@ impl Service {
         ctx: &OpContext,
         cfg: &model::RepoConfig,
     ) -> Result<(), Error> {
-        if !cfg.required_commit.is_empty() || cfg.prepared_git_dir {
-            return Err(unsupported_source_replacement());
-        }
+        validate_prepared_git_source(cfg)?;
+        validate_source_receipt(cfg)?;
         let mut cfg = cfg.clone();
         self.fill_paths(&mut cfg);
+        if !cfg.required_commit.is_empty() {
+            let source = model::GitStore::prepare_source(
+                &*self.git,
+                ctx,
+                &cfg,
+                &model::SourceRequirement {
+                    ref_name: cfg.branch.clone(),
+                    required_commit: cfg.required_commit.clone(),
+                    depth: cfg.history_depth,
+                },
+            )?;
+            validate_prepared_source(&cfg, &source)?;
+        }
         if is_mounted(&cfg.mount_path) {
             return Err(Error::new(
                 model::ErrorKind::Other,
@@ -817,6 +810,7 @@ impl Service {
             // persisted snapshot up to the current Git HEAD before mounting it.
             let (current_head, current_reference) =
                 model::GitStore::resolve_head(&*self.git, ctx, &cfg)?;
+            validate_source_head(&cfg, &current_head)?;
             if current_head != head || current_reference != reference {
                 if current_head != head {
                     let nodes =
@@ -1020,6 +1014,8 @@ impl Service {
             if status.state == STATE_MOUNTED && !is_mounted(&cfg.mount_path) {
                 status.state = STATE_UNMOUNTED.to_owned();
             }
+            apply_blob_cache_stats(&mut status, &cfg.blob_cache_dir);
+            apply_overlay_status(ctx, &mut status, &cfg);
             return Ok(status);
         }
         let mut status = model::RepoRuntimeState {
@@ -1051,7 +1047,8 @@ impl Service {
         } else {
             "pending".to_owned()
         };
-        if let Ok(fetch_head) = std::fs::metadata(cfg.git_dir.join("FETCH_HEAD"))
+        if !cfg.remote_refresh_disabled
+            && let Ok(fetch_head) = std::fs::metadata(cfg.git_dir.join("FETCH_HEAD"))
             && let Ok(modified) = fetch_head.modified()
             && (cfg.required_commit.is_empty()
                 || cfg
@@ -1071,6 +1068,8 @@ impl Service {
                 let _ = snapshot.close();
             }
         }
+        apply_blob_cache_stats(&mut status, &cfg.blob_cache_dir);
+        apply_overlay_status(ctx, &mut status, &cfg);
         Ok(status)
     }
 
@@ -1758,6 +1757,52 @@ fn runtime_status(
     }
 }
 
+fn apply_blob_cache_stats(status: &mut model::RepoRuntimeState, cache_dir: &Path) {
+    fn visit(path: &Path, count: &mut i64, bytes: &mut i64) {
+        let Ok(entries) = std::fs::read_dir(path) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let Ok(metadata) = entry.metadata() else {
+                continue;
+            };
+            if metadata.is_dir() {
+                visit(&path, count, bytes);
+            } else if metadata.is_file()
+                && matches!(entry.file_name().to_str().map(str::len), Some(40 | 64))
+                && entry
+                    .file_name()
+                    .to_str()
+                    .is_some_and(|name| name.bytes().all(|byte| byte.is_ascii_hexdigit()))
+            {
+                *count += 1;
+                *bytes += metadata.len() as i64;
+            }
+        }
+    }
+
+    let mut count = 0;
+    let mut bytes = 0;
+    visit(cache_dir, &mut count, &mut bytes);
+    status.hydrated_blob_count = count;
+    status.hydrated_blob_bytes = bytes;
+}
+
+fn apply_overlay_status(
+    ctx: &OpContext,
+    status: &mut model::RepoRuntimeState,
+    cfg: &model::RepoConfig,
+) {
+    if !cfg.overlay_db_path.exists() {
+        return;
+    }
+    if let Ok(overlay) = crate::overlay::Store::open(ctx, cfg) {
+        status.dirty_overlay = overlay.dirty_count(ctx).is_ok_and(|count| count > 0);
+        let _ = overlay.close();
+    }
+}
+
 #[cfg(unix)]
 fn on_head_changed(
     ctx: &OpContext,
@@ -1978,21 +2023,36 @@ impl PrepareDeps {
         runtime: &RepoRuntime,
     ) -> Result<(), Error> {
         ctx.check()?;
-        if !cfg.required_commit.is_empty() {
-            return Err(unsupported_source_replacement());
-        }
-        if cfg.prepared_git_dir {
-            return Err(Error::new(
-                model::ErrorKind::Other,
-                "prepared Git directory preparation is not implemented in this runtime slice",
-            ));
-        }
         with_repo_lock_at(&self.root, ctx, &cfg.name, ".prepare.lock", || {
             let current = self.registry.get_repo(ctx, &cfg.name)?;
             if current.config_version != cfg.config_version {
                 return Err(Error::repo_changed("repo config changed"));
             }
-            if cfg.git_dir.exists() && !cfg.remote_url.trim().is_empty() {
+            if !cfg.required_commit.is_empty() {
+                let source = model::GitStore::prepare_source(
+                    &*self.git,
+                    ctx,
+                    cfg,
+                    &model::SourceRequirement {
+                        ref_name: cfg.branch.clone(),
+                        required_commit: cfg.required_commit.clone(),
+                        depth: cfg.history_depth,
+                    },
+                )?;
+                validate_prepared_source(cfg, &source)?;
+                if source.acquired
+                    || cfg.acquired_ref != source.ref_name
+                    || !cfg.acquired_commit.eq_ignore_ascii_case(&source.commit)
+                    || cfg.acquired_at.is_none()
+                {
+                    self.registry.record_acquisition(ctx, cfg, &source)?;
+                }
+            } else if cfg.prepared_git_dir {
+                model::GitStore::validate_prepared_git_dir(&*self.git, ctx, cfg)?;
+                model::GitStore::fetch_ref_noninteractive(&*self.git, ctx, cfg, &cfg.fetch_ref)?;
+                model::GitStore::prepare_fetched_branch(&*self.git, ctx, cfg, &cfg.fetch_ref)?;
+                self.git.ensure_index_initialized(ctx, cfg)?;
+            } else if cfg.git_dir.exists() && !cfg.remote_url.trim().is_empty() {
                 self.git.configure_remote_with_credentials(ctx, cfg)?;
                 self.git
                     .fetch_ref_with_credentials(ctx, cfg, &cfg.fetch_ref)?;
@@ -2148,12 +2208,60 @@ fn now_unix_nanos() -> i64 {
         .min(i64::MAX as u128) as i64
 }
 
-#[cfg(unix)]
-fn unsupported_source_replacement() -> Error {
-    Error::new(
-        model::ErrorKind::Other,
-        "fixed-commit/source replacement is not implemented; refusing to mutate the configured Git directory",
-    )
+fn validate_prepared_source(
+    cfg: &model::RepoConfig,
+    source: &model::PreparedSource,
+) -> Result<(), Error> {
+    if !source.verified
+        || source.ref_name != cfg.branch
+        || !source.commit.eq_ignore_ascii_case(&cfg.required_commit)
+    {
+        return Err(Error::new(
+            model::ErrorKind::Other,
+            "fixed source preparation did not verify the required commit",
+        ));
+    }
+    Ok(())
+}
+
+// A supplied Git directory may contain local branches and staged changes.
+// Fixed-source acquisition replaces the directory, so reject the combination
+// both at registration and when reopening configurations saved by older Rust builds.
+fn validate_prepared_git_source(cfg: &model::RepoConfig) -> Result<(), Error> {
+    if cfg.prepared_git_dir && !cfg.required_commit.is_empty() {
+        return Err(Error::new(
+            model::ErrorKind::Other,
+            "--prepared-gitdir is not supported with --require-commit",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_source_receipt(cfg: &model::RepoConfig) -> Result<(), Error> {
+    if cfg.required_commit.is_empty() {
+        return Ok(());
+    }
+    if cfg.acquired_ref != cfg.branch
+        || !cfg
+            .acquired_commit
+            .eq_ignore_ascii_case(&cfg.required_commit)
+        || cfg.acquired_at.is_none()
+    {
+        return Err(Error::not_ready(
+            "required source commit has no matching acquisition receipt",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_source_head(cfg: &model::RepoConfig, head: &str) -> Result<(), Error> {
+    if !cfg.required_commit.is_empty() && !head.eq_ignore_ascii_case(&cfg.required_commit) {
+        return Err(Error::new(
+            model::ErrorKind::Other,
+            "Git HEAD does not match the required source commit",
+        ));
+    }
+    Ok(())
 }
 
 fn normalize_source_config(cfg: &mut model::RepoConfig) -> Result<(), Error> {
@@ -2688,7 +2796,7 @@ mod tests {
     }
 
     #[test]
-    fn request_prepare_rejects_unsupported_sources_without_changing_registry() {
+    fn request_prepare_accepts_fixed_source_and_persists_fresh_state() {
         let temp = tempfile::tempdir().unwrap();
         let service = service(temp.path());
         let mut cfg = config();
@@ -2701,16 +2809,15 @@ mod tests {
             .add_repo(&OpContext::background(), cfg.clone())
             .unwrap();
 
-        let error = service
+        service
             .request_prepare(&OpContext::background(), "repo")
-            .unwrap_err();
-        assert!(error.to_string().contains("refusing to mutate"));
+            .unwrap();
         let stored = service
             .registry
             .get_repo(&OpContext::background(), "repo")
             .unwrap();
-        assert_eq!(stored.prepare_state, model::PREPARE_STATE_READY);
-        assert_eq!(stored.config_version, cfg.config_version);
+        assert_eq!(stored.prepare_state, model::PREPARE_STATE_PREPARING);
+        assert_ne!(stored.config_version, cfg.config_version);
         assert!(!stored.git_dir.exists());
         service.close().unwrap();
     }
@@ -2870,7 +2977,7 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn async_add_rejects_inline_credentials_and_fixed_commit_is_rejected_before_git_mutation() {
+    fn async_add_rejects_inline_credentials_and_accepts_fixed_sources() {
         let temp = tempfile::tempdir().unwrap();
         let service = service(temp.path());
         let mut credentialed = config();
@@ -2895,47 +3002,168 @@ mod tests {
             .unwrap_err();
         assert!(error.to_string().contains("--remote is required"));
 
-        let mut prepared = config();
-        prepared.prepared_git_dir = true;
-        prepared.required_commit = "0123456789012345678901234567890123456789".into();
-        prepared.git_dir = PathBuf::from("explicit-git-dir");
-        let error = service
+        let mut fixed = config();
+        fixed.required_commit = "0123456789012345678901234567890123456789".into();
+        service
             .add_repo_with_options(
                 &OpContext::background(),
-                prepared,
+                fixed,
                 AddRepoOptions { asynchronous: true },
             )
-            .unwrap_err();
-        assert!(
-            error
-                .to_string()
-                .contains("not supported with --require-commit")
+            .unwrap();
+        let stored = service
+            .registry
+            .get_repo(&OpContext::background(), "repo")
+            .unwrap();
+        assert_eq!(stored.prepare_state, model::PREPARE_STATE_PREPARING);
+        assert_eq!(
+            stored.required_commit,
+            "0123456789012345678901234567890123456789"
         );
 
-        let mut fixed = config();
-        fixed.remote_url = "https://example.test/org/repo.git".into();
-        fixed.required_commit = "0123456789012345678901234567890123456789".into();
-        fixed.git_dir = temp.path().join("configured-git-dir");
-        let error = service
-            .add_repo(&OpContext::background(), fixed.clone())
-            .unwrap_err();
+        service.close().unwrap();
+    }
+
+    #[cfg(unix)]
+    fn prepared_fixed_source_fixture() -> (tempfile::TempDir, RepoConfig) {
+        let (temp, remote) = local_bare_remote();
+        let work = temp.path().join("work");
+        run_git(&work, &["branch", "local-work"]);
+        std::fs::write(work.join("tracked.txt"), "staged local version\n").unwrap();
+        run_git(&work, &["add", "tracked.txt"]);
+        let mut cfg = config();
+        cfg.remote_url = remote.to_string_lossy().into_owned();
+        cfg.git_dir = work.join(".git");
+        cfg.prepared_git_dir = true;
+        cfg.required_commit = git_output(&work, &["rev-parse", "HEAD"]).trim().to_owned();
+        (temp, cfg)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn async_add_rejects_prepared_fixed_source_without_changing_git_state() {
+        let (temp, cfg) = prepared_fixed_source_fixture();
+        let service = service(&temp.path().join("state"));
+        let original_index = std::fs::read(cfg.git_dir.join("index")).unwrap();
+        let original_refs = git_output(&cfg.git_dir, &["show-ref"]);
+        let result = service.add_repo_with_options(
+            &OpContext::background(),
+            cfg.clone(),
+            AddRepoOptions { asynchronous: true },
+        );
+        assert_eq!(
+            std::fs::read(cfg.git_dir.join("index")).unwrap(),
+            original_index
+        );
+        assert_eq!(git_output(&cfg.git_dir, &["show-ref"]), original_refs);
         assert!(
-            error
-                .to_string()
-                .contains("fixed-commit/source replacement"),
-            "unexpected fixed-commit error: {error:?}"
+            service
+                .list_repos(&OpContext::background())
+                .unwrap()
+                .is_empty()
         );
         assert!(
-            !fixed.git_dir.exists(),
-            "fixed-commit rejection mutated git dir"
+            result
+                .unwrap_err()
+                .message()
+                .contains("not supported with --require-commit")
         );
-        let status = service.status(&OpContext::background(), "repo").unwrap();
-        assert_eq!(status.state, model::PREPARE_STATE_FAILED);
+        service.close().unwrap();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn persisted_prepared_fixed_source_is_rejected_before_async_preparation() {
+        let (temp, mut cfg) = prepared_fixed_source_fixture();
+        let service = service(&temp.path().join("state"));
+        service.prepare_config_defaults(&mut cfg).unwrap();
+        cfg.prepare_state = model::PREPARE_STATE_PREPARING.into();
+        cfg.config_version = "old-rust-config".into();
+        let ctx = OpContext::background();
+        service.registry.add_repo(&ctx, cfg.clone()).unwrap();
+        let original_index = std::fs::read(cfg.git_dir.join("index")).unwrap();
+        let original_refs = git_output(&cfg.git_dir, &["show-ref"]);
+
+        let result = service.prepare(&ctx, &cfg.name).and_then(|()| {
+            service.wait_prepare(&ctx.with_timeout(Duration::from_secs(10)), &cfg.name)
+        });
+        service.close().unwrap();
+        assert_eq!(
+            std::fs::read(cfg.git_dir.join("index")).unwrap(),
+            original_index
+        );
+        assert_eq!(git_output(&cfg.git_dir, &["show-ref"]), original_refs);
         assert!(
-            status
-                .prepare_error
-                .contains("fixed-commit/source replacement")
+            result
+                .unwrap_err()
+                .message()
+                .contains("not supported with --require-commit")
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn persisted_prepared_fixed_source_is_rejected_before_ready_mount() {
+        let (temp, mut cfg) = prepared_fixed_source_fixture();
+        let service = service(&temp.path().join("state"));
+        service.prepare_config_defaults(&mut cfg).unwrap();
+        cfg.prepare_state = model::PREPARE_STATE_READY.into();
+        cfg.config_version = "old-rust-config".into();
+        cfg.acquired_ref = cfg.branch.clone();
+        cfg.acquired_commit = cfg.required_commit.clone();
+        cfg.acquired_at = Some(std::time::SystemTime::now());
+        let ctx = OpContext::background();
+        service.registry.add_repo(&ctx, cfg.clone()).unwrap();
+        let original_head = std::fs::read(cfg.git_dir.join("HEAD")).unwrap();
+        let original_index = std::fs::read(cfg.git_dir.join("index")).unwrap();
+        let original_refs = git_output(&cfg.git_dir, &["show-ref"]);
+
+        let result = service.mount_ready_repo(&ctx, &cfg);
+        service.close().unwrap();
+        assert_eq!(
+            std::fs::read(cfg.git_dir.join("HEAD")).unwrap(),
+            original_head
+        );
+        assert_eq!(
+            std::fs::read(cfg.git_dir.join("index")).unwrap(),
+            original_index
+        );
+        assert_eq!(git_output(&cfg.git_dir, &["show-ref"]), original_refs);
+        assert!(
+            result
+                .unwrap_err()
+                .message()
+                .contains("not supported with --require-commit")
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sync_add_prepares_fixed_source_and_persists_receipt() {
+        let (temp, remote) = local_bare_remote();
+        let work = temp.path().join("work");
+        let commit = git_output(&work, &["rev-parse", "HEAD"]).trim().to_owned();
+        let state_root = temp.path().join("state");
+        let service = service(&state_root);
+        let mut cfg = config();
+        cfg.remote_url = remote.to_string_lossy().into_owned();
+        cfg.required_commit = commit.clone();
+        service.add_repo(&OpContext::background(), cfg).unwrap();
+
+        let stored = service
+            .registry
+            .get_repo(&OpContext::background(), "repo")
+            .unwrap();
+        assert_eq!(stored.prepare_state, model::PREPARE_STATE_READY);
+        assert_eq!(stored.acquired_ref, "refs/heads/main");
+        assert_eq!(stored.acquired_commit, commit);
+        assert!(stored.acquired_at.is_some());
+        let (head, reference) =
+            model::GitStore::resolve_head(&*service.git, &OpContext::background(), &stored)
+                .unwrap();
+        assert_eq!(head, stored.required_commit);
+        assert_eq!(reference, "refs/heads/main");
+        service.close().unwrap();
     }
 
     #[cfg(unix)]
@@ -3310,7 +3538,7 @@ mod tests {
 
     #[cfg(target_os = "linux")]
     #[test]
-    fn failed_async_prepare_persists_redacted_state_and_unmounts_placeholder() {
+    fn failed_async_prepare_persists_redacted_state_and_keeps_closed_placeholder() {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().join("state");
         let service = service(&root);
@@ -3336,10 +3564,18 @@ mod tests {
         let status = service.status(&OpContext::background(), "repo").unwrap();
         assert_eq!(status.state, model::PREPARE_STATE_FAILED);
         assert!(!status.prepare_error.contains("super-secret-remote"));
-        assert!(!super::is_mounted(&mount_root.join("repo")));
+        assert!(super::is_mounted(&mount_root.join("repo")));
+        assert!(
+            std::fs::read_dir(mount_root.join("repo"))
+                .unwrap()
+                .next()
+                .unwrap()
+                .is_err()
+        );
         service
             .unmount_repo(&OpContext::background(), "repo")
             .unwrap();
+        assert!(!super::is_mounted(&mount_root.join("repo")));
     }
 
     #[cfg(target_os = "linux")]

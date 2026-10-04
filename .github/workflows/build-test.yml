@@ -3,6 +3,13 @@ name: Build & Test
 on:
   push:
     branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      extended_tests:
+        description: Run longer filesystem stress and comparable mounted benchmarks
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -76,6 +83,65 @@ jobs:
             -test.run '^TestE2E' \
             -test.timeout=20m \
             -test.v
+
+  rust-migration:
+    name: Rust migration (${{ matrix.suite }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [checks, selected, reliability]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up FUSE
+        run: |
+          if [ ! -e /dev/fuse ]; then
+            sudo modprobe fuse
+          fi
+          test -c /dev/fuse
+
+      - name: Run the same supervised suite used locally
+        shell: pwsh
+        run: ./tests/docker/run-local.ps1 -Suite '${{ matrix.suite }}' -ArtifactsDirectory 'test-results/${{ matrix.suite }}' -TimeoutSeconds 2100
+
+      - name: Retain reports, failure traces, and test inventories
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: artifact-fs-${{ matrix.suite }}
+          path: test-results/${{ matrix.suite }}
+          if-no-files-found: error
+          retention-days: 7
+
+  rust-extended:
+    name: Rust comparison (${{ matrix.suite }})
+    if: github.event_name == 'workflow_dispatch' && inputs.extended_tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [stress, benchmark]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up FUSE
+        run: |
+          if [ ! -e /dev/fuse ]; then sudo modprobe fuse; fi
+          test -c /dev/fuse
+      - name: Run opt-in comparison
+        shell: pwsh
+        run: ./tests/docker/run-local.ps1 -Suite '${{ matrix.suite }}' -ArtifactsDirectory 'test-results/${{ matrix.suite }}' -TimeoutSeconds 3000
+      - name: Retain comparison measurements and traces
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: artifact-fs-${{ matrix.suite }}
+          path: test-results/${{ matrix.suite }}
+          if-no-files-found: error
+          retention-days: 7
 
   container-examples:
     runs-on: ubuntu-latest

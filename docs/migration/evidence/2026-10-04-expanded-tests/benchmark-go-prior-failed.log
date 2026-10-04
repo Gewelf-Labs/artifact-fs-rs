@@ -1,0 +1,15 @@
+=== RUN   TestComparisonBenchmark
+    e2e_comparison_test.go:260: mounted E2E implementation: /tmp/artifact-fs-go
+    e2e_comparison_test.go:282: mounted E2E implementation: /tmp/artifact-fs-go
+    e2e_comparison_test.go:282: started selected daemon pid=12904 binary=/tmp/artifact-fs-go
+    e2e_comparison_test.go:304: open /tmp/artifact-fs-e2e-mount-1509292984/e2e-test/comparison-corpus/001.bin: input/output error
+    e2e_comparison_test.go:234: comparison report: /tmp/comparison-final/comparison-benchmark-go-1648613472.json
+--- FAIL: TestComparisonBenchmark (4.69s)
+FAIL
+FAIL	github.com/cloudflare/artifact-fs	4.698s
+FAIL
+=== RUN   TestComparisonBenchmark
+    e2e_comparison_test.go:260: mounted E2E implementation: /tmp/artifact-fs-rust
+    e2e_comparison_test.go:282: mounted E2E implementation: /tmp/artifact-fs-rust
+    e2e_comparison_test.go:282: started selected daemon pid=13703 binary=/tmp/artifact-fs-rust
+
