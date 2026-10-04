@@ -8,7 +8,7 @@ use crate::{
 };
 use std::{
     collections::{HashSet, VecDeque},
-    fs::{self, File, Metadata},
+    fs::{self, File},
     io::Read,
     path::{Path, PathBuf},
     sync::{Arc, Condvar, Mutex, mpsc},
@@ -223,8 +223,8 @@ impl Service {
     ) -> Result<Option<i64>, Error> {
         validate_cache_inner(&self.inner, ctx, repo, node, path)
     }
-    fn is_verified(&self, key: &Key, meta: &Metadata) -> bool {
-        is_verified_inner(&self.inner, key, meta)
+    fn is_verified(&self, key: &Key, file: &File) -> Result<bool, Error> {
+        Ok(is_verified_inner(&self.inner, key, identity(file)?))
     }
 }
 fn validate_cache_inner(
@@ -234,20 +234,22 @@ fn validate_cache_inner(
     node: &BaseNode,
     path: &Path,
 ) -> Result<Option<i64>, Error> {
-    let meta = match fs::metadata(path) {
-        Ok(m) => m,
+    let file = match File::open(path) {
+        Ok(file) => file,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(e.into()),
     };
+    let meta = file.metadata()?;
     if node.size_state == SizeState::Known && meta.len() as i64 != node.size_bytes {
         clear_verified_inner(inner, &Key(repo.id.clone(), node.object_oid.clone()));
         return Ok(None);
     }
     let key = Key(repo.id.clone(), node.object_oid.clone());
-    if is_verified_inner(inner, &key, &meta) {
+    let file_identity = identity(&file)?;
+    if is_verified_inner(inner, &key, file_identity) {
         return Ok(Some(meta.len() as i64));
     }
-    let valid = match verify_once_inner(inner, ctx, repo, node, path, identity(&meta)) {
+    let valid = match verify_once_inner(inner, ctx, repo, node, path, file_identity) {
         Ok(valid) => valid,
         Err(e)
             if e.is_cancelled()
@@ -261,12 +263,14 @@ fn validate_cache_inner(
     if !valid {
         return Ok(None);
     }
-    let after = match fs::metadata(path) {
-        Ok(m) => m,
+    let after_file = match File::open(path) {
+        Ok(file) => file,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(e.into()),
     };
-    if identity(&after) != identity(&meta) {
+    let after = after_file.metadata()?;
+    let after_identity = identity(&after_file)?;
+    if after_identity != file_identity {
         clear_verified_inner(inner, &key);
         return Ok(None);
     }
@@ -275,7 +279,7 @@ fn validate_cache_inner(
         .lock()
         .unwrap()
         .verified
-        .insert(key, identity(&after));
+        .insert(key, after_identity);
     Ok(Some(after.len() as i64))
 }
 fn verify_once_inner(
@@ -313,9 +317,8 @@ fn verify_once_inner(
 fn clear_verified_inner(inner: &Inner, key: &Key) {
     inner.state.lock().unwrap().verified.remove(key);
 }
-fn is_verified_inner(inner: &Inner, key: &Key, meta: &Metadata) -> bool {
+fn is_verified_inner(inner: &Inner, key: &Key, current: Identity) -> bool {
     let mut state = inner.state.lock().unwrap();
-    let current = identity(meta);
     match state.verified.get(key) {
         Some(previous) if *previous == current => true,
         Some(_) => {
@@ -345,8 +348,8 @@ fn verification_worker(inner: Arc<Inner>) {
             .verify_blob(&ctx, &job.repo, &job.oid, &job.path)
             .and_then(|ok| {
                 if ok {
-                    let current = fs::metadata(&job.path)?;
-                    if identity(&current) != job.file_identity {
+                    let current = File::open(&job.path)?;
+                    if identity(&current)? != job.file_identity {
                         return Ok(false);
                     }
                 }
@@ -394,7 +397,7 @@ impl model::Hydrator for Service {
         loop {
             let (path, size) = self.ensure(c, r, n)?;
             let file = File::open(path)?;
-            if self.is_verified(&key, &file.metadata()?) {
+            if self.is_verified(&key, &file)? {
                 return Ok((file, size));
             }
             drop(file);
@@ -426,7 +429,7 @@ impl model::Hydrator for Service {
                 return self.inner.git.read_blob(c, r, &n.object_oid, max);
             };
             let mut file = File::open(&path)?;
-            if !self.is_verified(&key, &file.metadata()?) {
+            if !self.is_verified(&key, &file)? {
                 continue;
             }
             return read_bounded(&mut file, size, max);
@@ -442,32 +445,114 @@ struct Identity {
     modified: Option<SystemTime>,
     platform: (u64, u64),
 }
-#[cfg(unix)]
-fn identity(m: &Metadata) -> Identity {
-    use std::os::unix::fs::MetadataExt;
-    Identity {
-        len: m.len(),
-        modified: m.modified().ok(),
-        platform: (m.dev(), m.ino()),
+fn identity(file: &File) -> std::io::Result<Identity> {
+    let metadata = file.metadata()?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        Ok(Identity {
+            len: metadata.len(),
+            modified: metadata.modified().ok(),
+            platform: (metadata.dev(), metadata.ino()),
+        })
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::Storage::FileSystem::{
+            BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle,
+        };
+
+        let mut info = BY_HANDLE_FILE_INFORMATION::default();
+        let result = unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) };
+        if result == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let file_index = ((info.nFileIndexHigh as u64) << 32) | info.nFileIndexLow as u64;
+        Ok(Identity {
+            len: metadata.len(),
+            modified: metadata.modified().ok(),
+            platform: (info.dwVolumeSerialNumber as u64, file_index),
+        })
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        Ok(Identity {
+            len: metadata.len(),
+            modified: metadata.modified().ok(),
+            platform: (0, 0),
+        })
     }
 }
-#[cfg(windows)]
-fn identity(m: &Metadata) -> Identity {
-    use std::os::windows::fs::MetadataExt;
-    Identity {
-        len: m.len(),
-        modified: m.modified().ok(),
-        platform: (m.creation_time(), m.file_attributes() as u64),
+
+#[cfg(all(test, windows))]
+mod windows_cache_identity_tests {
+    use super::*;
+    use std::os::windows::{fs::MetadataExt, io::AsRawHandle};
+    use windows_sys::Win32::{Foundation::FILETIME, Storage::FileSystem::SetFileTime};
+
+    fn filetime(value: u64) -> FILETIME {
+        FILETIME {
+            dwLowDateTime: value as u32,
+            dwHighDateTime: (value >> 32) as u32,
+        }
+    }
+
+    #[test]
+    fn replacement_with_matching_timestamps_and_attributes_has_new_identity() {
+        let temp = tempfile::tempdir().unwrap();
+        let original = temp.path().join("original");
+        let replacement = temp.path().join("replacement");
+        let displaced = temp.path().join("displaced");
+        fs::write(&original, b"same-size").unwrap();
+        fs::write(&replacement, b"different").unwrap();
+
+        let original_file = File::open(&original).unwrap();
+        let original_meta = fs::metadata(&original).unwrap();
+        let original_identity = identity(&original_file).unwrap();
+        drop(original_file);
+        let replacement_file = std::fs::OpenOptions::new()
+            .write(true)
+            .open(&replacement)
+            .unwrap();
+        let created = filetime(original_meta.creation_time());
+        let modified = filetime(original_meta.last_write_time());
+        let result = unsafe {
+            SetFileTime(
+                replacement_file.as_raw_handle(),
+                &created,
+                std::ptr::null(),
+                &modified,
+            )
+        };
+        assert_ne!(result, 0, "SetFileTime should preserve source timestamps");
+        drop(replacement_file);
+
+        let replacement_meta = fs::metadata(&replacement).unwrap();
+        assert_eq!(original_meta.len(), replacement_meta.len());
+        assert_eq!(
+            original_meta.creation_time(),
+            replacement_meta.creation_time()
+        );
+        assert_eq!(
+            original_meta.last_write_time(),
+            replacement_meta.last_write_time()
+        );
+        assert_eq!(
+            original_meta.file_attributes(),
+            replacement_meta.file_attributes()
+        );
+        fs::rename(&original, &displaced).unwrap();
+        fs::rename(&replacement, &original).unwrap();
+        let replacement_file = File::open(&original).unwrap();
+        assert_ne!(
+            identity(&replacement_file).unwrap(),
+            original_identity,
+            "distinct same-metadata files must not share a cache identity"
+        );
     }
 }
-#[cfg(not(any(unix, windows)))]
-fn identity(m: &Metadata) -> Identity {
-    Identity {
-        len: m.len(),
-        modified: m.modified().ok(),
-        platform: (0, 0),
-    }
-}
+
 fn key_string(k: &Key) -> String {
     format!("{}:{}", k.0.0, k.1)
 }
@@ -614,16 +699,18 @@ fn worker(inner: Arc<Inner>) {
             let size = inner
                 .git
                 .blob_to_cache(&ctx, &repo, &task.object_oid, &path)?;
-            let meta = fs::metadata(&path)?;
+            let file = File::open(&path)?;
+            let meta = file.metadata()?;
             if meta.len() as i64 != size {
                 return Err(Error::new(ErrorKind::Other, "hydrated blob size mismatch"));
             }
+            let file_identity = identity(&file)?;
             inner
                 .state
                 .lock()
                 .unwrap()
                 .verified
-                .insert(key.clone(), identity(&meta));
+                .insert(key.clone(), file_identity);
             Ok((path.clone(), size))
         })();
         let (callback, completion, waiters) = {
@@ -1184,7 +1271,7 @@ mod concurrency_tests {
         ) = gated_fixture();
         let cache = repo.blob_cache_dir.join(&node.object_oid);
         fs::write(&cache, b"bytes").unwrap();
-        let before = identity(&fs::metadata(&cache).unwrap());
+        let before = identity(&File::open(&cache).unwrap()).unwrap();
         let service = Arc::new(Service::new(
             git.clone(),
             Logger::new(Box::new(std::io::sink())),
@@ -1209,7 +1296,7 @@ mod concurrency_tests {
             .unwrap();
         drop(handle);
         fs::rename(&replacement, &cache).unwrap();
-        assert_ne!(identity(&fs::metadata(&cache).unwrap()), before);
+        assert_ne!(identity(&File::open(&cache).unwrap()).unwrap(), before);
         verify_release.send(()).unwrap();
         assert_eq!(checking.join().unwrap().unwrap(), None);
         assert_eq!(git.verifies.load(Ordering::SeqCst), 1);
