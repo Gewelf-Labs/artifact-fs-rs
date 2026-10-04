@@ -1,5 +1,7 @@
 //! Repository lifecycle service.
 
+#[cfg(unix)]
+use crate::registry::LifecycleAction;
 use crate::{
     auth, gitstore,
     logging::Logger,
@@ -32,6 +34,16 @@ const STATE_MOUNTED: &str = "mounted";
 const STATE_UNMOUNTED: &str = "unmounted";
 const SYNC_PREPARE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 const PREPARE_STATE_WRITE_TIMEOUT: Duration = Duration::from_secs(5);
+#[cfg(unix)]
+const LIFECYCLE_WAIT_TIMEOUT: Duration = Duration::from_secs(30);
+#[cfg(unix)]
+const LIFECYCLE_REQUEST_TTL: Duration = Duration::from_secs(90);
+#[cfg(unix)]
+const LIFECYCLE_COMMAND_TIMEOUT: Duration = Duration::from_secs(25);
+#[cfg(unix)]
+const LIFECYCLE_COMMAND_LEASE: Duration = Duration::from_secs(30);
+#[cfg(unix)]
+const LIFECYCLE_POLL_INTERVAL: Duration = Duration::from_millis(100);
 #[cfg(unix)]
 const ASYNC_PREPARE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 static CONFIG_VERSION_SEQUENCE: AtomicU64 = AtomicU64::new(0);
@@ -619,22 +631,62 @@ impl Service {
                 .unwrap_or_else(|p| p.into_inner())
                 .get(&cfg.id)
                 .cloned();
-            let Some(runtime) = runtime else {
-                return if is_mounted(&cfg.mount_path) {
-                    Err(Error::new(
+            if let Some(runtime) = runtime {
+                stop_runtime(runtime)?;
+                self.runtimes
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .remove(&cfg.id);
+                self.registry.set_mount_intent(ctx, &cfg, false)
+            } else {
+                if self.daemon_is_running()? {
+                    return self.enqueue_lifecycle_and_wait(ctx, &cfg, LifecycleAction::Unmount);
+                }
+                if is_mounted(&cfg.mount_path) {
+                    return Err(Error::new(
                         model::ErrorKind::Other,
-                        "repository is mounted without a managed runtime",
-                    ))
-                } else {
-                    Ok(())
-                };
-            };
-            stop_runtime(runtime)?;
-            self.runtimes
+                        "repository mount has no active daemon owner",
+                    ));
+                }
+                self.registry.set_mount_intent(ctx, &cfg, false)
+            }
+        }
+    }
+
+    /// Ask the daemon that owns repository mounts to restart this repo and wait
+    /// for a durable acknowledgement of the request.
+    pub fn remount_repo(&self, ctx: &OpContext, name: &str) -> Result<(), Error> {
+        #[cfg(not(unix))]
+        {
+            let _ = (ctx, name);
+            Err(Error::new(
+                model::ErrorKind::Other,
+                "FUSE remount is unsupported on this platform",
+            ))
+        }
+        #[cfg(unix)]
+        {
+            let cfg = self.registry.get_repo(ctx, name)?;
+            let managed = self
+                .runtimes
                 .lock()
                 .unwrap_or_else(|p| p.into_inner())
-                .remove(&cfg.id);
-            Ok(())
+                .contains_key(&cfg.id);
+            if !managed {
+                return self.enqueue_lifecycle_and_wait(ctx, &cfg, LifecycleAction::Remount);
+            }
+            self.unmount_runtime_by_id(ctx, &cfg.id)?;
+            self.registry.set_mount_intent(ctx, &cfg, true)?;
+            if cfg.prepare_state == model::PREPARE_STATE_SYNC_PREPARING {
+                return Err(Error::not_ready("repository preparation is in progress"));
+            }
+            if cfg.prepare_state == model::PREPARE_STATE_PREPARING
+                || cfg.prepare_state == model::PREPARE_STATE_FAILED
+            {
+                self.prepare(ctx, name)
+            } else {
+                self.mount_ready_repo(ctx, &cfg)
+            }
         }
     }
 
@@ -1024,27 +1076,40 @@ impl Service {
 
     pub fn remove_repo(&self, ctx: &OpContext, name: &str) -> Result<(), Error> {
         let cfg = self.registry.get_repo(ctx, name)?;
-        self.with_repo_config_lock(ctx, &cfg.name, || {
-            let latest = self.registry.get_repo(ctx, name)?;
-            if latest.config_version != cfg.config_version {
-                return Err(Error::repo_changed("repo config changed"));
-            }
-            #[cfg(unix)]
-            {
-                self.unmount_runtime_by_id(ctx, &latest.id)?;
-                let mut latest = self.registry.get_repo(ctx, name)?;
+        self.with_repo_prepare_lock(ctx, &cfg.name, || {
+            self.with_repo_config_lock(ctx, &cfg.name, || {
+                let latest = self.registry.get_repo(ctx, name)?;
                 if latest.config_version != cfg.config_version {
                     return Err(Error::repo_changed("repo config changed"));
                 }
-                self.fill_paths(&mut latest);
-                if is_mounted(&latest.mount_path) {
-                    return Err(Error::new(
-                        model::ErrorKind::Other,
-                        "repository mount is not owned by this service",
-                    ));
+                #[cfg(unix)]
+                {
+                    let mut latest = latest;
+                    self.fill_paths(&mut latest);
+                    let managed_here = self
+                        .runtimes
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .contains_key(&latest.id);
+                    if managed_here {
+                        self.unmount_runtime_by_id(ctx, &latest.id)?;
+                    } else if self.daemon_is_running()? {
+                        self.enqueue_lifecycle_and_wait(ctx, &latest, LifecycleAction::Unmount)?;
+                    } else if is_mounted(&latest.mount_path) {
+                        return Err(Error::new(
+                            model::ErrorKind::Other,
+                            "repository mount has no active daemon owner",
+                        ));
+                    }
+                    if is_mounted(&latest.mount_path) {
+                        return Err(Error::new(
+                            model::ErrorKind::Other,
+                            "repository remains mounted after daemon unmount acknowledgement",
+                        ));
+                    }
                 }
-            }
-            self.registry.remove_repo(ctx, name)
+                self.registry.remove_repo(ctx, name)
+            })
         })
     }
 
@@ -1107,19 +1172,215 @@ impl Service {
         }
         #[cfg(unix)]
         {
+            let _daemon_lock = self.acquire_daemon_lock()?;
+            let daemon_id = next_config_version();
+            let _shutdown_requests = LifecycleShutdownGuard {
+                registry: self.registry.clone(),
+                daemon_id: daemon_id.clone(),
+            };
+            self.registry.recover_lifecycle(ctx, now_unix_nanos())?;
+            self.process_lifecycle_commands(ctx, &daemon_id)?;
             self.sync_registered_repos(ctx)?;
             loop {
-                let tick = ctx.with_timeout(Duration::from_secs(3));
-                let _ = tick.wait_cancelled();
+                let deadline = std::time::Instant::now() + Duration::from_secs(3);
+                while std::time::Instant::now() < deadline {
+                    if ctx.check().is_err() {
+                        break;
+                    }
+                    std::thread::sleep(LIFECYCLE_POLL_INTERVAL);
+                }
                 if let Err(error) = ctx.check() {
                     if error.is_cancelled() {
-                        self.unmount_all_runtimes(ctx)?;
-                        return Ok(());
+                        let shutdown_ctx =
+                            OpContext::detached_with_timeout(PREPARE_STATE_WRITE_TIMEOUT);
+                        let status_result = self.registry.fail_daemon_lifecycle(
+                            &shutdown_ctx,
+                            &daemon_id,
+                            "daemon is shutting down before lifecycle command completed",
+                        );
+                        let cleanup_result = self.unmount_all_runtimes(ctx);
+                        return match (status_result, cleanup_result) {
+                            (Ok(()), Ok(())) => Ok(()),
+                            (Err(status), Ok(())) => Err(status),
+                            (Ok(()), Err(cleanup)) => Err(cleanup),
+                            (Err(status), Err(cleanup)) => Err(Error::combine(status, cleanup)),
+                        };
                     }
                     return Err(error);
                 }
+                self.process_lifecycle_commands(ctx, &daemon_id)?;
                 self.sync_registered_repos(ctx)?;
             }
+        }
+    }
+
+    #[cfg(unix)]
+    fn acquire_daemon_lock(&self) -> Result<AdvisoryLock, Error> {
+        use std::{fs::OpenOptions, os::fd::AsRawFd, os::unix::fs::OpenOptionsExt};
+        let lock_dir = self.root.join("config");
+        std::fs::create_dir_all(&lock_dir)?;
+        let file = OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .read(true)
+            .write(true)
+            .mode(0o600)
+            .open(lock_dir.join("daemon.lock"))?;
+        let result = unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) };
+        if result == 0 {
+            return Ok(AdvisoryLock(file));
+        }
+        let error = std::io::Error::last_os_error();
+        if matches!(error.raw_os_error(), Some(code) if code == libc::EWOULDBLOCK || code == libc::EAGAIN)
+        {
+            return Err(Error::new(
+                model::ErrorKind::Other,
+                "daemon is already running for this state root",
+            ));
+        }
+        Err(Error::filesystem(error))
+    }
+
+    #[cfg(unix)]
+    fn daemon_is_running(&self) -> Result<bool, Error> {
+        match self.acquire_daemon_lock() {
+            Ok(lock) => {
+                drop(lock);
+                Ok(false)
+            }
+            Err(error) if error.message().contains("daemon is already running") => Ok(true),
+            Err(error) => Err(error),
+        }
+    }
+
+    #[cfg(unix)]
+    fn process_lifecycle_commands(&self, ctx: &OpContext, daemon_id: &str) -> Result<(), Error> {
+        loop {
+            ctx.check()?;
+            let lease_until = now_unix_nanos()
+                .saturating_add(LIFECYCLE_COMMAND_LEASE.as_nanos().min(i64::MAX as u128) as i64);
+            let Some(command) = self.registry.claim_lifecycle(ctx, daemon_id, lease_until)? else {
+                return Ok(());
+            };
+            let command_ctx = ctx.with_timeout(LIFECYCLE_COMMAND_TIMEOUT);
+            let result = self.execute_lifecycle_command(&command_ctx, &command);
+            let failure = result.as_ref().err().map(|error| {
+                let cfg = self
+                    .registry
+                    .get_repo(&command_ctx, &command.repo_name)
+                    .ok();
+                sanitize_lifecycle_error(error, cfg.as_ref())
+            });
+            let persist_ctx = OpContext::detached_with_timeout(PREPARE_STATE_WRITE_TIMEOUT);
+            self.registry.finish_lifecycle(
+                &persist_ctx,
+                &command.command_id,
+                daemon_id,
+                failure.as_deref(),
+            )?;
+        }
+    }
+
+    #[cfg(unix)]
+    fn execute_lifecycle_command(
+        &self,
+        ctx: &OpContext,
+        command: &registry::LifecycleCommand,
+    ) -> Result<(), Error> {
+        let mut cfg = self.registry.get_repo(ctx, &command.repo_name)?;
+        if cfg.id != command.repo_id || cfg.config_version != command.config_version {
+            return Err(Error::repo_changed("repo config changed"));
+        }
+        self.fill_paths(&mut cfg);
+        match command.action {
+            LifecycleAction::Unmount => {
+                self.unmount_runtime_by_id(ctx, &cfg.id)?;
+                if is_mounted(&cfg.mount_path) {
+                    return Err(Error::new(
+                        model::ErrorKind::Other,
+                        "repository mount is not owned by this daemon",
+                    ));
+                }
+                self.registry.set_mount_intent(ctx, &cfg, false)
+            }
+            LifecycleAction::Remount => {
+                if !cfg.enabled {
+                    return Err(Error::new(
+                        model::ErrorKind::Other,
+                        "repository is disabled",
+                    ));
+                }
+                self.unmount_runtime_by_id(ctx, &cfg.id)?;
+                self.registry.set_mount_intent(ctx, &cfg, true)?;
+                if cfg.prepare_state == model::PREPARE_STATE_SYNC_PREPARING {
+                    return Err(Error::not_ready("repository preparation is in progress"));
+                }
+                if cfg.prepare_state == model::PREPARE_STATE_PREPARING
+                    || cfg.prepare_state == model::PREPARE_STATE_FAILED
+                {
+                    return self.prepare(ctx, &cfg.name);
+                }
+                self.mount_ready_repo(ctx, &cfg)
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    fn enqueue_lifecycle_and_wait(
+        &self,
+        ctx: &OpContext,
+        cfg: &model::RepoConfig,
+        action: LifecycleAction,
+    ) -> Result<(), Error> {
+        let command_id = next_config_version();
+        let expires_at = now_unix_nanos()
+            .saturating_add(LIFECYCLE_REQUEST_TTL.as_nanos().min(i64::MAX as u128) as i64);
+        self.registry
+            .enqueue_lifecycle(ctx, &command_id, cfg, action, expires_at)?;
+        let wait_ctx = ctx.with_timeout(LIFECYCLE_WAIT_TIMEOUT);
+        loop {
+            if let Err(error) = wait_ctx.check() {
+                let cancelled = error.is_cancelled();
+                let message = if cancelled {
+                    "caller cancelled before daemon completed lifecycle request"
+                } else {
+                    "daemon did not process lifecycle request before timeout (is it running?)"
+                };
+                let status_ctx = OpContext::detached_with_timeout(PREPARE_STATE_WRITE_TIMEOUT);
+                self.registry
+                    .fail_lifecycle_timeout(&status_ctx, &command_id, message)?;
+                let Some(command) = self.registry.get_lifecycle(&status_ctx, &command_id)? else {
+                    return Err(Error::new(
+                        model::ErrorKind::Other,
+                        "daemon lifecycle request disappeared before completion",
+                    ));
+                };
+                return match command.state.as_str() {
+                    "succeeded" => Ok(()),
+                    "failed" => Err(Error::new(model::ErrorKind::Other, command.result)),
+                    "claimed" => Err(Error::new(
+                        model::ErrorKind::Other,
+                        "daemon is still processing lifecycle request; the action may complete after the caller stops waiting",
+                    )),
+                    _ if cancelled => Err(error),
+                    _ => Err(Error::new(model::ErrorKind::Other, message)),
+                };
+            }
+            if let Some(command) = self.registry.get_lifecycle(&wait_ctx, &command_id)? {
+                match command.state.as_str() {
+                    "succeeded" => return Ok(()),
+                    "failed" => {
+                        return Err(Error::new(model::ErrorKind::Other, command.result));
+                    }
+                    _ => {}
+                }
+            } else {
+                return Err(Error::new(
+                    model::ErrorKind::Other,
+                    "daemon lifecycle request disappeared before completion",
+                ));
+            }
+            std::thread::sleep(LIFECYCLE_POLL_INTERVAL);
         }
     }
 
@@ -1132,6 +1393,22 @@ impl Service {
             if !cfg.enabled {
                 if let Err(error) = self.unmount_runtime_by_id(ctx, &cfg.id) {
                     log_service_error(&self.logger, "repo unmount failed", &cfg.name, &error);
+                }
+                continue;
+            }
+
+            if self
+                .registry
+                .mount_intent(ctx, &cfg.id, &cfg.config_version)?
+                == Some(false)
+            {
+                if let Err(error) = self.unmount_runtime_by_id(ctx, &cfg.id) {
+                    log_service_error(
+                        &self.logger,
+                        "repo unmount intent failed",
+                        &cfg.name,
+                        &error,
+                    );
                 }
                 continue;
             }
@@ -1156,6 +1433,7 @@ impl Service {
                         continue;
                     }
                 } else {
+                    drop(current);
                     *runtime.config.write().unwrap_or_else(|p| p.into_inner()) = cfg.clone();
                     let status = runtime
                         .status
@@ -1785,7 +2063,9 @@ fn with_repo_lock_at<T>(
 
 #[cfg(unix)]
 fn stop_runtime(runtime: std::sync::Arc<RepoRuntime>) -> Result<(), Error> {
-    // Keep the runtime fully usable if unmount fails so callers can retry.
+    // Preserve workers and stores when unmount reports an error. The FUSE
+    // adapter currently consumes its session handle before joining, so this
+    // retains service state for diagnosis but cannot guarantee unmount retry.
     runtime.mounted.unmount()?;
     runtime.worker_context.cancel();
     runtime.gate.mark_failed(Some(Error::cancelled()));
@@ -1839,6 +2119,33 @@ fn sanitized_prepare_error(error: &Error, cfg: &model::RepoConfig) -> String {
         error.message()
     };
     auth::redact_log_string(raw, &[&cfg.remote_url])
+}
+
+#[cfg(unix)]
+fn sanitize_lifecycle_error(error: &Error, cfg: Option<&model::RepoConfig>) -> String {
+    let message = if error.is_deadline_exceeded() {
+        "lifecycle operation timed out"
+    } else if error.is_cancelled() {
+        "daemon is shutting down before lifecycle command completed"
+    } else if error.kind() == &model::ErrorKind::RepoChanged {
+        "repo config changed"
+    } else {
+        error.message()
+    };
+    let remotes: Vec<&str> = cfg
+        .map(|config| vec![config.remote_url.as_str()])
+        .unwrap_or_default();
+    auth::redact_log_string(message, &remotes)
+}
+
+#[cfg(unix)]
+fn now_unix_nanos() -> i64 {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos()
+        .min(i64::MAX as u128) as i64
 }
 
 #[cfg(unix)]
@@ -1937,6 +2244,24 @@ fn is_mounted(path: &std::path::Path) -> bool {
 struct AdvisoryLock(std::fs::File);
 
 #[cfg(unix)]
+struct LifecycleShutdownGuard {
+    registry: registry::Store,
+    daemon_id: String,
+}
+
+#[cfg(unix)]
+impl Drop for LifecycleShutdownGuard {
+    fn drop(&mut self) {
+        let ctx = OpContext::detached_with_timeout(PREPARE_STATE_WRITE_TIMEOUT);
+        let _ = self.registry.fail_daemon_lifecycle(
+            &ctx,
+            &self.daemon_id,
+            "daemon shut down before lifecycle command completed",
+        );
+    }
+}
+
+#[cfg(unix)]
 impl Drop for AdvisoryLock {
     fn drop(&mut self) {
         use std::os::fd::AsRawFd;
@@ -1991,6 +2316,230 @@ mod tests {
         )
         .unwrap()
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn remount_request_without_daemon_times_out_and_is_finalized() {
+        let temp = tempfile::tempdir().unwrap();
+        let service = service(temp.path());
+        service
+            .add_repo_with_options(
+                &OpContext::background(),
+                config(),
+                AddRepoOptions { asynchronous: true },
+            )
+            .unwrap();
+        let ctx = OpContext::background().with_timeout(Duration::from_millis(150));
+        let error = service.remount_repo(&ctx, "repo").unwrap_err();
+        assert!(error.message().contains("is it running?"));
+        let connection =
+            rusqlite::Connection::open(temp.path().join("config/repos.sqlite")).unwrap();
+        let state: String = connection
+            .query_row(
+                "SELECT state FROM daemon_commands ORDER BY created_at_ns DESC LIMIT 1",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(state, "failed");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unmount_without_daemon_is_idempotent_when_mount_is_absent() {
+        let temp = tempfile::tempdir().unwrap();
+        let service = service(temp.path());
+        service
+            .add_repo_with_options(
+                &OpContext::background(),
+                config(),
+                AddRepoOptions { asynchronous: true },
+            )
+            .unwrap();
+        service
+            .unmount_repo(&OpContext::background(), "repo")
+            .unwrap();
+        let cfg = service
+            .list_repos(&OpContext::background())
+            .unwrap()
+            .remove(0);
+        assert_eq!(
+            service
+                .registry
+                .mount_intent(&OpContext::background(), &cfg.id, &cfg.config_version)
+                .unwrap(),
+            Some(false)
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn daemon_state_root_lock_rejects_a_second_service_instance() {
+        let temp = tempfile::tempdir().unwrap();
+        let first = Arc::new(service(temp.path()));
+        let second = service(temp.path());
+        let daemon_ctx = OpContext::background();
+        let cancel = daemon_ctx.clone();
+        let (started_tx, started_rx) = std::sync::mpsc::channel();
+        let daemon = {
+            let first = first.clone();
+            std::thread::spawn(move || {
+                started_tx.send(()).unwrap();
+                first.run_daemon(&daemon_ctx)
+            })
+        };
+        started_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+        // Let the daemon win its one-shot lock acquisition before probing it;
+        // otherwise the probe itself can race startup and take the lock first.
+        std::thread::sleep(Duration::from_millis(100));
+        let deadline = std::time::Instant::now() + Duration::from_secs(2);
+        loop {
+            if daemon.is_finished() {
+                let result = daemon.join().unwrap();
+                panic!("first daemon exited before lock probe completed: {result:?}");
+            }
+            match second.acquire_daemon_lock() {
+                Ok(lock) => drop(lock),
+                Err(error) if error.message().contains("already running") => break,
+                Err(error) => panic!("unexpected daemon lock error: {error}"),
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "second service did not observe the state-root lock"
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        cancel.cancel();
+        daemon.join().unwrap().unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn queued_lifecycle_action_fails_if_repo_config_was_replaced() {
+        let temp = tempfile::tempdir().unwrap();
+        let service = service(temp.path());
+        service
+            .add_repo_with_options(
+                &OpContext::background(),
+                config(),
+                AddRepoOptions { asynchronous: true },
+            )
+            .unwrap();
+        let old = service
+            .list_repos(&OpContext::background())
+            .unwrap()
+            .remove(0);
+        let command_id = "stale-config-command";
+        service
+            .registry
+            .enqueue_lifecycle(
+                &OpContext::background(),
+                command_id,
+                &old,
+                LifecycleAction::Unmount,
+                now_unix_nanos() + LIFECYCLE_REQUEST_TTL.as_nanos() as i64,
+            )
+            .unwrap();
+        let mut replacement = old.clone();
+        replacement.config_version = next_config_version();
+        service
+            .registry
+            .add_repo(&OpContext::background(), replacement)
+            .unwrap();
+
+        service
+            .process_lifecycle_commands(&OpContext::background(), "test-daemon")
+            .unwrap();
+        let command = service
+            .registry
+            .get_lifecycle(&OpContext::background(), command_id)
+            .unwrap()
+            .unwrap();
+        assert_eq!(command.state, "failed");
+        assert_eq!(command.result, "repo config changed");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn short_lived_service_unmount_and_remount_are_processed_by_daemon() {
+        let (temp, remote) = local_bare_remote();
+        let root = temp.path().join("state");
+        let daemon_service = Arc::new(service(&root));
+        let mount_root = temp.path().join("mounts");
+        daemon_service.set_mount_root(mount_root.clone());
+        let mut cfg = config();
+        cfg.remote_url = remote.to_string_lossy().into_owned();
+        daemon_service
+            .add_repo(&OpContext::background(), cfg)
+            .unwrap();
+        let command_service = service(&root);
+        let run_context = OpContext::background();
+        let daemon_context = run_context.clone();
+        let daemon = {
+            let daemon_service = daemon_service.clone();
+            std::thread::spawn(move || daemon_service.run_daemon(&daemon_context))
+        };
+        let mount = mount_root.join("repo");
+
+        let result = (|| -> Result<(), String> {
+            let deadline = std::time::Instant::now() + Duration::from_secs(15);
+            while !is_mounted(&mount) {
+                if std::time::Instant::now() >= deadline {
+                    return Err("daemon did not mount registered repository".into());
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            command_service
+                .unmount_repo(&OpContext::background(), "repo")
+                .map_err(|error| error.to_string())?;
+            if is_mounted(&mount) {
+                return Err("daemon acknowledged unmount while mount remained active".into());
+            }
+            std::thread::sleep(Duration::from_millis(3_200));
+            if is_mounted(&mount) {
+                return Err("daemon sync remounted repository after unmount intent".into());
+            }
+            command_service
+                .remount_repo(&OpContext::background(), "repo")
+                .map_err(|error| error.to_string())?;
+            let deadline = std::time::Instant::now() + Duration::from_secs(5);
+            while !is_mounted(&mount) {
+                if std::time::Instant::now() >= deadline {
+                    return Err("daemon acknowledged remount before mount became active".into());
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            if std::fs::read(mount.join("tracked.txt")).map_err(|error| error.to_string())?
+                != b"remote version\n"
+            {
+                return Err("remounted filesystem did not expose snapshot content".into());
+            }
+            command_service
+                .unmount_repo(&OpContext::background(), "repo")
+                .map_err(|error| error.to_string())?;
+            if is_mounted(&mount) {
+                return Err("daemon acknowledged final unmount while mount remained active".into());
+            }
+            Ok(())
+        })();
+
+        run_context.cancel();
+        let (daemon_tx, daemon_rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = daemon_tx.send(daemon.join());
+        });
+        let daemon_result = daemon_rx
+            .recv_timeout(Duration::from_secs(15))
+            .expect("daemon did not shut down within 15s after cancellation");
+        let daemon_result = daemon_result.unwrap();
+        let close_result = daemon_service.close();
+        command_service.close().unwrap();
+        result.unwrap();
+        daemon_result.unwrap();
+        close_result.unwrap();
+        assert!(!is_mounted(&mount));
+    }
+
     fn config() -> RepoConfig {
         RepoConfig {
             id: RepoId("repo-id".into()),

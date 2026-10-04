@@ -3,7 +3,7 @@ use crate::{
     meta::{self, DbPool},
     model::{Error, ErrorKind, OpContext, PreparedSource, Registry, RepoConfig, RepoId},
 };
-use rusqlite::params;
+use rusqlite::{OptionalExtension, TransactionBehavior, params};
 use std::{
     path::Path,
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -19,8 +19,47 @@ const SCHEMA: &str = "CREATE TABLE IF NOT EXISTS repos (
  required_commit TEXT NOT NULL DEFAULT '', history_depth INTEGER NOT NULL DEFAULT 0,
  refresh_disabled INTEGER NOT NULL DEFAULT 0, acquired_ref TEXT NOT NULL DEFAULT '', acquired_commit TEXT NOT NULL DEFAULT '',
  acquired_at_ns INTEGER NOT NULL DEFAULT 0, config_version TEXT NOT NULL DEFAULT '',
- created_at_ns INTEGER NOT NULL, updated_at_ns INTEGER NOT NULL);";
+ created_at_ns INTEGER NOT NULL, updated_at_ns INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS daemon_commands (
+ command_id TEXT PRIMARY KEY, repo_id TEXT NOT NULL, repo_name TEXT NOT NULL,
+ config_version TEXT NOT NULL, action TEXT NOT NULL, state TEXT NOT NULL,
+ result TEXT NOT NULL DEFAULT '', created_at_ns INTEGER NOT NULL,
+ expires_at_ns INTEGER NOT NULL, lease_until_ns INTEGER NOT NULL DEFAULT 0,
+ claimed_by TEXT NOT NULL DEFAULT '', completed_at_ns INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS daemon_commands_state_created
+ ON daemon_commands(state, created_at_ns);
+CREATE TABLE IF NOT EXISTS repo_mount_intents (
+ repo_id TEXT PRIMARY KEY, config_version TEXT NOT NULL,
+ mounted INTEGER NOT NULL, updated_at_ns INTEGER NOT NULL);";
 const SELECT: &str = "SELECT repo_id,name,mount_root,mount_path,remote_url,remote_url_redacted,branch,refresh_interval_seconds,refresh_interval_ns,git_dir,overlay_dir,blob_cache_dir,meta_db_path,overlay_db_path,enabled,prepared_gitdir,fetch_ref,prepare_state,prepare_error,required_commit,history_depth,refresh_disabled,acquired_ref,acquired_commit,acquired_at_ns,config_version FROM repos";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LifecycleAction {
+    Unmount,
+    Remount,
+}
+
+impl LifecycleAction {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Unmount => "unmount",
+            Self::Remount => "remount",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LifecycleCommand {
+    pub command_id: String,
+    pub repo_id: RepoId,
+    pub repo_name: String,
+    pub config_version: String,
+    pub action: LifecycleAction,
+    pub state: String,
+    pub result: String,
+    pub expires_at_ns: i64,
+    pub claimed_by: String,
+}
 
 #[derive(Clone)]
 pub struct Store {
@@ -42,6 +81,254 @@ impl Store {
             return Err(error);
         }
         Ok(Self { db })
+    }
+
+    pub fn enqueue_lifecycle(
+        &self,
+        ctx: &OpContext,
+        command_id: &str,
+        cfg: &RepoConfig,
+        action: LifecycleAction,
+        expires_at_ns: i64,
+    ) -> Result<(), Error> {
+        meta::check(ctx)?;
+        let mut connection = self.db.get().map_err(meta::sql_error)?;
+        let transaction = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(meta::sql_error)?;
+        let existing: Option<(String, String, String, String)> = transaction
+            .query_row(
+                "SELECT repo_id,repo_name,config_version,action FROM daemon_commands WHERE command_id=?1",
+                [command_id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+            )
+            .optional()
+            .map_err(meta::sql_error)?;
+        if let Some((repo_id, repo_name, version, existing_action)) = existing {
+            if repo_id == cfg.id.0
+                && repo_name == cfg.name
+                && version == cfg.config_version
+                && existing_action == action.as_str()
+            {
+                transaction.commit().map_err(meta::sql_error)?;
+                return Ok(());
+            }
+            return Err(Error::new(
+                ErrorKind::Other,
+                "lifecycle command id was reused for a different request",
+            ));
+        }
+        let exists: bool = transaction
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM repos WHERE repo_id=?1 AND name=?2 AND config_version=?3)",
+                params![cfg.id.0, cfg.name, cfg.config_version],
+                |row| row.get(0),
+            )
+            .map_err(meta::sql_error)?;
+        if !exists {
+            return Err(Error::repo_changed("repo config changed"));
+        }
+        transaction
+            .execute(
+                "INSERT INTO daemon_commands(command_id,repo_id,repo_name,config_version,action,state,result,created_at_ns,expires_at_ns) VALUES(?1,?2,?3,?4,?5,'queued','',?6,?7)",
+                params![command_id,cfg.id.0,cfg.name,cfg.config_version,action.as_str(),now_ns(),expires_at_ns],
+            )
+            .map_err(meta::sql_error)?;
+        transaction.commit().map_err(meta::sql_error)
+    }
+
+    pub fn get_lifecycle(
+        &self,
+        ctx: &OpContext,
+        command_id: &str,
+    ) -> Result<Option<LifecycleCommand>, Error> {
+        meta::check(ctx)?;
+        self.db
+            .get()
+            .map_err(meta::sql_error)?
+            .query_row(
+                "SELECT command_id,repo_id,repo_name,config_version,action,state,result,expires_at_ns,claimed_by FROM daemon_commands WHERE command_id=?1",
+                [command_id],
+                decode_lifecycle,
+            )
+            .optional()
+            .map_err(meta::sql_error)
+    }
+
+    pub fn claim_lifecycle(
+        &self,
+        ctx: &OpContext,
+        daemon_id: &str,
+        lease_until_ns: i64,
+    ) -> Result<Option<LifecycleCommand>, Error> {
+        meta::check(ctx)?;
+        let mut connection = self.db.get().map_err(meta::sql_error)?;
+        let transaction = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(meta::sql_error)?;
+        transaction
+            .execute(
+                "UPDATE daemon_commands SET state='failed',result='daemon did not process lifecycle request before it expired',completed_at_ns=?1 WHERE state='queued' AND expires_at_ns<=?1",
+                [now_ns()],
+            )
+            .map_err(meta::sql_error)?;
+        let candidate: Option<String> = transaction
+            .query_row(
+                "SELECT command_id FROM daemon_commands WHERE state='queued' AND expires_at_ns>?1 ORDER BY created_at_ns,command_id LIMIT 1",
+                [now_ns()],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(meta::sql_error)?;
+        let Some(command_id) = candidate else {
+            transaction.commit().map_err(meta::sql_error)?;
+            return Ok(None);
+        };
+        let claimed = transaction
+            .execute(
+                "UPDATE daemon_commands SET state='claimed',claimed_by=?1,lease_until_ns=?2 WHERE command_id=?3 AND state='queued'",
+                params![daemon_id,lease_until_ns,command_id],
+            )
+            .map_err(meta::sql_error)?;
+        let result = if claimed == 0 {
+            None
+        } else {
+            Some(
+                transaction
+                    .query_row(
+                        "SELECT command_id,repo_id,repo_name,config_version,action,state,result,expires_at_ns,claimed_by FROM daemon_commands WHERE command_id=?1",
+                        [command_id],
+                        decode_lifecycle,
+                    )
+                    .map_err(meta::sql_error)?,
+            )
+        };
+        transaction.commit().map_err(meta::sql_error)?;
+        Ok(result)
+    }
+
+    pub fn finish_lifecycle(
+        &self,
+        ctx: &OpContext,
+        command_id: &str,
+        daemon_id: &str,
+        result: Option<&str>,
+    ) -> Result<bool, Error> {
+        meta::check(ctx)?;
+        let (state, message) = match result {
+            Some(message) => ("failed", message),
+            None => ("succeeded", ""),
+        };
+        let changed = self
+            .db
+            .get()
+            .map_err(meta::sql_error)?
+            .execute(
+                "UPDATE daemon_commands SET state=?1,result=?2,completed_at_ns=?3,lease_until_ns=0 WHERE command_id=?4 AND state='claimed' AND claimed_by=?5",
+                params![state,message,now_ns(),command_id,daemon_id],
+            )
+            .map_err(meta::sql_error)?;
+        Ok(changed != 0)
+    }
+
+    pub fn fail_lifecycle_timeout(
+        &self,
+        ctx: &OpContext,
+        command_id: &str,
+        message: &str,
+    ) -> Result<(), Error> {
+        meta::check(ctx)?;
+        self.db
+            .get()
+            .map_err(meta::sql_error)?
+            .execute(
+                "UPDATE daemon_commands SET state='failed',result=?1,completed_at_ns=?2,lease_until_ns=0 WHERE command_id=?3 AND state='queued'",
+                params![message,now_ns(),command_id],
+            )
+            .map_err(meta::sql_error)?;
+        Ok(())
+    }
+
+    pub fn recover_lifecycle(&self, ctx: &OpContext, now: i64) -> Result<(), Error> {
+        meta::check(ctx)?;
+        self.db
+            .get()
+            .map_err(meta::sql_error)?
+            .execute(
+                "UPDATE daemon_commands SET state=CASE WHEN expires_at_ns<=?1 THEN 'failed' ELSE 'queued' END,result=CASE WHEN expires_at_ns<=?1 THEN 'daemon did not process lifecycle request before it expired' ELSE '' END,claimed_by='',lease_until_ns=0,completed_at_ns=CASE WHEN expires_at_ns<=?1 THEN ?1 ELSE 0 END WHERE state='claimed'",
+                [now],
+            )
+            .map_err(meta::sql_error)?;
+        Ok(())
+    }
+
+    pub fn fail_daemon_lifecycle(
+        &self,
+        ctx: &OpContext,
+        daemon_id: &str,
+        message: &str,
+    ) -> Result<(), Error> {
+        meta::check(ctx)?;
+        self.db
+            .get()
+            .map_err(meta::sql_error)?
+            .execute(
+                "UPDATE daemon_commands SET state='failed',result=?1,completed_at_ns=?2,lease_until_ns=0 WHERE state='queued' OR (state='claimed' AND claimed_by=?3)",
+                params![message,now_ns(),daemon_id],
+            )
+            .map_err(meta::sql_error)?;
+        Ok(())
+    }
+
+    pub fn set_mount_intent(
+        &self,
+        ctx: &OpContext,
+        cfg: &RepoConfig,
+        mounted: bool,
+    ) -> Result<(), Error> {
+        meta::check(ctx)?;
+        let mut connection = self.db.get().map_err(meta::sql_error)?;
+        let transaction = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(meta::sql_error)?;
+        let exists: bool = transaction
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM repos WHERE repo_id=?1 AND name=?2 AND config_version=?3)",
+                params![cfg.id.0,cfg.name,cfg.config_version],
+                |row| row.get(0),
+            )
+            .map_err(meta::sql_error)?;
+        if !exists {
+            return Err(Error::repo_changed("repo config changed"));
+        }
+        transaction
+            .execute(
+                "INSERT INTO repo_mount_intents(repo_id,config_version,mounted,updated_at_ns) VALUES(?1,?2,?3,?4) ON CONFLICT(repo_id) DO UPDATE SET config_version=excluded.config_version,mounted=excluded.mounted,updated_at_ns=excluded.updated_at_ns",
+                params![cfg.id.0,cfg.config_version,i64::from(mounted),now_ns()],
+            )
+            .map_err(meta::sql_error)?;
+        transaction.commit().map_err(meta::sql_error)
+    }
+
+    pub fn mount_intent(
+        &self,
+        ctx: &OpContext,
+        id: &RepoId,
+        config_version: &str,
+    ) -> Result<Option<bool>, Error> {
+        meta::check(ctx)?;
+        let row: Option<(String, bool)> = self
+            .db
+            .get()
+            .map_err(meta::sql_error)?
+            .query_row(
+                "SELECT config_version,mounted FROM repo_mount_intents WHERE repo_id=?1",
+                [&id.0],
+                |row| Ok((row.get(0)?, row.get::<_, i64>(1)? != 0)),
+            )
+            .optional()
+            .map_err(meta::sql_error)?;
+        Ok(row.and_then(|(version, mounted)| (version == config_version).then_some(mounted)))
     }
     pub fn close(&self) -> Result<(), Error> {
         Ok(())
@@ -232,12 +519,31 @@ impl Registry for Store {
     }
     fn remove_repo(&self, ctx: &OpContext, name: &str) -> Result<(), Error> {
         meta::check(ctx)?;
-        self.db
-            .get()
-            .map_err(meta::sql_error)?
-            .execute("DELETE FROM repos WHERE name=?", [name])
+        let mut connection = self.db.get().map_err(meta::sql_error)?;
+        let transaction = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(meta::sql_error)?;
-        Ok(())
+        let id: Option<String> = transaction
+            .query_row("SELECT repo_id FROM repos WHERE name=?1", [name], |row| {
+                row.get(0)
+            })
+            .optional()
+            .map_err(meta::sql_error)?;
+        if let Some(id) = id {
+            transaction
+                .execute(
+                    "UPDATE daemon_commands SET state='failed',result='repository was removed',completed_at_ns=?1,lease_until_ns=0 WHERE repo_id=?2 AND state IN ('queued','claimed')",
+                    params![now_ns(), id],
+                )
+                .map_err(meta::sql_error)?;
+            transaction
+                .execute("DELETE FROM repo_mount_intents WHERE repo_id=?1", [&id])
+                .map_err(meta::sql_error)?;
+            transaction
+                .execute("DELETE FROM repos WHERE repo_id=?1", [&id])
+                .map_err(meta::sql_error)?;
+        }
+        transaction.commit().map_err(meta::sql_error)
     }
     fn get_repo(&self, ctx: &OpContext, name: &str) -> Result<RepoConfig, Error> {
         meta::check(ctx)?;
@@ -336,6 +642,26 @@ fn decode_repo(r: &rusqlite::Row<'_>) -> rusqlite::Result<RepoConfig> {
         config_version: r.get(25)?,
     })
 }
+
+fn decode_lifecycle(r: &rusqlite::Row<'_>) -> rusqlite::Result<LifecycleCommand> {
+    let action: String = r.get(4)?;
+    let action = match action.as_str() {
+        "unmount" => LifecycleAction::Unmount,
+        "remount" => LifecycleAction::Remount,
+        _ => return Err(rusqlite::Error::InvalidQuery),
+    };
+    Ok(LifecycleCommand {
+        command_id: r.get(0)?,
+        repo_id: RepoId(r.get(1)?),
+        repo_name: r.get(2)?,
+        config_version: r.get(3)?,
+        action,
+        state: r.get(5)?,
+        result: r.get(6)?,
+        expires_at_ns: r.get(7)?,
+        claimed_by: r.get(8)?,
+    })
+}
 fn now_ns() -> i64 {
     system_ns(SystemTime::now())
 }
@@ -383,6 +709,165 @@ mod tests {
             config_version: "v1".into(),
         }
     }
+    #[test]
+    fn lifecycle_enqueue_is_config_fenced_and_idempotent() {
+        let d = tempfile::tempdir().unwrap();
+        let ctx = OpContext::background();
+        let s = Store::open(&ctx, &d.path().join("reg.db")).unwrap();
+        let c = cfg();
+        s.add_repo(&ctx, c.clone()).unwrap();
+        let expires = now_ns() + 60_000_000_000;
+        s.enqueue_lifecycle(&ctx, "cmd-1", &c, LifecycleAction::Unmount, expires)
+            .unwrap();
+        s.enqueue_lifecycle(&ctx, "cmd-1", &c, LifecycleAction::Unmount, expires)
+            .unwrap();
+        let mut changed = c.clone();
+        changed.config_version = "v2".into();
+        s.add_repo(&ctx, changed.clone()).unwrap();
+        assert_eq!(
+            s.enqueue_lifecycle(&ctx, "cmd-2", &c, LifecycleAction::Unmount, expires)
+                .unwrap_err()
+                .kind(),
+            &ErrorKind::RepoChanged
+        );
+        assert_eq!(
+            s.enqueue_lifecycle(&ctx, "cmd-1", &changed, LifecycleAction::Remount, expires)
+                .unwrap_err()
+                .kind(),
+            &ErrorKind::Other
+        );
+    }
+
+    #[test]
+    fn concurrent_daemon_claims_return_a_request_only_once() {
+        let d = tempfile::tempdir().unwrap();
+        let ctx = OpContext::background();
+        let s = Store::open(&ctx, &d.path().join("reg.db")).unwrap();
+        let c = cfg();
+        s.add_repo(&ctx, c.clone()).unwrap();
+        s.enqueue_lifecycle(
+            &ctx,
+            "cmd-1",
+            &c,
+            LifecycleAction::Remount,
+            now_ns() + 60_000_000_000,
+        )
+        .unwrap();
+        let a = s.clone();
+        let b = s.clone();
+        let ca = ctx.clone();
+        let cb = ctx.clone();
+        let ta = std::thread::spawn(move || {
+            a.claim_lifecycle(&ca, "daemon-a", now_ns() + 30_000_000_000)
+                .unwrap()
+        });
+        let tb = std::thread::spawn(move || {
+            b.claim_lifecycle(&cb, "daemon-b", now_ns() + 30_000_000_000)
+                .unwrap()
+        });
+        let first = ta.join().unwrap();
+        let second = tb.join().unwrap();
+        assert_eq!(
+            usize::from(first.is_some()) + usize::from(second.is_some()),
+            1
+        );
+    }
+
+    #[test]
+    fn crashed_lifecycle_claims_requeue_or_expire() {
+        let d = tempfile::tempdir().unwrap();
+        let ctx = OpContext::background();
+        let s = Store::open(&ctx, &d.path().join("reg.db")).unwrap();
+        let c = cfg();
+        s.add_repo(&ctx, c.clone()).unwrap();
+        let now = now_ns();
+        s.enqueue_lifecycle(
+            &ctx,
+            "retry",
+            &c,
+            LifecycleAction::Unmount,
+            now + 60_000_000_000,
+        )
+        .unwrap();
+        s.claim_lifecycle(&ctx, "old-daemon", now + 30_000_000_000)
+            .unwrap()
+            .unwrap();
+        s.recover_lifecycle(&ctx, now + 1).unwrap();
+        assert_eq!(
+            s.get_lifecycle(&ctx, "retry").unwrap().unwrap().state,
+            "queued"
+        );
+        s.claim_lifecycle(&ctx, "new-daemon", now + 60_000_000_000)
+            .unwrap()
+            .unwrap();
+        s.recover_lifecycle(&ctx, now + 60_000_000_001).unwrap();
+        assert_eq!(
+            s.get_lifecycle(&ctx, "retry").unwrap().unwrap().state,
+            "failed"
+        );
+    }
+
+    #[test]
+    fn mount_intents_are_config_versioned_and_removed_with_repo() {
+        let d = tempfile::tempdir().unwrap();
+        let ctx = OpContext::background();
+        let s = Store::open(&ctx, &d.path().join("reg.db")).unwrap();
+        let c = cfg();
+        s.add_repo(&ctx, c.clone()).unwrap();
+        s.set_mount_intent(&ctx, &c, false).unwrap();
+        s.enqueue_lifecycle(
+            &ctx,
+            "remove-pending",
+            &c,
+            LifecycleAction::Unmount,
+            now_ns() + 60_000_000_000,
+        )
+        .unwrap();
+        assert_eq!(s.mount_intent(&ctx, &c.id, "v1").unwrap(), Some(false));
+        let mut changed = c.clone();
+        changed.config_version = "v2".into();
+        s.add_repo(&ctx, changed.clone()).unwrap();
+        assert_eq!(s.mount_intent(&ctx, &c.id, "v2").unwrap(), None);
+        assert_eq!(
+            s.set_mount_intent(&ctx, &c, true).unwrap_err().kind(),
+            &ErrorKind::RepoChanged
+        );
+        s.remove_repo(&ctx, &changed.name).unwrap();
+        assert_eq!(s.mount_intent(&ctx, &c.id, "v2").unwrap(), None);
+        assert_eq!(
+            s.get_lifecycle(&ctx, "remove-pending")
+                .unwrap()
+                .unwrap()
+                .result,
+            "repository was removed"
+        );
+    }
+
+    #[test]
+    fn caller_timeout_does_not_fail_a_command_already_claimed_by_daemon() {
+        let d = tempfile::tempdir().unwrap();
+        let ctx = OpContext::background();
+        let s = Store::open(&ctx, &d.path().join("reg.db")).unwrap();
+        let c = cfg();
+        s.add_repo(&ctx, c.clone()).unwrap();
+        s.enqueue_lifecycle(
+            &ctx,
+            "claimed-timeout",
+            &c,
+            LifecycleAction::Unmount,
+            now_ns() + 60_000_000_000,
+        )
+        .unwrap();
+        s.claim_lifecycle(&ctx, "daemon", now_ns() + 30_000_000_000)
+            .unwrap()
+            .unwrap();
+        s.fail_lifecycle_timeout(&ctx, "claimed-timeout", "caller timed out")
+            .unwrap();
+        let request = s.get_lifecycle(&ctx, "claimed-timeout").unwrap().unwrap();
+        assert_eq!(request.state, "claimed");
+        assert_eq!(request.claimed_by, "daemon");
+    }
+
     #[test]
     fn stale_config_updates_are_rejected_atomically() {
         let d = tempfile::tempdir().unwrap();
