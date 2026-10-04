@@ -1681,6 +1681,91 @@ mod tests {
         assert_eq!(s.blob_to_cache(&ctx, &repo, oid.trim(), &cache).unwrap(), 7);
         assert_eq!(fs::read(cache).unwrap(), b"line\n\0\xff");
     }
+
+    #[test]
+    fn tree_index_preserves_gitlink_as_directory() {
+        let f = GitFixture::new();
+        let gitlink_oid = String::from_utf8(git(&f.root, &["rev-parse", "HEAD"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+        git(
+            &f.root,
+            &[
+                "update-index",
+                "--add",
+                "--cacheinfo",
+                "160000",
+                &gitlink_oid,
+                "dir/submodule",
+            ],
+        );
+        git(&f.root, &["commit", "-qm", "add gitlink"]);
+        let tree_oid = String::from_utf8(git(&f.root, &["rev-parse", "HEAD"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+        let repo = config(&f);
+
+        let nodes = store()
+            .build_tree_index(&OpContext::background(), &repo, &tree_oid)
+            .unwrap();
+        let gitlink = nodes
+            .iter()
+            .find(|node| node.path.as_bytes() == b"dir/submodule")
+            .unwrap();
+        assert_eq!(gitlink.node_type, NodeType::Dir);
+        assert_eq!(gitlink.mode, 0o160000);
+        assert_eq!(gitlink.object_oid, gitlink_oid);
+        assert_eq!(gitlink.size_state, SizeState::Known);
+        assert_eq!(gitlink.size_bytes, 0);
+        assert!(
+            nodes
+                .iter()
+                .any(|node| node.path.as_bytes() == b"dir" && node.node_type == NodeType::Dir)
+        );
+    }
+
+    #[test]
+    fn tree_index_preserves_non_ascii_paths() {
+        let f = GitFixture::new();
+        f.write("café.txt", b"accented\n");
+        f.write("日本語.md", b"unicode\n");
+        f.commit_all("add non-ASCII paths");
+        let tree_oid = String::from_utf8(git(&f.root, &["rev-parse", "HEAD"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+
+        let nodes = store()
+            .build_tree_index(&OpContext::background(), &config(&f), &tree_oid)
+            .unwrap();
+        for path in ["café.txt", "日本語.md"] {
+            let expected = model::clean_path(path.as_bytes());
+            assert!(nodes.iter().any(|node| node.path == expected));
+        }
+    }
+
+    #[test]
+    fn commit_timestamp_matches_git_commit_epoch() {
+        let f = GitFixture::new();
+        let oid = String::from_utf8(git(&f.root, &["rev-parse", "HEAD"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+        let expected = String::from_utf8(git(&f.root, &["show", "-s", "--format=%ct", &oid]))
+            .unwrap()
+            .trim()
+            .parse::<i64>()
+            .unwrap();
+
+        let timestamp = store()
+            .commit_timestamp(&OpContext::background(), &config(&f), &oid)
+            .unwrap();
+
+        assert_eq!(timestamp, expected);
+    }
+
     #[test]
     fn existing_index_keeps_staged_entries() {
         let f = GitFixture::new();
