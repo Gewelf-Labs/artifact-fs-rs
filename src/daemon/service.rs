@@ -638,6 +638,88 @@ impl Service {
         }
     }
 
+    /// Persist a new prepare request for the daemon to pick up on its next
+    /// registry sync. This operation is safe for a short-lived CLI service: it
+    /// never starts a worker owned by this process.
+    pub fn request_prepare(&self, ctx: &OpContext, name: &str) -> Result<(), Error> {
+        ctx.check()?;
+        let cfg = self.registry.get_repo(ctx, name)?;
+        if !cfg.required_commit.is_empty() {
+            return Err(Error::new(
+                model::ErrorKind::Other,
+                "fixed-commit/source replacement is not implemented; refusing to mutate the configured Git directory",
+            ));
+        }
+        if cfg.prepared_git_dir {
+            return Err(Error::new(
+                model::ErrorKind::Other,
+                "prepared Git directory preparation is not implemented",
+            ));
+        }
+        if auth::has_inline_credentials(&cfg.remote_url) {
+            return Err(Error::new(
+                model::ErrorKind::Other,
+                "async repositories must use ambient credentials; remove credentials from --remote",
+            ));
+        }
+        self.registry.begin_prepare(
+            ctx,
+            &cfg,
+            model::PREPARE_STATE_PREPARING,
+            &next_config_version(),
+        )
+    }
+
+    /// Fetch the configured remote now, matching the Go `FetchNow` checks and
+    /// runtime status updates without requiring a daemon-owned runtime.
+    pub fn fetch_now(&self, ctx: &OpContext, name: &str) -> Result<(), Error> {
+        ctx.check()?;
+        let mut cfg = self.registry.get_repo(ctx, name)?;
+        if cfg.prepare_state == model::PREPARE_STATE_PREPARING
+            || cfg.prepare_state == model::PREPARE_STATE_SYNC_PREPARING
+        {
+            return Err(Error::not_ready("repository is not ready"));
+        }
+        if cfg.prepare_state == model::PREPARE_STATE_FAILED {
+            return Err(Error::new(
+                model::ErrorKind::Other,
+                format!("repo prepare failed: {}", cfg.prepare_error),
+            ));
+        }
+        if cfg.remote_refresh_disabled {
+            return Err(Error::new(
+                model::ErrorKind::Other,
+                "remote refresh is disabled for this repository",
+            ));
+        }
+        self.fill_paths(&mut cfg);
+        model::GitStore::fetch(&*self.git, ctx, &cfg)?;
+        let (ahead, behind, diverged) =
+            model::GitStore::compute_ahead_behind(&*self.git, ctx, &cfg)?;
+
+        #[cfg(unix)]
+        if let Some(runtime) = self
+            .runtimes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(&cfg.id)
+            .cloned()
+        {
+            let mut status = runtime.status.lock().unwrap_or_else(|p| p.into_inner());
+            status.last_fetch_result = "ok".to_owned();
+            status.last_fetch_at = Some(std::time::SystemTime::now());
+            status.ahead_count = ahead;
+            status.behind_count = behind;
+            status.diverged = diverged;
+            if status.state == "degraded" && is_mounted(&cfg.mount_path) {
+                status.state = STATE_MOUNTED.to_owned();
+            }
+        }
+        #[cfg(not(unix))]
+        let _ = (ahead, behind, diverged);
+        Ok(())
+    }
+
     #[cfg(unix)]
     fn mount_ready_repo(&self, ctx: &OpContext, cfg: &model::RepoConfig) -> Result<(), Error> {
         self.with_repo_prepare_lock(ctx, &cfg.name, || {
@@ -917,6 +999,16 @@ impl Service {
         } else {
             "pending".to_owned()
         };
+        if let Ok(fetch_head) = std::fs::metadata(cfg.git_dir.join("FETCH_HEAD"))
+            && let Ok(modified) = fetch_head.modified()
+            && (cfg.required_commit.is_empty()
+                || cfg
+                    .acquired_at
+                    .is_some_and(|acquired_at| modified > acquired_at))
+        {
+            status.last_fetch_at = Some(modified);
+            status.last_fetch_result = "ok".to_owned();
+        }
         if cfg.meta_db_path.exists() {
             if let Ok(snapshot) = crate::snapshot::Store::open(ctx, &cfg.meta_db_path) {
                 if let Ok((head, reference, generation)) = snapshot.read_state(ctx) {
@@ -2007,6 +2099,197 @@ mod tests {
         cfg.required_commit = String::new();
         cfg.name = "../unsafe".into();
         assert!(service.prepare_config_defaults(&mut cfg).is_err());
+    }
+
+    #[test]
+    fn request_prepare_persists_fresh_state_without_starting_a_worker() {
+        let temp = tempfile::tempdir().unwrap();
+        let service = service(temp.path());
+        let mut cfg = config();
+        cfg.prepare_state = model::PREPARE_STATE_READY.into();
+        cfg.prepare_error = "old failure".into();
+        service.prepare_config_defaults(&mut cfg).unwrap();
+        cfg.config_version = "previous-config-version".into();
+        service
+            .registry
+            .add_repo(&OpContext::background(), cfg.clone())
+            .unwrap();
+
+        service
+            .request_prepare(&OpContext::background(), "repo")
+            .unwrap();
+
+        let requested = service
+            .registry
+            .get_repo(&OpContext::background(), "repo")
+            .unwrap();
+        assert_eq!(requested.prepare_state, model::PREPARE_STATE_PREPARING);
+        assert!(requested.prepare_error.is_empty());
+        assert_ne!(requested.config_version, cfg.config_version);
+        assert!(!requested.git_dir.exists());
+        #[cfg(unix)]
+        assert!(
+            service
+                .runtimes
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .is_empty()
+        );
+        service.close().unwrap();
+    }
+
+    #[test]
+    fn request_prepare_rejects_unsupported_sources_without_changing_registry() {
+        let temp = tempfile::tempdir().unwrap();
+        let service = service(temp.path());
+        let mut cfg = config();
+        cfg.required_commit = "0123456789012345678901234567890123456789".into();
+        service.prepare_config_defaults(&mut cfg).unwrap();
+        cfg.prepare_state = model::PREPARE_STATE_READY.into();
+        cfg.config_version = "fixed-version".into();
+        service
+            .registry
+            .add_repo(&OpContext::background(), cfg.clone())
+            .unwrap();
+
+        let error = service
+            .request_prepare(&OpContext::background(), "repo")
+            .unwrap_err();
+        assert!(error.to_string().contains("refusing to mutate"));
+        let stored = service
+            .registry
+            .get_repo(&OpContext::background(), "repo")
+            .unwrap();
+        assert_eq!(stored.prepare_state, model::PREPARE_STATE_READY);
+        assert_eq!(stored.config_version, cfg.config_version);
+        assert!(!stored.git_dir.exists());
+        service.close().unwrap();
+    }
+
+    #[test]
+    fn fetch_now_matches_prepare_and_refresh_disabled_errors() {
+        let temp = tempfile::tempdir().unwrap();
+        let service = service(temp.path());
+        for (name, state, disabled, expected) in [
+            (
+                "preparing",
+                model::PREPARE_STATE_PREPARING,
+                false,
+                "not ready",
+            ),
+            (
+                "sync-preparing",
+                model::PREPARE_STATE_SYNC_PREPARING,
+                false,
+                "not ready",
+            ),
+            (
+                "failed",
+                model::PREPARE_STATE_FAILED,
+                false,
+                "repo prepare failed: old failure",
+            ),
+            (
+                "disabled",
+                model::PREPARE_STATE_READY,
+                true,
+                "remote refresh is disabled for this repository",
+            ),
+        ] {
+            let mut cfg = config();
+            cfg.id = RepoId(name.into());
+            cfg.name = name.into();
+            cfg.prepare_state = state.into();
+            cfg.prepare_error = if state == model::PREPARE_STATE_FAILED {
+                "old failure".into()
+            } else {
+                String::new()
+            };
+            cfg.remote_refresh_disabled = disabled;
+            service.prepare_config_defaults(&mut cfg).unwrap();
+            service
+                .registry
+                .add_repo(&OpContext::background(), cfg)
+                .unwrap();
+
+            let error = service
+                .fetch_now(&OpContext::background(), name)
+                .unwrap_err();
+            assert!(error.to_string().contains(expected), "{name}: {error}");
+            if name == "preparing" || name == "sync-preparing" {
+                assert_eq!(error.kind(), &model::ErrorKind::NotReady);
+            }
+        }
+        service.close().unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn one_shot_fetch_now_is_visible_in_reconstructed_status() {
+        let (temp, remote) = local_bare_remote();
+        let service = service(&temp.path().join("state"));
+        let mut cfg = config();
+        cfg.remote_url = remote.to_string_lossy().into_owned();
+        service.add_repo(&OpContext::background(), cfg).unwrap();
+        let repo = service
+            .list_repos(&OpContext::background())
+            .unwrap()
+            .remove(0);
+        let _ = std::fs::remove_file(repo.git_dir.join("FETCH_HEAD"));
+
+        assert_eq!(
+            service
+                .status(&OpContext::background(), "repo")
+                .unwrap()
+                .last_fetch_result,
+            "never"
+        );
+        service.fetch_now(&OpContext::background(), "repo").unwrap();
+        let status = service.status(&OpContext::background(), "repo").unwrap();
+        assert_eq!(status.last_fetch_result, "ok");
+        assert!(status.last_fetch_at.is_some());
+        service.close().unwrap();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn fetch_now_updates_managed_runtime_status_after_success() {
+        let (temp, remote) = local_bare_remote();
+        let service = service(&temp.path().join("state"));
+        let mount_root = temp.path().join("mounts");
+        service.set_mount_root(mount_root);
+        let mut cfg = config();
+        cfg.remote_url = remote.to_string_lossy().into_owned();
+        service
+            .add_repo_with_options(
+                &OpContext::background(),
+                cfg,
+                AddRepoOptions { asynchronous: true },
+            )
+            .unwrap();
+        service.prepare(&OpContext::background(), "repo").unwrap();
+        service
+            .wait_prepare(&OpContext::background(), "repo")
+            .unwrap();
+
+        let work = temp.path().join("work");
+        std::fs::write(work.join("tracked.txt"), "advanced remote\n").unwrap();
+        run_git(&work, &["add", "tracked.txt"]);
+        run_git(&work, &["commit", "-m", "advance remote"]);
+        run_git(&work, &["push", "origin", "main"]);
+
+        service.fetch_now(&OpContext::background(), "repo").unwrap();
+
+        let status = service.status(&OpContext::background(), "repo").unwrap();
+        assert_eq!(status.last_fetch_result, "ok");
+        assert!(status.last_fetch_at.is_some());
+        assert_eq!(status.ahead_count, 0);
+        assert_eq!(status.behind_count, 1);
+        assert!(!status.diverged);
+        service
+            .unmount_repo(&OpContext::background(), "repo")
+            .unwrap();
+        service.close().unwrap();
     }
 
     #[cfg(unix)]
