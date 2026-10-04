@@ -12,10 +12,15 @@ r2d2_sqlite = "=0.35.0"
 regex = "1"
 rusqlite = { version = "=0.40.2", features = ["bundled"] }
 serde_json = "1"
+sha1 = "=0.10.6"
+sha2 = "=0.10.9"
 url = "2"
 
 [dev-dependencies]
 tempfile = "=3.27.0"
+
+[target.'cfg(unix)'.dependencies]
+libc = "=0.2.189"
 
 [lib]
 path = "src/lib.rs"
@@ -23,4 +28,14 @@ path = "src/lib.rs"
 [workspace]
 members = ["tests/probes"]
 resolver = "3"
+
+[[bench]]
+name = "gitstore"
+path = "benches/gitstore.rs"
+harness = false
+
+[[bench]]
+name = "hydrator"
+path = "benches/hydrator.rs"
+harness = false
 

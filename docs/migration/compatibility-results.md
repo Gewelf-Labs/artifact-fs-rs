@@ -1,6 +1,6 @@
 # M0 compatibility probe results
 
-**Run date:** 2026-10-03. **Workspace:** `agent/rust-migration` on Windows with Docker Desktop Linux. The Docker image was built from `tests/docker/Dockerfile.linux-fuse`. These results are bounded M0 probes, not evidence that the production Rust adapter exists.
+**Run date:** 2026-10-03. **Workspace:** `agent/rust-migration` on Windows with Docker Desktop Linux. The Docker image was built from `tests/docker/Dockerfile.linux-fuse`. M0 probes remain distinct from full production acceptance; milestones M1–M3 now have Rust production modules and focused tests.
 
 ## Toolchain and image
 
@@ -35,8 +35,8 @@ The repeated failure may be Docker Desktop/kernel behavior or an existing implem
 
 - macOS/macFUSE mount probe: not run; this workspace host is Windows.
 - Clean Go functional acceptance in Docker Desktop: blocked by the two repeated reference failures above. The Linux runner does not report these as passing.
-- Rust production crate build: only an empty library shell exists. No Rust implementation has started past M0.
-- Cross-language Go-created SQLite state: the probe confirmed SQLite TEXT byte storage/connection primitives, not actual ArtifactFS schema interchange.
+- M1–M3 production modules are implemented in the isolated Rust worktree. M2/M3 review regressions pass in the current combined Docker run. This is not full feature parity: M3 source reacquisition/install/rollback and full source-test inventory remain incomplete, while M4 and later are in progress.
+- Cross-language Go-created SQLite state: SQLite byte storage and the Rust production schema are tested, but opening real Go-created database fixtures remains to be validated.
 
 ## M1 contracts validation
 
@@ -47,6 +47,15 @@ The repeated failure may be Docker Desktop/kernel behavior or an existing implem
 - Review fixes cover bounded cancellation-child registration and recursive redaction of JSON field values, nested keys, and top-level field names. Tests assert dropped children unregister and credential-bearing values/keys do not reach the log sink.
 - These tests validate shared contracts and probe fixtures only. They do not implement or validate the production Git, persistence, FUSE, daemon, or CLI modules.
 
+## M2 persistence and M3 GitStore review validation
+
+- Windows workspace validation after M4 integration: 117 production library tests and 2 portable compatibility probes pass.
+- Current combined Docker Linux/FUSE workspace validation: 124 production library tests and 4 compatibility probes pass. This includes non-UTF-8 registry and overlay backing-path round trips after reopen, directory-backing cleanup, Git pipe deadline enforcement after the direct child exits, non-UTF-8 cache-path verification, and M4’s Unix identity, bounded verifier, and worker lifecycle cases.
+- The new M2 Unix byte-path regressions and the M3 held-pipe/cache-path regressions are exercised in Docker Linux. This does not prove the Windows descendant-process case; Windows currently terminates the direct Git child only.
+- M3 remains **in progress**: fresh source receipt acquisition and atomic install/rollback are not implemented; per-Go-test traceability and benchmark parity remain incomplete. Keep this exit gate open.
+- M4 hydrator acceptance: 25 focused tests pass on Windows; strict all-target Clippy, formatting, and locked benchmark compilation pass. All six opt-in hydration workloads ran once, including 4,096 unique nodes, duplicate/prefetch workloads with expected fetch/verify counts, and local Git hydration of 2,048 blobs. The bounded verifier uses two joined workers and FIFO task ordering.
+- Windows cache replacement identity uses the available standard-library metadata fields and is weaker than Unix/macOS device+inode identity. Same-length replacement with indistinguishable timestamps is not guaranteed detectable on Windows; Linux/macOS are the supported FUSE verification targets.
+
 ## M0 decision
 
-Proceed with `fuser 0.18.0` as the Linux implementation candidate, keeping a native macOS probe as an explicit prerequisite before claiming dual-platform support. Pin this candidate in the probe manifest only. `rusqlite 0.40.2` plus `r2d2_sqlite 0.35.0` passed the narrow Linux/Windows storage probe; production schema/legacy fixture interoperability remains M2 validation. Keep the current M0 exit gate open until the two Go mounted cases pass on native Linux (or their environment dependence is established without changing assertions) and macOS FUSE behavior is checked. The isolated root crate toolchain is pinned; subsystem dependencies are not yet approved or added.
+Proceed with `fuser 0.18.0` as the Linux implementation candidate, keeping native macOS/macFUSE acceptance as a later platform gate. `rusqlite 0.40.2` plus `r2d2_sqlite 0.35.0` passed Linux/Windows production persistence tests. Keep Go's two mounted failures enabled and run them on native Linux; do not weaken assertions. The present Docker runner and FUSE probes remain available for repeated Linux acceptance as implementation completes. Do not claim dual-platform support until macOS FUSE is checked.
