@@ -675,7 +675,7 @@ impl OverlayStore for Store {
         self.upsert(&e)?;
         if let Some(old) = old {
             if !old.backing_path.as_os_str().is_empty() {
-                let _ = fs::remove_file(old.backing_path);
+                let _ = remove_path(&old.backing_path);
             }
         }
         Ok(())
@@ -1086,10 +1086,10 @@ fn scan_entry(r: &rusqlite::Row<'_>, id: &model::RepoId) -> rusqlite::Result<Ove
             "symlink" => OverlayKind::Symlink,
             _ => OverlayKind::Modify,
         },
-        backing_path: r
-            .get::<_, Option<String>>(2)?
-            .map(PathBuf::from)
-            .unwrap_or_default(),
+        backing_path: match r.get_ref(2)? {
+            rusqlite::types::ValueRef::Null => PathBuf::new(),
+            value => meta::path_from_text(value.as_bytes()?),
+        },
         mode: r.get::<_, i64>(3)? as u32,
         size_bytes: r.get(4)?,
         mtime_unix_ns: r.get(5)?,
@@ -1328,6 +1328,67 @@ mod tests {
         assert_eq!(read.path.as_bytes(), b"raw-\xff");
         assert_eq!(read.target_path, target);
         assert_eq!(created.size_bytes, target.len() as i64);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn backing_paths_round_trip_non_utf8_bytes_after_reopen() {
+        use std::os::unix::ffi::{OsStrExt, OsStringExt};
+
+        let d = tempfile::tempdir().unwrap();
+        let root = d
+            .path()
+            .join(std::ffi::OsString::from_vec(b"root-\xff".to_vec()));
+        fs::create_dir(&root).unwrap();
+        let config = cfg(&root);
+        let path = model::clean_path(b"directory");
+        let expected;
+        {
+            let store = Store::open(&OpContext::background(), &config).unwrap();
+            store.mkdir(&OpContext::background(), &path, 0o755).unwrap();
+            expected = store
+                .lookup(&OpContext::background(), &path)
+                .unwrap()
+                .unwrap();
+            assert!(expected.backing_path.as_os_str().as_bytes().contains(&0xff));
+        }
+        let reopened = Store::open(&OpContext::background(), &config).unwrap();
+        let got = reopened
+            .lookup(&OpContext::background(), &path)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            got.backing_path.as_os_str().as_bytes(),
+            expected.backing_path.as_os_str().as_bytes()
+        );
+        assert!(got.backing_path.is_dir());
+    }
+
+    #[test]
+    fn remove_cleans_up_mkdir_backing_directory() {
+        let d = tempfile::tempdir().unwrap();
+        let config = cfg(d.path());
+        let store = Store::open(&OpContext::background(), &config).unwrap();
+        let path = model::clean_path(b"directory");
+        store.mkdir(&OpContext::background(), &path, 0o755).unwrap();
+        let backing = store
+            .lookup(&OpContext::background(), &path)
+            .unwrap()
+            .unwrap()
+            .backing_path;
+        assert!(backing.is_dir());
+
+        store.remove(&OpContext::background(), &path).unwrap();
+
+        assert!(!backing.exists());
+        assert_eq!(
+            store
+                .lookup(&OpContext::background(), &path)
+                .unwrap()
+                .unwrap()
+                .kind,
+            OverlayKind::Delete
+        );
     }
 
     #[test]

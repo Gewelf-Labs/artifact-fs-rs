@@ -5,7 +5,7 @@ use crate::{
 };
 use rusqlite::params;
 use std::{
-    path::{Path, PathBuf},
+    path::Path,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -307,17 +307,17 @@ fn decode_repo(r: &rusqlite::Row<'_>) -> rusqlite::Result<RepoConfig> {
     Ok(RepoConfig {
         id: RepoId(id),
         name: r.get(1)?,
-        mount_root: PathBuf::from(r.get::<_, String>(2)?),
-        mount_path: PathBuf::from(r.get::<_, String>(3)?),
+        mount_root: meta::path_from_text(r.get_ref(2)?.as_bytes()?),
+        mount_path: meta::path_from_text(r.get_ref(3)?.as_bytes()?),
         remote_url: r.get(4)?,
         remote_url_redacted: r.get(5)?,
         branch: r.get(6)?,
         refresh_interval: duration,
-        git_dir: PathBuf::from(r.get::<_, String>(9)?),
-        overlay_dir: PathBuf::from(r.get::<_, String>(10)?),
-        blob_cache_dir: PathBuf::from(r.get::<_, String>(11)?),
-        meta_db_path: PathBuf::from(r.get::<_, String>(12)?),
-        overlay_db_path: PathBuf::from(r.get::<_, String>(13)?),
+        git_dir: meta::path_from_text(r.get_ref(9)?.as_bytes()?),
+        overlay_dir: meta::path_from_text(r.get_ref(10)?.as_bytes()?),
+        blob_cache_dir: meta::path_from_text(r.get_ref(11)?.as_bytes()?),
+        meta_db_path: meta::path_from_text(r.get_ref(12)?.as_bytes()?),
+        overlay_db_path: meta::path_from_text(r.get_ref(13)?.as_bytes()?),
         enabled: r.get::<_, i64>(14)? == 1,
         prepared_git_dir: r.get::<_, i64>(15)? == 1,
         fetch_ref: r.get(16)?,
@@ -555,5 +555,28 @@ mod registry_roundtrip_tests {
             store.get_repo(&OpContext::background(), "repo").unwrap(),
             config
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn filesystem_paths_round_trip_non_utf8_bytes() {
+        use std::os::unix::ffi::{OsStrExt, OsStringExt};
+
+        let d = tempfile::tempdir().unwrap();
+        let store = Store::open(&OpContext::background(), &d.path().join("registry.db")).unwrap();
+        let mut config = super::tests::cfg();
+        let raw_path =
+            std::path::PathBuf::from(std::ffi::OsString::from_vec(b"/tmp/repo-\xff".to_vec()));
+        config.mount_root = raw_path.clone();
+        config.git_dir = raw_path.clone();
+        config.overlay_dir = raw_path.clone();
+        store
+            .add_repo(&OpContext::background(), config.clone())
+            .unwrap();
+
+        let got = store.get_repo(&OpContext::background(), "repo").unwrap();
+        assert_eq!(got.mount_root.as_os_str().as_bytes(), b"/tmp/repo-\xff");
+        assert_eq!(got.git_dir.as_os_str().as_bytes(), b"/tmp/repo-\xff");
+        assert_eq!(got.overlay_dir.as_os_str().as_bytes(), b"/tmp/repo-\xff");
     }
 }

@@ -6,7 +6,21 @@ use rusqlite::{
     Connection, ToSql,
     types::{ToSqlOutput, ValueRef},
 };
-use std::{fs, path::Path};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
+
+/// A filesystem path stored in a SQLite TEXT column without changing its bytes.
+/// Unix paths are arbitrary byte strings; Windows keeps the existing UTF-8
+/// conversion behavior because SQLite TEXT is UTF-8 and Windows paths are
+/// represented as UTF-16.
+pub(crate) struct PathText(Vec<u8>);
+impl ToSql for PathText {
+    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
+        Ok(ToSqlOutput::Borrowed(ValueRef::Text(&self.0)))
+    }
+}
 
 pub type DbPool = Pool<SqliteConnectionManager>;
 pub type DbConnection = PooledConnection<SqliteConnectionManager>;
@@ -66,8 +80,32 @@ where
 pub(crate) fn text_bytes(value: &[u8]) -> SqlTextBytes<'_> {
     SqlTextBytes(value)
 }
-pub(crate) fn path_text(path: &Path) -> String {
-    path.to_string_lossy().into_owned()
+pub(crate) fn path_text(path: &Path) -> PathText {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        PathText(path.as_os_str().as_bytes().to_vec())
+    }
+    #[cfg(windows)]
+    {
+        PathText(path.to_string_lossy().into_owned().into_bytes())
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        PathText(path.to_string_lossy().into_owned().into_bytes())
+    }
+}
+
+pub(crate) fn path_from_text(bytes: &[u8]) -> PathBuf {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStringExt;
+        PathBuf::from(std::ffi::OsString::from_vec(bytes.to_vec()))
+    }
+    #[cfg(not(unix))]
+    {
+        PathBuf::from(String::from_utf8_lossy(bytes).into_owned())
+    }
 }
 
 #[cfg(test)]
