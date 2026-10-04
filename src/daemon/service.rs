@@ -7,7 +7,11 @@ use crate::{
     registry,
 };
 #[cfg(unix)]
+use crate::{fusefs, hydrator};
+#[cfg(unix)]
 use std::path::Path;
+#[cfg(unix)]
+use std::sync::Mutex;
 use std::sync::atomic::AtomicU64;
 use std::time::Duration;
 use std::{
@@ -23,6 +27,8 @@ const STATE_MOUNTED: &str = "mounted";
 const STATE_UNMOUNTED: &str = "unmounted";
 const SYNC_PREPARE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 const PREPARE_STATE_WRITE_TIMEOUT: Duration = Duration::from_secs(5);
+#[cfg(unix)]
+const ASYNC_PREPARE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 static CONFIG_VERSION_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 #[cfg(unix)]
 const REPO_LOCK_RETRY: Duration = Duration::from_millis(25);
@@ -33,7 +39,30 @@ pub struct Service {
     mount_root: RwLock<PathBuf>,
     hydration_concurrency: AtomicUsize,
     pub(crate) registry: registry::Store,
-    git: gitstore::Store,
+    git: std::sync::Arc<gitstore::Store>,
+    #[cfg(unix)]
+    logger: Logger,
+    #[cfg(unix)]
+    runtimes: Mutex<std::collections::HashMap<model::RepoId, std::sync::Arc<RepoRuntime>>>,
+}
+
+#[cfg(unix)]
+struct RepoRuntime {
+    gate: std::sync::Arc<fusefs::ReadyGate>,
+    mounted: std::sync::Arc<fusefs::MountedSession>,
+    hydrator: std::sync::Arc<hydrator::Service>,
+    resolver: std::sync::Arc<fusefs::Resolver>,
+    snapshot: std::sync::Arc<crate::snapshot::Store>,
+    worker_context: OpContext,
+    worker: Mutex<Option<std::thread::JoinHandle<Result<(), Error>>>>,
+}
+
+#[cfg(unix)]
+#[derive(Clone)]
+struct PrepareDeps {
+    root: PathBuf,
+    registry: registry::Store,
+    git: std::sync::Arc<gitstore::Store>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -44,7 +73,7 @@ pub struct AddRepoOptions {
 impl Service {
     pub fn new(ctx: &OpContext, root: PathBuf, logger: Logger) -> Result<Self, Error> {
         let registry = registry::Store::open(ctx, &root.join("config").join("repos.sqlite"))?;
-        let git = gitstore::Store::new(logger);
+        let git = std::sync::Arc::new(gitstore::Store::new(logger.clone()));
         git.set_batch_pool_size(DEFAULT_HYDRATION_CONCURRENCY as i64);
         Ok(Self {
             root,
@@ -52,6 +81,10 @@ impl Service {
             hydration_concurrency: AtomicUsize::new(0),
             registry,
             git,
+            #[cfg(unix)]
+            logger,
+            #[cfg(unix)]
+            runtimes: Mutex::new(std::collections::HashMap::new()),
         })
     }
 
@@ -214,12 +247,12 @@ impl Service {
                 self.git.configure_remote_with_credentials(ctx, cfg)?;
                 self.git
                     .fetch_ref_with_credentials(ctx, cfg, &cfg.fetch_ref)?;
-                model::GitStore::prepare_fetched_branch(&self.git, ctx, cfg, &cfg.fetch_ref)?;
+                model::GitStore::prepare_fetched_branch(&*self.git, ctx, cfg, &cfg.fetch_ref)?;
             } else {
-                model::GitStore::clone_blobless(&self.git, ctx, cfg)?;
+                model::GitStore::clone_blobless(&*self.git, ctx, cfg)?;
             }
 
-            let (head_oid, head_ref) = model::GitStore::resolve_head(&self.git, ctx, cfg)?;
+            let (head_oid, head_ref) = model::GitStore::resolve_head(&*self.git, ctx, cfg)?;
             let snapshot = crate::snapshot::Store::open(ctx, &cfg.meta_db_path)?;
             self.with_repo_config_lock(ctx, &cfg.name, || {
                 let latest = self.registry.get_repo(ctx, &cfg.name)?;
@@ -230,7 +263,7 @@ impl Service {
                 if published_oid == head_oid && published_ref == head_ref {
                     return Ok(());
                 }
-                let nodes = model::GitStore::build_tree_index(&self.git, ctx, cfg, &head_oid)?;
+                let nodes = model::GitStore::build_tree_index(&*self.git, ctx, cfg, &head_oid)?;
                 model::SnapshotStore::publish_generation(
                     &snapshot, ctx, &head_oid, &head_ref, &nodes,
                 )?;
@@ -239,6 +272,354 @@ impl Service {
             snapshot.close()?;
             Ok(())
         })
+    }
+
+    /// Mount a closed placeholder and start one cancellable preparation worker.
+    pub fn prepare(&self, ctx: &OpContext, name: &str) -> Result<(), Error> {
+        #[cfg(not(unix))]
+        {
+            let _ = (ctx, name);
+            return Err(Error::new(
+                model::ErrorKind::Other,
+                "FUSE preparation is unsupported on this platform",
+            ));
+        }
+        #[cfg(unix)]
+        {
+            ctx.check()?;
+            let mut cfg = self.registry.get_repo(ctx, name)?;
+            if !cfg.required_commit.is_empty() {
+                let error = unsupported_source_replacement();
+                self.persist_prepare_failure(ctx, &cfg, &error)?;
+                return Err(error);
+            }
+            if cfg.prepared_git_dir {
+                let error = Error::new(
+                    model::ErrorKind::Other,
+                    "prepared Git directory preparation is not implemented in this runtime slice",
+                );
+                self.persist_prepare_failure(ctx, &cfg, &error)?;
+                return Err(error);
+            }
+            if self
+                .runtimes
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .contains_key(&cfg.id)
+            {
+                return Ok(());
+            }
+
+            let next_version = next_config_version();
+            self.with_repo_config_lock(ctx, &cfg.name, || {
+                self.registry.begin_prepare(
+                    ctx,
+                    &cfg,
+                    model::PREPARE_STATE_PREPARING,
+                    &next_version,
+                )
+            })?;
+            cfg.config_version = next_version;
+            cfg.prepare_state = model::PREPARE_STATE_PREPARING.to_owned();
+            cfg.prepare_error.clear();
+            let gate = std::sync::Arc::new(fusefs::ReadyGate::new(false));
+            let snapshot = match crate::snapshot::Store::open(ctx, &cfg.meta_db_path) {
+                Ok(snapshot) => std::sync::Arc::new(snapshot),
+                Err(error) => return self.fail_prepare_setup(ctx, &cfg, error),
+            };
+            let overlay = match crate::overlay::Store::open(ctx, &cfg) {
+                Ok(overlay) => std::sync::Arc::new(overlay),
+                Err(error) => {
+                    let _ = snapshot.close();
+                    return self.fail_prepare_setup(ctx, &cfg, error);
+                }
+            };
+            let (head, _, generation) = match snapshot.read_state(ctx) {
+                Ok(state) => state,
+                Err(error) => {
+                    let _ = snapshot.close();
+                    return self.fail_prepare_setup(ctx, &cfg, error);
+                }
+            };
+            let commit_time = if head.is_empty() {
+                0
+            } else {
+                match model::GitStore::commit_timestamp(&*self.git, ctx, &cfg, &head) {
+                    Ok(commit_time) => commit_time,
+                    Err(error) => {
+                        let _ = snapshot.close();
+                        return self.fail_prepare_setup(ctx, &cfg, error);
+                    }
+                }
+            };
+            let resolver = std::sync::Arc::new(fusefs::Resolver::new(
+                snapshot.clone(),
+                overlay.clone(),
+                generation,
+                commit_time,
+            ));
+            let hydrator = std::sync::Arc::new(hydrator::Service::new(
+                self.git.clone(),
+                self.logger.clone(),
+            ));
+            hydrator.register_repo(cfg.clone());
+            let hydrator_view: std::sync::Arc<dyn model::Hydrator> = hydrator.clone();
+            let engine = std::sync::Arc::new(fusefs::Engine::new(
+                resolver.clone(),
+                cfg.clone(),
+                overlay,
+                hydrator_view,
+            ));
+            if let Err(error) = std::fs::create_dir_all(&cfg.mount_path) {
+                hydrator.stop();
+                let _ = snapshot.close();
+                return self.fail_prepare_setup(ctx, &cfg, Error::filesystem(error));
+            }
+            if is_mounted(&cfg.mount_path) {
+                hydrator.stop();
+                let error = Error::new(
+                    model::ErrorKind::Other,
+                    "repository mount path is already mounted",
+                );
+                let _ = snapshot.close();
+                return self.fail_prepare_setup(ctx, &cfg, error);
+            }
+            let mounted = match fusefs::mount_repo_with_gate(
+                cfg.clone(),
+                resolver.clone(),
+                engine,
+                gate.clone(),
+            ) {
+                Ok(mounted) => std::sync::Arc::new(mounted),
+                Err(error) => {
+                    hydrator.stop();
+                    let _ = snapshot.close();
+                    return self.fail_prepare_setup(ctx, &cfg, error);
+                }
+            };
+            let worker_context = ctx.with_timeout(ASYNC_PREPARE_TIMEOUT);
+            let runtime = std::sync::Arc::new(RepoRuntime {
+                gate,
+                mounted,
+                hydrator,
+                resolver,
+                snapshot,
+                worker_context: worker_context.clone(),
+                worker: Mutex::new(None),
+            });
+            self.runtimes
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .insert(cfg.id.clone(), runtime.clone());
+
+            let deps = PrepareDeps {
+                root: self.root.clone(),
+                registry: self.registry.clone(),
+                git: self.git.clone(),
+            };
+            let worker_cfg = cfg.clone();
+            let worker_runtime = runtime.clone();
+            let workers = self.hydration_workers();
+            let worker = match std::thread::Builder::new()
+                .name(format!("artifact-fs-prepare-{}", cfg.name))
+                .spawn(move || {
+                    let result =
+                        deps.run_prepare_attempt(&worker_context, &worker_cfg, &worker_runtime);
+                    match result {
+                        Ok(()) => {
+                            worker_runtime.hydrator.start(workers);
+                            worker_runtime.gate.mark_ready();
+                            Ok(())
+                        }
+                        Err(error) => {
+                            let status_error = persist_async_prepare_failure(
+                                &deps.root,
+                                &deps.registry,
+                                &worker_cfg,
+                                &error,
+                            );
+                            worker_runtime.gate.mark_failed(Some(error.clone()));
+                            worker_runtime.hydrator.stop();
+                            let unmount_error = worker_runtime.mounted.unmount().err();
+                            match (status_error, unmount_error) {
+                                (Some(status), Some(unmount)) => {
+                                    Err(Error::combine(Error::combine(error, status), unmount))
+                                }
+                                (Some(status), None) => Err(Error::combine(error, status)),
+                                (None, Some(unmount)) => Err(Error::combine(error, unmount)),
+                                (None, None) => Err(error),
+                            }
+                        }
+                    }
+                }) {
+                Ok(worker) => worker,
+                Err(error) => {
+                    runtime.gate.mark_failed(Some(Error::filesystem(error)));
+                    let unmount_error = runtime.mounted.unmount().err();
+                    if unmount_error.is_none() {
+                        runtime.hydrator.stop();
+                        let _ = runtime.snapshot.close();
+                        self.runtimes
+                            .lock()
+                            .unwrap_or_else(|p| p.into_inner())
+                            .remove(&cfg.id);
+                    }
+                    let start_error = Error::new(
+                        model::ErrorKind::Other,
+                        "failed to start repository prepare worker",
+                    );
+                    let start_error = match unmount_error {
+                        Some(unmount_error) => Error::combine(start_error, unmount_error),
+                        None => start_error,
+                    };
+                    return self.fail_prepare_setup(ctx, &cfg, start_error);
+                }
+            };
+            *runtime.worker.lock().unwrap_or_else(|p| p.into_inner()) = Some(worker);
+            Ok(())
+        }
+    }
+
+    /// Wait for the current prepare worker to finish, returning its recorded result.
+    pub fn wait_prepare(&self, ctx: &OpContext, name: &str) -> Result<(), Error> {
+        #[cfg(not(unix))]
+        {
+            let _ = (ctx, name);
+            return Err(Error::new(
+                model::ErrorKind::Other,
+                "FUSE preparation is unsupported on this platform",
+            ));
+        }
+        #[cfg(unix)]
+        {
+            let cfg = self.registry.get_repo(ctx, name)?;
+            let runtime = self
+                .runtimes
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .get(&cfg.id)
+                .cloned()
+                .ok_or_else(|| Error::new(model::ErrorKind::Other, "repo runtime is not active"))?;
+            loop {
+                ctx.check()?;
+                let finished = runtime
+                    .worker
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .as_ref()
+                    .is_none_or(std::thread::JoinHandle::is_finished);
+                if finished {
+                    let worker = runtime
+                        .worker
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .take();
+                    if let Some(worker) = worker {
+                        return worker.join().unwrap_or_else(|_| {
+                            Err(Error::new(
+                                model::ErrorKind::Other,
+                                "repository prepare worker panicked",
+                            ))
+                        });
+                    }
+                    let status = self.status(ctx, name)?;
+                    if status.state == model::PREPARE_STATE_FAILED {
+                        return Err(Error::new(model::ErrorKind::Other, status.prepare_error));
+                    }
+                    return Ok(());
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        }
+    }
+
+    /// Cancel preparation, join its worker, and unmount the repository session.
+    pub fn unmount_repo(&self, ctx: &OpContext, name: &str) -> Result<(), Error> {
+        #[cfg(not(unix))]
+        {
+            let _ = (ctx, name);
+            return Err(Error::new(
+                model::ErrorKind::Other,
+                "FUSE unmount is unsupported on this platform",
+            ));
+        }
+        #[cfg(unix)]
+        {
+            let cfg = self.registry.get_repo(ctx, name)?;
+            let runtime = self
+                .runtimes
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .get(&cfg.id)
+                .cloned();
+            let Some(runtime) = runtime else {
+                return if is_mounted(&cfg.mount_path) {
+                    Err(Error::new(
+                        model::ErrorKind::Other,
+                        "repository is mounted without a managed runtime",
+                    ))
+                } else {
+                    Ok(())
+                };
+            };
+            stop_runtime(runtime)?;
+            self.runtimes
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .remove(&cfg.id);
+            Ok(())
+        }
+    }
+
+    #[cfg(unix)]
+    fn persist_prepare_failure(
+        &self,
+        ctx: &OpContext,
+        cfg: &model::RepoConfig,
+        error: &Error,
+    ) -> Result<(), Error> {
+        let status_ctx = OpContext::detached_with_timeout(PREPARE_STATE_WRITE_TIMEOUT);
+        let message = sanitized_prepare_error(error, cfg);
+        self.registry.update_prepare_state_for_config(
+            &status_ctx,
+            cfg,
+            model::PREPARE_STATE_FAILED,
+            &message,
+        )?;
+        let _ = ctx;
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    fn fail_prepare_setup<T>(
+        &self,
+        ctx: &OpContext,
+        cfg: &model::RepoConfig,
+        error: Error,
+    ) -> Result<T, Error> {
+        self.persist_prepare_failure(ctx, cfg, &error)?;
+        Err(error)
+    }
+
+    #[cfg(all(test, unix))]
+    fn run_prepare_attempt(&self, ctx: &OpContext, cfg: &model::RepoConfig) -> Result<(), Error> {
+        let current = self.registry.get_repo(ctx, &cfg.name)?;
+        if current.config_version != cfg.config_version {
+            return Err(Error::repo_changed("repo config changed"));
+        }
+        let runtime = self
+            .runtimes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(&cfg.id)
+            .cloned()
+            .ok_or_else(|| Error::new(model::ErrorKind::Other, "repo runtime is not active"))?;
+        PrepareDeps {
+            root: self.root.clone(),
+            registry: self.registry.clone(),
+            git: self.git.clone(),
+        }
+        .run_prepare_attempt(ctx, cfg, &runtime)
     }
 
     pub fn set_refresh(
@@ -415,9 +796,167 @@ impl Service {
     }
 
     pub fn close(&self) -> Result<(), Error> {
-        self.git.close();
-        self.registry.close()
+        #[cfg(unix)]
+        {
+            let runtimes =
+                std::mem::take(&mut *self.runtimes.lock().unwrap_or_else(|p| p.into_inner()));
+            let mut remaining = std::collections::HashMap::new();
+            let mut entries = runtimes.into_iter();
+            while let Some((id, runtime)) = entries.next() {
+                if let Err(error) = stop_runtime(runtime.clone()) {
+                    remaining.insert(id, runtime);
+                    remaining.extend(entries);
+                    *self.runtimes.lock().unwrap_or_else(|p| p.into_inner()) = remaining;
+                    return Err(error);
+                }
+            }
+            self.git.close();
+            self.registry.close()
+        }
+        #[cfg(not(unix))]
+        {
+            self.git.close();
+            self.registry.close()
+        }
     }
+}
+
+#[cfg(unix)]
+impl PrepareDeps {
+    fn run_prepare_attempt(
+        &self,
+        ctx: &OpContext,
+        cfg: &model::RepoConfig,
+        runtime: &RepoRuntime,
+    ) -> Result<(), Error> {
+        ctx.check()?;
+        if !cfg.required_commit.is_empty() {
+            return Err(unsupported_source_replacement());
+        }
+        if cfg.prepared_git_dir {
+            return Err(Error::new(
+                model::ErrorKind::Other,
+                "prepared Git directory preparation is not implemented in this runtime slice",
+            ));
+        }
+        with_repo_lock_at(&self.root, ctx, &cfg.name, ".prepare.lock", || {
+            let current = self.registry.get_repo(ctx, &cfg.name)?;
+            if current.config_version != cfg.config_version {
+                return Err(Error::repo_changed("repo config changed"));
+            }
+            if cfg.git_dir.exists() && !cfg.remote_url.trim().is_empty() {
+                self.git.configure_remote_with_credentials(ctx, cfg)?;
+                self.git
+                    .fetch_ref_with_credentials(ctx, cfg, &cfg.fetch_ref)?;
+                model::GitStore::prepare_fetched_branch(&*self.git, ctx, cfg, &cfg.fetch_ref)?;
+            } else {
+                model::GitStore::clone_blobless(&*self.git, ctx, cfg)?;
+            }
+            let (head, reference) = model::GitStore::resolve_head(&*self.git, ctx, cfg)?;
+            let nodes = model::GitStore::build_tree_index(&*self.git, ctx, cfg, &head)?;
+            let commit_time = model::GitStore::commit_timestamp(&*self.git, ctx, cfg, &head)?;
+            with_repo_lock_at(&self.root, ctx, &cfg.name, ".lock", || {
+                let latest = self.registry.get_repo(ctx, &cfg.name)?;
+                if latest.config_version != cfg.config_version {
+                    return Err(Error::repo_changed("repo config changed"));
+                }
+                let (published_head, published_ref, current_generation) =
+                    runtime.snapshot.read_state(ctx)?;
+                let generation = if published_head == head
+                    && published_ref == reference
+                    && current_generation > 0
+                {
+                    current_generation
+                } else {
+                    model::SnapshotStore::publish_generation(
+                        &*runtime.snapshot,
+                        ctx,
+                        &head,
+                        &reference,
+                        &nodes,
+                    )?
+                };
+                runtime.resolver.set_generation(generation);
+                runtime.resolver.set_commit_time(commit_time);
+                self.registry.update_prepare_state_for_config(
+                    ctx,
+                    cfg,
+                    model::PREPARE_STATE_READY,
+                    "",
+                )?;
+                Ok(())
+            })
+        })
+    }
+}
+
+#[cfg(unix)]
+fn with_repo_lock_at<T>(
+    root: &Path,
+    ctx: &OpContext,
+    repo_name: &str,
+    suffix: &str,
+    operation: impl FnOnce() -> Result<T, Error>,
+) -> Result<T, Error> {
+    model::validate_repo_name(repo_name)?;
+    let lock_dir = root.join("config").join("locks");
+    std::fs::create_dir_all(&lock_dir)?;
+    let path = lock_dir.join(format!("{repo_name}{suffix}"));
+    let _lock = acquire_advisory_lock(ctx, &path)?;
+    operation()
+}
+
+#[cfg(unix)]
+fn stop_runtime(runtime: std::sync::Arc<RepoRuntime>) -> Result<(), Error> {
+    // Keep the runtime fully usable if unmount fails so callers can retry.
+    runtime.mounted.unmount()?;
+    runtime.worker_context.cancel();
+    runtime.gate.mark_failed(Some(Error::cancelled()));
+    if let Some(worker) = runtime
+        .worker
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .take()
+    {
+        let _ = worker.join();
+    }
+    runtime.hydrator.stop();
+    Ok(())
+}
+
+#[cfg(unix)]
+fn persist_async_prepare_failure(
+    root: &Path,
+    registry: &registry::Store,
+    cfg: &model::RepoConfig,
+    error: &Error,
+) -> Option<Error> {
+    let ctx = OpContext::detached_with_timeout(PREPARE_STATE_WRITE_TIMEOUT);
+    let message = sanitized_prepare_error(error, cfg);
+    with_repo_lock_at(root, &ctx, &cfg.name, ".lock", || {
+        registry.update_prepare_state_for_config(&ctx, cfg, model::PREPARE_STATE_FAILED, &message)
+    })
+    .err()
+}
+
+#[cfg(unix)]
+fn sanitized_prepare_error(error: &Error, cfg: &model::RepoConfig) -> String {
+    let raw = if error.is_deadline_exceeded() {
+        "prepare timed out"
+    } else if error.is_cancelled() {
+        "prepare canceled"
+    } else {
+        error.message()
+    };
+    auth::redact_log_string(raw, &[&cfg.remote_url])
+}
+
+#[cfg(unix)]
+fn unsupported_source_replacement() -> Error {
+    Error::new(
+        model::ErrorKind::Other,
+        "fixed-commit/source replacement is not implemented; refusing to mutate the configured Git directory",
+    )
 }
 
 fn normalize_source_config(cfg: &mut model::RepoConfig) -> Result<(), Error> {
@@ -888,6 +1427,199 @@ mod tests {
             .unwrap();
         assert!(output.status.success());
         String::from_utf8_lossy(&output.stdout).into_owned()
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn async_prepare_publishes_before_opening_gate_and_unmounts_cleanly() {
+        let (temp, remote) = local_bare_remote();
+        let state_root = temp.path().join("state");
+        let service = service(&state_root);
+        let mount_root = temp.path().join("mounts");
+        service.set_mount_root(mount_root.clone());
+        let mut cfg = config();
+        cfg.remote_url = remote.to_string_lossy().into_owned();
+        service
+            .add_repo_with_options(
+                &OpContext::background(),
+                cfg,
+                AddRepoOptions { asynchronous: true },
+            )
+            .unwrap();
+
+        service.prepare(&OpContext::background(), "repo").unwrap();
+        let mount = mount_root.join("repo");
+        service
+            .wait_prepare(&OpContext::background(), "repo")
+            .unwrap();
+        assert_eq!(
+            std::fs::read(mount.join("tracked.txt")).unwrap(),
+            b"remote version\n"
+        );
+        let status = service.status(&OpContext::background(), "repo").unwrap();
+        assert_eq!(status.state, "mounted");
+        assert!(status.snapshot_generation > 0);
+        service
+            .unmount_repo(&OpContext::background(), "repo")
+            .unwrap();
+        assert!(!super::is_mounted(&mount));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn stale_async_prepare_attempt_cannot_publish_snapshot_or_mark_ready() {
+        let (_temp, remote) = local_bare_remote();
+        let root = _temp.path().join("state");
+        let service = service(&root);
+        let mut cfg = config();
+        cfg.remote_url = remote.to_string_lossy().into_owned();
+        service
+            .add_repo_with_options(
+                &OpContext::background(),
+                cfg.clone(),
+                AddRepoOptions { asynchronous: true },
+            )
+            .unwrap();
+        let stale = service.list_repos(&OpContext::background()).unwrap()[0].clone();
+        let mut replacement = stale.clone();
+        replacement.branch = "refs/heads/other".into();
+        service
+            .add_repo_with_options(
+                &OpContext::background(),
+                replacement,
+                AddRepoOptions { asynchronous: true },
+            )
+            .unwrap();
+
+        let error = service
+            .run_prepare_attempt(&OpContext::background(), &stale)
+            .unwrap_err();
+        assert!(matches!(error.kind(), model::ErrorKind::RepoChanged));
+        assert!(!stale.git_dir.exists());
+        let current = service
+            .list_repos(&OpContext::background())
+            .unwrap()
+            .remove(0);
+        assert_eq!(current.branch, "refs/heads/other");
+        assert_eq!(
+            service
+                .status(&OpContext::background(), "repo")
+                .unwrap()
+                .state,
+            model::PREPARE_STATE_PREPARING
+        );
+        assert!(!super::is_mounted(&current.mount_path));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn failed_async_prepare_persists_redacted_state_and_unmounts_placeholder() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("state");
+        let service = service(&root);
+        let mount_root = temp.path().join("mounts");
+        service.set_mount_root(mount_root.clone());
+        let secret_remote = temp.path().join("super-secret-remote.git");
+        let mut cfg = config();
+        cfg.remote_url = secret_remote.to_string_lossy().into_owned();
+        service
+            .add_repo_with_options(
+                &OpContext::background(),
+                cfg,
+                AddRepoOptions { asynchronous: true },
+            )
+            .unwrap();
+
+        service.prepare(&OpContext::background(), "repo").unwrap();
+        assert!(
+            service
+                .wait_prepare(&OpContext::background(), "repo")
+                .is_err()
+        );
+        let status = service.status(&OpContext::background(), "repo").unwrap();
+        assert_eq!(status.state, model::PREPARE_STATE_FAILED);
+        assert!(!status.prepare_error.contains("super-secret-remote"));
+        assert!(!super::is_mounted(&mount_root.join("repo")));
+        service
+            .unmount_repo(&OpContext::background(), "repo")
+            .unwrap();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn gated_mount_blocks_access_until_ready_then_exposes_snapshot() {
+        use crate::{
+            daemon::service::is_mounted,
+            fusefs::{Engine, ReadyGate, Resolver, mount_repo_with_gate},
+            hydrator::Service as HydratorService,
+            model::{Hydrator, OverlayStore, SnapshotStore},
+            overlay, snapshot,
+        };
+        use std::sync::mpsc;
+
+        let (temp, remote) = local_bare_remote();
+        let service = service(&temp.path().join("state"));
+        let mut cfg = config();
+        cfg.remote_url = remote.to_string_lossy().into_owned();
+        service.add_repo(&OpContext::background(), cfg).unwrap();
+        let cfg = service
+            .list_repos(&OpContext::background())
+            .unwrap()
+            .remove(0);
+        let ctx = OpContext::background();
+        let snapshot = Arc::new(snapshot::Store::open(&ctx, &cfg.meta_db_path).unwrap());
+        let overlay = Arc::new(overlay::Store::open(&ctx, &cfg).unwrap());
+        let hydrator = Arc::new(HydratorService::new(
+            service.git.clone(),
+            Logger::new(Box::new(io::sink())),
+        ));
+        hydrator.register_repo(cfg.clone());
+        hydrator.start(1);
+        let generation = snapshot.read_state(&ctx).unwrap().2;
+        let resolver = Arc::new(Resolver::new(
+            snapshot.clone() as Arc<dyn SnapshotStore>,
+            overlay.clone() as Arc<dyn OverlayStore>,
+            generation,
+            0,
+        ));
+        let hydrator_view: Arc<dyn Hydrator> = hydrator.clone();
+        let engine = Arc::new(Engine::new(
+            resolver.clone(),
+            cfg.clone(),
+            overlay,
+            hydrator_view,
+        ));
+        let gate = Arc::new(ReadyGate::new(false));
+        std::fs::create_dir_all(&cfg.mount_path).unwrap();
+        let session =
+            Arc::new(mount_repo_with_gate(cfg.clone(), resolver, engine, gate.clone()).unwrap());
+        let waiting_gate = gate.clone();
+        let (gate_tx, gate_rx) = mpsc::channel();
+        let waiter = std::thread::spawn(move || {
+            gate_tx
+                .send(waiting_gate.wait(&OpContext::background()))
+                .unwrap();
+        });
+        let deadline = std::time::Instant::now() + Duration::from_secs(2);
+        while !is_mounted(&cfg.mount_path) && std::time::Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(is_mounted(&cfg.mount_path));
+        let blocked = gate_rx.recv_timeout(Duration::from_millis(75));
+        assert!(matches!(blocked, Err(mpsc::RecvTimeoutError::Timeout)));
+        gate.mark_ready();
+        gate_rx
+            .recv_timeout(Duration::from_secs(2))
+            .unwrap()
+            .unwrap();
+        waiter.join().unwrap();
+        assert_eq!(
+            std::fs::read(cfg.mount_path.join("tracked.txt")).unwrap(),
+            b"remote version\n"
+        );
+        session.unmount().unwrap();
+        hydrator.stop();
+        assert!(!is_mounted(&cfg.mount_path));
     }
 
     #[cfg(unix)]
