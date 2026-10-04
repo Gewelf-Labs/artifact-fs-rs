@@ -804,6 +804,8 @@ impl MountedSession {
         }
         Ok(())
     }
+
+    #[cfg(test)]
     fn is_finished(&self) -> bool {
         self.session
             .lock()
