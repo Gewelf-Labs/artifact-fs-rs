@@ -2,6 +2,7 @@
 //! platform-specific FUSE adapters and daemon wiring remain future milestones.
 
 pub mod auth;
+pub mod daemon;
 pub mod fusefs;
 pub mod gitstore;
 pub mod hydrator;
@@ -11,6 +12,7 @@ pub mod model;
 pub mod overlay;
 pub mod registry;
 pub mod snapshot;
+pub mod watcher;
 
 #[cfg(test)]
 mod test_support;
