@@ -16,15 +16,13 @@ use std::{
     io::{self, Read, Write},
     path::{Path, PathBuf},
     process::{Command, Stdio},
+    sync::atomic::{AtomicU64, Ordering},
     sync::mpsc,
-    sync::{
-        Mutex,
-        atomic::{AtomicU64, Ordering},
-    },
     thread,
     time::Duration,
 };
 
+mod batch;
 #[cfg(unix)]
 #[path = "process_unix.rs"]
 mod process;
@@ -38,25 +36,21 @@ static TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
 pub struct Store {
     logger: Logger,
-    pool_size: Mutex<usize>,
-    closed: Mutex<bool>,
+    batch_pools: batch::PoolManager,
 }
 
 impl Store {
     pub fn new(logger: Logger) -> Self {
         Self {
             logger,
-            pool_size: Mutex::new(4),
-            closed: Mutex::new(false),
+            batch_pools: batch::PoolManager::new(),
         }
     }
     pub fn close(&self) {
-        *self.closed.lock().unwrap_or_else(|p| p.into_inner()) = true;
+        self.batch_pools.close();
     }
     pub fn set_batch_pool_size(&self, n: i64) {
-        if n > 0 && !*self.closed.lock().unwrap_or_else(|p| p.into_inner()) {
-            *self.pool_size.lock().unwrap_or_else(|p| p.into_inner()) = n as usize;
-        }
+        self.batch_pools.set_max_size(n);
     }
 
     fn output(
@@ -130,7 +124,7 @@ impl Store {
             .parent()
             .ok_or_else(|| Error::new(ErrorKind::Other, "git directory has no parent"))?;
         fs::create_dir_all(parent)?;
-        self.retry(ctx, || {
+        let result = self.retry(ctx, || {
             if cfg.git_dir.exists() {
                 return Ok(());
             }
@@ -199,7 +193,11 @@ impl Store {
             })();
             let _ = fs::remove_dir_all(&work);
             attempt
-        })
+        });
+        if result.is_ok() {
+            self.batch_pools.invalidate(&cfg.git_dir);
+        }
+        result
     }
     fn batch_sizes(
         &self,
@@ -614,10 +612,142 @@ fn jitter_upper_half(delay: Duration) -> Duration {
     delay / 2 + Duration::from_nanos(nanos % (delay.as_nanos() as u64 / 2).max(1))
 }
 fn noninteractive_env() -> Vec<(String, OsString)> {
+    let existing = std::env::var("GIT_SSH_COMMAND").unwrap_or_default();
     vec![
         ("GIT_TERMINAL_PROMPT".into(), "0".into()),
-        ("GIT_SSH_COMMAND".into(), "ssh -o BatchMode=yes".into()),
+        (
+            "GIT_SSH_COMMAND".into(),
+            ssh_batch_mode_command(&existing).into(),
+        ),
     ]
+}
+fn ssh_batch_mode_command(existing: &str) -> String {
+    if existing.trim().is_empty() {
+        return "ssh -o BatchMode=yes".into();
+    }
+    let tokens = split_shell_fields(existing);
+    let mut filtered = Vec::with_capacity(tokens.len() + 2);
+    let mut index = 0;
+    while index < tokens.len() {
+        let token = &tokens[index];
+        let lower = token.to_ascii_lowercase();
+        if lower == "-o"
+            && tokens
+                .get(index + 1)
+                .is_some_and(|next| is_batch_mode_option(next))
+        {
+            index += 2;
+            continue;
+        }
+        if lower.starts_with("-obatchmode=") {
+            index += 1;
+            continue;
+        }
+        filtered.push(token.as_str());
+        index += 1;
+    }
+    if filtered.is_empty() {
+        filtered.push("ssh");
+    }
+    filtered.extend(["-o", "BatchMode=yes"]);
+    filtered
+        .into_iter()
+        .map(shell_quote)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+fn split_shell_fields(input: &str) -> Vec<String> {
+    let mut fields = Vec::new();
+    let mut current = String::new();
+    let mut quote = None;
+    let mut escaped = false;
+    let mut started = false;
+    for ch in input.chars() {
+        if escaped {
+            if ch == '$' {
+                current.push('\\');
+            }
+            current.push(ch);
+            escaped = false;
+            started = true;
+            continue;
+        }
+        if let Some(active_quote) = quote {
+            if ch == active_quote {
+                quote = None;
+            } else if ch == '$' && active_quote == '\'' {
+                current.push('\\');
+                current.push(ch);
+            } else if ch == '\\' && active_quote == '"' {
+                escaped = true;
+            } else {
+                current.push(ch);
+            }
+            started = true;
+            continue;
+        }
+        match ch {
+            '\'' | '"' => {
+                quote = Some(ch);
+                started = true;
+            }
+            '\\' => {
+                escaped = true;
+                started = true;
+            }
+            ' ' | '\t' | '\n' => {
+                if started {
+                    fields.push(std::mem::take(&mut current));
+                    started = false;
+                }
+            }
+            _ => {
+                current.push(ch);
+                started = true;
+            }
+        }
+    }
+    if escaped {
+        current.push('\\');
+    }
+    if started {
+        fields.push(current);
+    }
+    fields
+}
+fn is_batch_mode_option(option: &str) -> bool {
+    let lower = option.trim().to_ascii_lowercase();
+    let first = lower.split_ascii_whitespace().next().unwrap_or_default();
+    first == "batchmode" || first.starts_with("batchmode=")
+}
+fn shell_quote(token: &str) -> String {
+    if token.is_empty() {
+        return "''".into();
+    }
+    if token.contains('$') {
+        let mut quoted = String::from("\"");
+        let mut chars = token.chars().peekable();
+        while let Some(ch) = chars.next() {
+            if ch == '\\' && chars.peek() == Some(&'$') {
+                quoted.push_str("\\$");
+                chars.next();
+                continue;
+            }
+            if matches!(ch, '\\' | '"' | '`') {
+                quoted.push('\\');
+            }
+            quoted.push(ch);
+        }
+        quoted.push('"');
+        return quoted;
+    }
+    if token
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b"@%_+=:,./-~".contains(&b))
+    {
+        return token.to_owned();
+    }
+    format!("'{}'", token.replace('\'', "'\\''"))
 }
 fn credentials(raw: &str) -> Result<(String, Vec<(String, OsString)>), Error> {
     if raw.is_empty() {
@@ -723,6 +853,14 @@ fn unique_sibling(path: &Path) -> PathBuf {
     let n = TEMP_ID.fetch_add(1, Ordering::Relaxed);
     path.with_file_name(format!(".artifact-fs-tmp-{}-{n}", std::process::id()))
 }
+fn index_is_initialized(git_dir: &Path) -> bool {
+    let mut file = match fs::File::open(git_dir.join("index")) {
+        Ok(file) => file,
+        Err(_) => return false,
+    };
+    let mut signature = [0; 4];
+    file.read_exact(&mut signature).is_ok() && &signature == b"DIRC"
+}
 fn shell_script_quote(value: &str) -> String {
     if !value.is_empty()
         && value
@@ -758,26 +896,50 @@ impl model::GitStore for Store {
         r: &RepoConfig,
         q: &SourceRequirement,
     ) -> Result<PreparedSource, Error> {
-        if !q.ref_name.starts_with("refs/") || q.depth < 0 || !valid_oid(&q.required_commit) {
+        let ref_name = q.ref_name.trim();
+        let commit = q.required_commit.trim().to_ascii_lowercase();
+        if !ref_name.starts_with("refs/") || q.depth < 0 || !valid_oid(&commit) {
             return Err(Error::new(ErrorKind::Other, "invalid source requirement"));
         }
-        self.fetch_ref_with_credentials(c, r, &q.ref_name)?;
-        self.output(
-            c,
-            r,
-            &["checkout", "--detach", &q.required_commit],
-            &[],
-            None,
-        )?;
+        self.output(c, r, &["check-ref-format", ref_name], &[], None)?;
+        if r.acquired_ref == ref_name && r.acquired_commit.eq_ignore_ascii_case(&commit) {
+            let revision = format!("{commit}^{{commit}}");
+            if let Ok(resolved) =
+                self.output(c, r, &["rev-parse", "--verify", &revision], &[], None)
+                && String::from_utf8_lossy(&resolved)
+                    .trim()
+                    .eq_ignore_ascii_case(&commit)
+                && index_is_initialized(&r.git_dir)
+            {
+                self.output(
+                    c,
+                    r,
+                    &["update-ref", "--no-deref", "HEAD", &commit],
+                    &[],
+                    None,
+                )?;
+                return Ok(PreparedSource {
+                    ref_name: ref_name.to_owned(),
+                    commit,
+                    verified: true,
+                    acquired: false,
+                });
+            }
+        }
+        self.fetch_ref_with_credentials(c, r, ref_name)?;
+        self.output(c, r, &["checkout", "--detach", &commit], &[], None)?;
         let oid = self.output(c, r, &["rev-parse", "HEAD"], &[], None)?;
-        if String::from_utf8_lossy(&oid).trim() != q.required_commit {
+        if !String::from_utf8_lossy(&oid)
+            .trim()
+            .eq_ignore_ascii_case(&commit)
+        {
             return Err(Error::repo_changed(
                 "required commit does not match acquired HEAD",
             ));
         }
         Ok(PreparedSource {
-            ref_name: q.ref_name.clone(),
-            commit: q.required_commit.clone(),
+            ref_name: ref_name.to_owned(),
+            commit,
             verified: true,
             acquired: true,
         })
@@ -887,20 +1049,8 @@ impl model::GitStore for Store {
         if let Some(p) = dst.parent() {
             fs::create_dir_all(p)?;
         }
-        let tmp = unique_sibling(dst);
-        let result = stream_git_to_file(c, &r.git_dir, &["cat-file", "blob", oid], &tmp);
-        let size = match result {
-            Ok(n) => n,
-            Err(e) => {
-                let _ = fs::remove_file(&tmp);
-                return Err(e);
-            }
-        };
-        if let Err(e) = fs::rename(&tmp, dst) {
-            let _ = fs::remove_file(tmp);
-            return Err(e.into());
-        }
-        Ok(size)
+        let pool = self.batch_pools.get(&r.git_dir)?;
+        batch::blob_to_cache(c, pool, oid, dst)
     }
     fn read_blob(
         &self,
@@ -909,12 +1059,8 @@ impl model::GitStore for Store {
         oid: &str,
         max: i64,
     ) -> Result<Vec<u8>, Error> {
-        stream_git_bounded(
-            c,
-            &r.git_dir,
-            &["cat-file", "blob", oid],
-            max.clamp(0, MAX_READ),
-        )
+        let pool = self.batch_pools.get(&r.git_dir)?;
+        batch::read_blob(c, pool, oid, max.clamp(0, MAX_READ))
     }
     fn compute_ahead_behind(
         &self,
@@ -1093,129 +1239,6 @@ impl model::GitStore for Store {
         let got = self.output(c, r, &["hash-object", "--no-filters", p], &[], None)?;
         Ok(String::from_utf8_lossy(&got).trim() == oid)
     }
-}
-
-fn stream_git_to_file(
-    ctx: &OpContext,
-    git_dir: &Path,
-    args: &[&str],
-    file: &Path,
-) -> Result<i64, Error> {
-    ctx.check()?;
-    let mut cmd = Command::new("git");
-    cmd.args(args)
-        .env("GIT_DIR", git_dir)
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .stdin(Stdio::null());
-    process::configure(&mut cmd);
-    let mut child = cmd.spawn()?;
-    let mut stdout = child.stdout.take().unwrap();
-    let target = file.to_owned();
-    let writer = thread::spawn(move || -> io::Result<u64> {
-        let mut f = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(target)?;
-        let n = io::copy(&mut stdout, &mut f)?;
-        f.sync_all()?;
-        Ok(n)
-    });
-    let mut stderr = child.stderr.take().unwrap();
-    let err_reader = thread::spawn(move || read_bounded(&mut stderr));
-    let status = loop {
-        if let Some(s) = child.try_wait()? {
-            break s;
-        }
-        if let Err(e) = ctx.check() {
-            let _ = process::kill_group(&mut child);
-            let _ = child.wait();
-            let _ = writer.join();
-            let _ = err_reader.join();
-            return Err(e);
-        }
-        thread::sleep(Duration::from_millis(10));
-    };
-    let err = err_reader.join().unwrap_or_default();
-    let count = writer
-        .join()
-        .map_err(|_| Error::new(ErrorKind::Other, "blob writer panicked"))??;
-    if !status.success() {
-        return Err(git_error(status.code(), &err));
-    }
-    if count > i64::MAX as u64 {
-        return Err(Error::blob_too_large());
-    }
-    Ok(count as i64)
-}
-fn stream_git_bounded(
-    ctx: &OpContext,
-    git_dir: &Path,
-    args: &[&str],
-    max: i64,
-) -> Result<Vec<u8>, Error> {
-    ctx.check()?;
-    let mut cmd = Command::new("git");
-    cmd.args(args)
-        .env("GIT_DIR", git_dir)
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .stdin(Stdio::null());
-    process::configure(&mut cmd);
-    let mut child = cmd.spawn()?;
-    let mut stdout = child.stdout.take().unwrap();
-    let cap = max as usize;
-    let reader = thread::spawn(move || {
-        let mut kept = Vec::with_capacity(cap.min(64 * 1024));
-        let mut buf = [0u8; 8192];
-        let mut too_large = false;
-        loop {
-            match stdout.read(&mut buf) {
-                Ok(0) => break,
-                Ok(n) => {
-                    let room = cap.saturating_add(1).saturating_sub(kept.len());
-                    let take = n.min(room);
-                    kept.extend_from_slice(&buf[..take]);
-                    if n > take {
-                        too_large = true;
-                    }
-                    if kept.len() > cap {
-                        too_large = true;
-                    }
-                }
-                Err(e) => return Err(e),
-            }
-        }
-        Ok((kept, too_large))
-    });
-    let mut stderr = child.stderr.take().unwrap();
-    let errors = thread::spawn(move || read_bounded(&mut stderr));
-    let status = loop {
-        if let Some(s) = child.try_wait()? {
-            break s;
-        }
-        if let Err(e) = ctx.check() {
-            let _ = process::kill_group(&mut child);
-            let _ = child.wait();
-            let _ = reader.join();
-            let _ = errors.join();
-            return Err(e);
-        }
-        thread::sleep(Duration::from_millis(10));
-    };
-    let stderr = errors.join().unwrap_or_default();
-    let (data, too_large) = reader
-        .join()
-        .map_err(|_| Error::new(ErrorKind::Other, "blob reader panicked"))??;
-    if !status.success() {
-        return Err(git_error(status.code(), &stderr));
-    }
-    if too_large || data.len() as i64 > max {
-        return Err(Error::blob_too_large());
-    }
-    Ok(data)
 }
 
 fn stream_nul_records(
@@ -1470,6 +1493,60 @@ mod tests {
         assert!(credentials("git://user:secret@example.invalid/repo.git").is_err());
     }
     #[test]
+    fn ssh_batch_mode_preserves_identity_and_replaces_existing_option() {
+        let command = ssh_batch_mode_command(
+            "ssh -o BatchMode=no -i /secrets/deploy_key -o IdentitiesOnly=yes",
+        );
+        assert!(command.contains("-i /secrets/deploy_key"));
+        assert!(command.contains("IdentitiesOnly=yes"));
+        assert!(!command.contains("BatchMode=no"));
+        assert!(command.contains("BatchMode=yes"));
+        assert_eq!(ssh_batch_mode_command(""), "ssh -o BatchMode=yes");
+    }
+    #[test]
+    fn ssh_batch_mode_removes_quoted_forms_and_preserves_proxy_command() {
+        for command in [
+            r#"ssh -o "BatchMode=no" -i /secrets/deploy_key"#,
+            r#"ssh -o BatchMode="no" -i /secrets/deploy_key"#,
+            r#"ssh -o "BatchMode"=no -i /secrets/deploy_key"#,
+            r#"ssh -o 'BatchMode no' -i /secrets/deploy_key"#,
+            r#"ssh '-o' 'BatchMode=no' -i /secrets/deploy_key"#,
+            r#"ssh -oBatchMode="no" -i /secrets/deploy_key"#,
+        ] {
+            let result = ssh_batch_mode_command(command);
+            assert!(!result.contains("BatchMode=no"), "{result}");
+            assert!(result.contains("BatchMode=yes"), "{result}");
+            assert!(result.contains("-i /secrets/deploy_key"), "{result}");
+        }
+        let proxy = ssh_batch_mode_command(
+            "ssh -o ProxyCommand='ssh -o BatchMode=no bastion' -i /secrets/deploy_key",
+        );
+        assert!(proxy.contains("ProxyCommand=ssh -o BatchMode=no bastion"));
+        assert!(proxy.contains("BatchMode=yes"));
+    }
+    #[test]
+    fn ssh_batch_mode_quotes_shell_tokens_and_preserves_expansions() {
+        let quoted = ssh_batch_mode_command(
+            r"ssh -i /tmp/key\ prod -o UserKnownHostsFile=/tmp/known\ hosts",
+        );
+        assert!(quoted.contains("'/tmp/key prod'"), "{quoted}");
+        assert!(
+            quoted.contains("'UserKnownHostsFile=/tmp/known hosts'"),
+            "{quoted}"
+        );
+
+        let expansion = ssh_batch_mode_command(r#"ssh -i "$HOME/.ssh/deploy key""#);
+        assert!(expansion.contains("$HOME/.ssh/deploy key"), "{expansion}");
+        assert!(
+            !expansion.contains("'$HOME/.ssh/deploy key'"),
+            "{expansion}"
+        );
+
+        let escaped = ssh_batch_mode_command(r"ssh -i '/tmp/key$prod dir'");
+        assert!(escaped.contains(r"/tmp/key\$prod dir"), "{escaped}");
+        assert!(!escaped.contains("/tmp/key$prod dir"), "{escaped}");
+    }
+    #[test]
     fn retry_classifier_retries_transport_and_rejects_permanent_index_errors() {
         assert!(retryable(&Error::new(
             ErrorKind::Git {
@@ -1603,6 +1680,72 @@ mod tests {
         s.ensure_index_initialized(&OpContext::background(), &config(&f))
             .unwrap();
         assert_eq!(git(&f.root, &["ls-files", "--stage"]), before);
+    }
+    #[test]
+    fn matching_source_receipt_restores_head_without_resetting_index() {
+        let f = GitFixture::new();
+        let first = String::from_utf8(git(&f.root, &["rev-parse", "HEAD"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+        f.write("README.md", b"required source\n");
+        f.commit_all("required source");
+        let required = String::from_utf8(git(&f.root, &["rev-parse", "HEAD"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+        let branch = String::from_utf8(git(&f.root, &["symbolic-ref", "--short", "HEAD"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+        let ref_name = format!("refs/heads/{branch}");
+        let staged = f.root.join("staged-content");
+        fs::write(&staged, b"staged data\n").unwrap();
+        let staged_oid = String::from_utf8(git(
+            &f.root,
+            &["hash-object", "-w", staged.to_str().unwrap()],
+        ))
+        .unwrap()
+        .trim()
+        .to_owned();
+        git(
+            &f.root,
+            &[
+                "update-index",
+                "--add",
+                "--cacheinfo",
+                "100644",
+                &staged_oid,
+                "staged.txt",
+            ],
+        );
+        git(&f.root, &["update-ref", "--no-deref", "HEAD", &first]);
+
+        let mut repo = config(&f);
+        repo.acquired_ref = ref_name.clone();
+        repo.acquired_commit = required.clone();
+        let prepared = store()
+            .prepare_source(
+                &OpContext::background(),
+                &repo,
+                &SourceRequirement {
+                    ref_name,
+                    required_commit: required.clone(),
+                    depth: 1,
+                },
+            )
+            .unwrap();
+        assert!(prepared.verified);
+        assert!(!prepared.acquired);
+        assert_eq!(prepared.commit, required);
+        assert_eq!(
+            git(&f.root, &["rev-parse", "HEAD"]).trim_ascii(),
+            prepared.commit.as_bytes()
+        );
+        assert_eq!(
+            git(&f.root, &["diff", "--cached", "--name-only", "HEAD"]),
+            b"staged.txt\n"
+        );
     }
     #[test]
     fn ahead_behind_returns_zero_when_remote_branch_is_missing() {
