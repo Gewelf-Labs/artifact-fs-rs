@@ -21,6 +21,8 @@ use std::{
 pub const DEFAULT_HYDRATION_CONCURRENCY: usize = 4;
 const STATE_MOUNTED: &str = "mounted";
 const STATE_UNMOUNTED: &str = "unmounted";
+const SYNC_PREPARE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
+const PREPARE_STATE_WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 static CONFIG_VERSION_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 #[cfg(unix)]
 const REPO_LOCK_RETRY: Duration = Duration::from_millis(25);
@@ -136,16 +138,107 @@ impl Service {
             cfg.prepare_state = model::PREPARE_STATE_PREPARING.to_owned();
             cfg.prepare_error.clear();
         } else {
-            // Never leave a sync-preparing row that cannot actually be prepared.
-            return Err(Error::new(
-                model::ErrorKind::Other,
-                "synchronous repository preparation is not implemented",
-            ));
+            if cfg.remote_url.trim().is_empty() {
+                return Err(Error::new(
+                    model::ErrorKind::Other,
+                    "--remote is required for synchronous repository preparation",
+                ));
+            }
+            cfg.prepare_state = model::PREPARE_STATE_SYNC_PREPARING.to_owned();
+            cfg.prepare_error.clear();
         }
 
         cfg.config_version = next_config_version();
         let repo_name = cfg.name.clone();
-        self.with_repo_config_lock(ctx, &repo_name, || self.registry.add_repo(ctx, cfg))
+        let mut registered_cfg = cfg.clone();
+        if !options.asynchronous && auth::has_inline_credentials(&registered_cfg.remote_url) {
+            registered_cfg.remote_url.clear();
+        }
+        self.with_repo_config_lock(ctx, &repo_name, || {
+            self.registry.add_repo(ctx, registered_cfg.clone())
+        })?;
+        if options.asynchronous {
+            return Ok(());
+        }
+
+        let prepare_ctx = ctx.with_timeout(SYNC_PREPARE_TIMEOUT);
+        let prepare_result = if !registered_cfg.required_commit.is_empty() {
+            Err(Error::new(
+                model::ErrorKind::Other,
+                "fixed-commit/source replacement is not implemented; refusing to mutate the configured Git directory",
+            ))
+        } else {
+            self.prepare_sync_repo(&prepare_ctx, &cfg)
+        };
+        let state_ctx = OpContext::detached_with_timeout(PREPARE_STATE_WRITE_TIMEOUT);
+        match prepare_result {
+            Ok(()) => {
+                self.registry.update_prepare_state_for_config(
+                    &state_ctx,
+                    &registered_cfg,
+                    model::PREPARE_STATE_READY,
+                    "",
+                )?;
+                Ok(())
+            }
+            Err(error) => {
+                let message = auth::redact_log_string(error.message(), &[&cfg.remote_url]);
+                if let Err(state_error) = self.registry.update_prepare_state_for_config(
+                    &state_ctx,
+                    &registered_cfg,
+                    model::PREPARE_STATE_FAILED,
+                    &message,
+                ) {
+                    if !matches!(state_error.kind(), model::ErrorKind::RepoChanged) {
+                        return Err(Error::combine(error, state_error));
+                    }
+                }
+                Err(error)
+            }
+        }
+    }
+
+    fn prepare_sync_repo(&self, ctx: &OpContext, cfg: &model::RepoConfig) -> Result<(), Error> {
+        self.with_repo_prepare_lock(ctx, &cfg.name, || {
+            let current = self.registry.get_repo(ctx, &cfg.name)?;
+            if current.config_version != cfg.config_version {
+                return Err(Error::repo_changed("repo config changed"));
+            }
+            if cfg.prepared_git_dir {
+                return Err(Error::new(
+                    model::ErrorKind::Other,
+                    "--prepared-gitdir requires --async",
+                ));
+            }
+            if cfg.git_dir.exists() && !cfg.remote_url.trim().is_empty() {
+                self.git.configure_remote_with_credentials(ctx, cfg)?;
+                self.git
+                    .fetch_ref_with_credentials(ctx, cfg, &cfg.fetch_ref)?;
+                model::GitStore::prepare_fetched_branch(&self.git, ctx, cfg, &cfg.fetch_ref)?;
+            } else {
+                model::GitStore::clone_blobless(&self.git, ctx, cfg)?;
+            }
+
+            let (head_oid, head_ref) = model::GitStore::resolve_head(&self.git, ctx, cfg)?;
+            let snapshot = crate::snapshot::Store::open(ctx, &cfg.meta_db_path)?;
+            self.with_repo_config_lock(ctx, &cfg.name, || {
+                let latest = self.registry.get_repo(ctx, &cfg.name)?;
+                if latest.config_version != cfg.config_version {
+                    return Err(Error::repo_changed("repo config changed"));
+                }
+                let (published_oid, published_ref, _) = snapshot.read_state(ctx)?;
+                if published_oid == head_oid && published_ref == head_ref {
+                    return Ok(());
+                }
+                let nodes = model::GitStore::build_tree_index(&self.git, ctx, cfg, &head_oid)?;
+                model::SnapshotStore::publish_generation(
+                    &snapshot, ctx, &head_oid, &head_ref, &nodes,
+                )?;
+                Ok(())
+            })?;
+            snapshot.close()?;
+            Ok(())
+        })
     }
 
     pub fn set_refresh(
@@ -166,8 +259,7 @@ impl Service {
             .update_refresh(ctx, &cfg.id, interval, disabled)
     }
 
-    /// Return the best status available to a one-shot process. Runtime-only
-    /// snapshot, overlay, fetch, and hydration details arrive with M6 worker wiring.
+    /// Return persisted preparation and snapshot status plus mount availability.
     pub fn status(&self, ctx: &OpContext, name: &str) -> Result<model::RepoRuntimeState, Error> {
         let cfg = self.registry.get_repo(ctx, name)?;
         let mut status = model::RepoRuntimeState {
@@ -199,6 +291,16 @@ impl Service {
         } else {
             "pending".to_owned()
         };
+        if cfg.meta_db_path.exists() {
+            if let Ok(snapshot) = crate::snapshot::Store::open(ctx, &cfg.meta_db_path) {
+                if let Ok((head, reference, generation)) = snapshot.read_state(ctx) {
+                    status.current_head_oid = head;
+                    status.current_head_ref = reference;
+                    status.snapshot_generation = generation;
+                }
+                let _ = snapshot.close();
+            }
+        }
         Ok(status)
     }
 
@@ -597,8 +699,9 @@ mod tests {
         assert_eq!(repos[0].remote_url_redacted, repos[0].remote_url);
     }
 
+    #[cfg(unix)]
     #[test]
-    fn async_add_rejects_inline_credentials_and_sync_add_is_explicitly_incomplete() {
+    fn async_add_rejects_inline_credentials_and_fixed_commit_is_rejected_before_git_mutation() {
         let temp = tempfile::tempdir().unwrap();
         let service = service(temp.path());
         let mut credentialed = config();
@@ -640,22 +743,151 @@ mod tests {
                 .contains("not supported with --require-commit")
         );
 
-        let mut sync = config();
-        sync.remote_url = "https://example.test/org/repo.git".into();
+        let mut fixed = config();
+        fixed.remote_url = "https://example.test/org/repo.git".into();
+        fixed.required_commit = "0123456789012345678901234567890123456789".into();
+        fixed.git_dir = temp.path().join("configured-git-dir");
         let error = service
-            .add_repo(&OpContext::background(), sync)
+            .add_repo(&OpContext::background(), fixed.clone())
             .unwrap_err();
         assert!(
             error
                 .to_string()
-                .contains("synchronous repository preparation is not implemented")
+                .contains("fixed-commit/source replacement"),
+            "unexpected fixed-commit error: {error:?}"
         );
         assert!(
-            service
-                .list_repos(&OpContext::background())
-                .unwrap()
-                .is_empty()
+            !fixed.git_dir.exists(),
+            "fixed-commit rejection mutated git dir"
         );
+        let status = service.status(&OpContext::background(), "repo").unwrap();
+        assert_eq!(status.state, model::PREPARE_STATE_FAILED);
+        assert!(
+            status
+                .prepare_error
+                .contains("fixed-commit/source replacement")
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sync_add_clones_publishes_snapshot_and_does_not_mount_or_start_workers() {
+        let (temp, remote) = local_bare_remote();
+        let state_root = temp.path().join("state");
+        let service = service(&state_root);
+        let mut cfg = config();
+        cfg.remote_url = remote.to_string_lossy().into_owned();
+        service.add_repo(&OpContext::background(), cfg).unwrap();
+
+        let stored = service.list_repos(&OpContext::background()).unwrap();
+        assert_eq!(stored.len(), 1);
+        assert_eq!(stored[0].prepare_state, model::PREPARE_STATE_READY);
+        assert!(stored[0].git_dir.join("index").exists());
+        assert!(!stored[0].mount_path.exists());
+        let status = service.status(&OpContext::background(), "repo").unwrap();
+        assert_eq!(status.state, "unmounted");
+        assert!(!status.current_head_oid.is_empty());
+        assert!(status.snapshot_generation > 0);
+
+        let snapshot =
+            crate::snapshot::Store::open(&OpContext::background(), &stored[0].meta_db_path)
+                .unwrap();
+        let (head, reference, generation) = snapshot.read_state(&OpContext::background()).unwrap();
+        assert_eq!(head, status.current_head_oid);
+        assert_eq!(reference, status.current_head_ref);
+        assert_eq!(generation, status.snapshot_generation);
+        assert!(generation > 0);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sync_add_of_existing_clone_preserves_staged_index_changes() {
+        let (temp, remote) = local_bare_remote();
+        let state_root = temp.path().join("state");
+        let service = service(&state_root);
+        let work_dir = temp.path().join("existing-checkout");
+        run_git(
+            temp.path(),
+            &[
+                "clone",
+                remote.to_str().unwrap(),
+                work_dir.to_str().unwrap(),
+            ],
+        );
+        let git_dir = work_dir.join(".git");
+        std::fs::write(work_dir.join("tracked.txt"), "staged local version\n").unwrap();
+        run_git(&work_dir, &["add", "tracked.txt"]);
+
+        let mut cfg = config();
+        cfg.remote_url = remote.to_string_lossy().into_owned();
+        cfg.git_dir = git_dir;
+        service.add_repo(&OpContext::background(), cfg).unwrap();
+        let porcelain = git_output(&work_dir, &["status", "--porcelain"]);
+        assert!(
+            porcelain.starts_with("M "),
+            "staged state was lost: {porcelain:?}"
+        );
+        assert!(porcelain.contains("tracked.txt"));
+    }
+
+    #[cfg(unix)]
+    fn local_bare_remote() -> (tempfile::TempDir, PathBuf) {
+        let temp = tempfile::tempdir().unwrap();
+        let remote = temp.path().join("remote.git");
+        let work = temp.path().join("work");
+        run_git(
+            temp.path(),
+            &[
+                "init",
+                "--bare",
+                "--initial-branch=main",
+                remote.to_str().unwrap(),
+            ],
+        );
+        run_git(
+            temp.path(),
+            &["init", "--initial-branch=main", work.to_str().unwrap()],
+        );
+        run_git(&work, &["config", "user.name", "Migration Test"]);
+        run_git(&work, &["config", "user.email", "migration@example.test"]);
+        std::fs::write(work.join("tracked.txt"), "remote version\n").unwrap();
+        run_git(&work, &["add", "tracked.txt"]);
+        run_git(&work, &["commit", "-m", "initial"]);
+        run_git(
+            &work,
+            &["remote", "add", "origin", remote.to_str().unwrap()],
+        );
+        run_git(&work, &["push", "-u", "origin", "main"]);
+        (temp, remote)
+    }
+
+    #[cfg(unix)]
+    fn run_git(dir: &std::path::Path, args: &[&str]) {
+        let output = std::process::Command::new("git")
+            .arg("-C")
+            .arg(dir)
+            .args(args)
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "git {args:?} failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    #[cfg(unix)]
+    fn git_output(dir: &std::path::Path, args: &[&str]) -> String {
+        let output = std::process::Command::new("git")
+            .arg("-C")
+            .arg(dir)
+            .args(args)
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        String::from_utf8_lossy(&output.stdout).into_owned()
     }
 
     #[cfg(unix)]
