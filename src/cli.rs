@@ -126,7 +126,7 @@ fn default_root() -> PathBuf {
     }
     #[cfg(target_os = "linux")]
     {
-        return PathBuf::from("/var/lib/artifact-fs");
+        PathBuf::from("/var/lib/artifact-fs")
     }
     #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     {
