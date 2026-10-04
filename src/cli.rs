@@ -1,8 +1,7 @@
 //! Command-line surface for the `artifact-fs` executable.
 //!
-//! The lifecycle service currently supports registration-only async adds and
-//! registry-backed list/status/refresh/remove operations. Commands whose
-//! runtime workers are not implemented return an explicit error.
+//! The CLI owns process arguments and output while delegating repository
+//! lifecycle and daemon operation to the concrete Service.
 
 use std::{
     collections::BTreeMap,
@@ -16,7 +15,7 @@ use crate::{
     auth,
     daemon::{self, service::AddRepoOptions},
     logging::Logger,
-    model::{self, OpContext, RepoConfig, RepoId},
+    model::{self, OpContext, OverlayEntry, OverlayKind, Registry, RepoConfig, RepoId},
 };
 
 /// Run a command with process arguments excluding the executable name.
@@ -25,14 +24,40 @@ pub fn run(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> i32 {
-    run_at_root(args, out, err, state_root())
+    let context = OpContext::background();
+    run_with_context(args, out, err, &context)
 }
 
+/// Run a command with a caller-owned cancellation context.
+///
+/// The binary entrypoint uses this for process shutdown signals so daemon
+/// workers can unwind before the process exits.
+pub fn run_with_context(
+    args: impl IntoIterator<Item = OsString>,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+    context: &OpContext,
+) -> i32 {
+    run_at_root_with_context(args, out, err, state_root(), context)
+}
+
+#[cfg(all(unix, test))]
 fn run_at_root(
     args: impl IntoIterator<Item = OsString>,
     out: &mut dyn Write,
     err: &mut dyn Write,
     root: PathBuf,
+) -> i32 {
+    let context = OpContext::background();
+    run_at_root_with_context(args, out, err, root, &context)
+}
+
+fn run_at_root_with_context(
+    args: impl IntoIterator<Item = OsString>,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+    root: PathBuf,
+    context: &OpContext,
 ) -> i32 {
     let values = args
         .into_iter()
@@ -84,15 +109,10 @@ fn run_at_root(
             })
         }),
         "set-refresh" => set_refresh(&root, &parsed, out),
-        "daemon" => {
-            let mount_root = daemon_mount_root(&root, &parsed);
-            Err(format!(
-                "daemon mounting and worker startup are not implemented (mount root: {})",
-                mount_root.display()
-            ))
-        }
-        "fetch" | "prepare" | "remount" | "unmount" | "fsmonitor-hook" => Err(format!(
-            "{command} is unavailable until daemon runtime support is implemented"
+        "daemon" => run_daemon(&root, &parsed, context),
+        "fsmonitor-hook" => fsmonitor_hook(&root, &parsed, out),
+        "fetch" | "prepare" | "remount" | "unmount" => Err(format!(
+            "{command} is unavailable through the current Rust CLI lifecycle API"
         )),
         "evict-cache" | "gc" | "doctor" | "prefetch" => {
             writeln!(out, "{command} not implemented yet").map_err(|e| e.to_string())
@@ -106,6 +126,68 @@ fn run_at_root(
             1
         }
     }
+}
+
+fn fsmonitor_hook(
+    root: &std::path::Path,
+    options: &Options,
+    out: &mut dyn Write,
+) -> Result<(), String> {
+    let name = value(options, "name").trim().to_owned();
+    if name.is_empty() {
+        return Err("--name required".into());
+    }
+    with_service(root, |service, context| {
+        let mut config = service.registry.get_repo(context, &name)?;
+        service.fill_paths(&mut config);
+        let overlay = crate::overlay::Store::open(context, &config)?;
+        let result = (|| {
+            let entries = overlay.list_all(context)?;
+            let paths = fs_monitor_dirty_paths(&entries);
+            let token = format!(
+                "artifact-fs:{}:{}",
+                config.id,
+                SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_nanos()
+            );
+            write_hook_field(out, token.as_bytes())?;
+            for path in paths {
+                write_hook_field(out, &path)?;
+            }
+            Ok(())
+        })();
+        let close = overlay.close();
+        match (result, close) {
+            (Ok(()), Ok(())) => Ok(()),
+            (Err(error), Ok(())) => Err(error),
+            (Ok(()), Err(error)) => Err(error),
+            (Err(primary), Err(cleanup)) => Err(model::Error::combine(primary, cleanup)),
+        }
+    })
+}
+
+fn fs_monitor_dirty_paths(entries: &[OverlayEntry]) -> Vec<Vec<u8>> {
+    let mut paths = std::collections::BTreeSet::new();
+    let mut add = |path: &[u8]| {
+        let path = model::clean_path(path);
+        if path.as_bytes() != b"." {
+            paths.insert(path.into_bytes());
+        }
+    };
+    for entry in entries {
+        add(entry.path.as_bytes());
+        if entry.kind == OverlayKind::Rename && !entry.target_path.is_empty() {
+            add(&entry.target_path);
+        }
+    }
+    paths.into_iter().collect()
+}
+
+fn write_hook_field(out: &mut dyn Write, value: &[u8]) -> io::Result<()> {
+    out.write_all(value)?;
+    out.write_all(&[0])
 }
 
 fn state_root() -> PathBuf {
@@ -140,6 +222,44 @@ fn daemon_mount_root(state_root: &std::path::Path, options: &Options) -> PathBuf
         .get("root")
         .map(PathBuf::from)
         .unwrap_or_else(|| state_root.join("mnt"))
+}
+
+fn run_daemon(
+    state_root: &std::path::Path,
+    options: &Options,
+    context: &OpContext,
+) -> Result<(), String> {
+    let mount_root = daemon_mount_root(state_root, options);
+    let workers = value_default(options, "hydration-concurrency", "4")
+        .parse::<usize>()
+        .map_err(|_| "invalid --hydration-concurrency".to_owned())?;
+    #[cfg(not(unix))]
+    {
+        let _ = (mount_root, workers, context);
+        Err("daemon FUSE runtime is unsupported on this platform".into())
+    }
+    #[cfg(unix)]
+    {
+        let service = daemon::service::Service::new(
+            context,
+            state_root.to_path_buf(),
+            Logger::new(Box::new(io::stderr())),
+        )
+        .map_err(|error| error.to_string())?;
+        service.set_mount_root(mount_root);
+        service.set_hydration_concurrency(workers);
+        let daemon_result = service.run_daemon(context);
+        let close_result = service.close();
+        match (daemon_result, close_result) {
+            (Ok(()), Ok(())) => Ok(()),
+            (Err(error), Ok(())) if error.is_cancelled() => Ok(()),
+            (Err(error), Ok(())) => Err(error.to_string()),
+            (Ok(()), Err(error)) => Err(error.to_string()),
+            (Err(primary), Err(cleanup)) => {
+                Err(model::Error::combine(primary, cleanup).to_string())
+            }
+        }
+    }
 }
 
 #[derive(Default)]
@@ -326,7 +446,14 @@ fn with_service<T>(
         Logger::new(Box::new(io::stderr())),
     )
     .map_err(|error| error.to_string())?;
-    action(&service, &ctx).map_err(|error| error.to_string())
+    let result = action(&service, &ctx);
+    let close = service.close();
+    match (result, close) {
+        (Ok(value), Ok(())) => Ok(value),
+        (Err(error), Ok(())) => Err(error.to_string()),
+        (Ok(_), Err(error)) => Err(error.to_string()),
+        (Err(primary), Err(cleanup)) => Err(model::Error::combine(primary, cleanup).to_string()),
+    }
 }
 
 fn parse_refresh(value: &str) -> Result<(Duration, bool), String> {
@@ -531,6 +658,143 @@ mod tests {
         assert!(
             !temp.path().join("repos/repo/git").exists(),
             "async registration must not clone"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn daemon_runs_until_context_cancellation_and_returns_success() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("state");
+        let mount_root = temp.path().join("mount");
+        let context = OpContext::background();
+        let running_context = context.clone();
+        let running_root = root.clone();
+        let running_mount_root = mount_root.clone();
+        let daemon = std::thread::spawn(move || {
+            let args = [
+                OsString::from("daemon"),
+                OsString::from("--root"),
+                running_mount_root.into_os_string(),
+                OsString::from("--hydration-concurrency"),
+                OsString::from("2"),
+            ];
+            let mut out = Vec::new();
+            let mut err = Vec::new();
+            let code =
+                run_at_root_with_context(args, &mut out, &mut err, running_root, &running_context);
+            (code, out, err)
+        });
+        let db_path = root.join("config/repos.sqlite");
+        let deadline = std::time::Instant::now() + Duration::from_secs(2);
+        while !db_path.exists() && std::time::Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(db_path.exists(), "daemon did not initialize its state root");
+        std::thread::sleep(Duration::from_millis(100));
+        context.cancel();
+        let (code, stdout, stderr) = daemon.join().unwrap();
+        assert_eq!(code, 0, "{}", String::from_utf8_lossy(&stderr));
+        assert!(stdout.is_empty());
+        assert!(stderr.is_empty());
+        assert!(root.join("config/repos.sqlite").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn commands_without_safe_cli_lifecycle_ownership_fail_explicitly() {
+        let temp = tempfile::tempdir().unwrap();
+        for command in ["fetch", "prepare", "remount", "unmount"] {
+            let (code, stdout, stderr) = invoke(temp.path(), &[command, "--name", "repo"]);
+            assert_eq!(code, 1, "{command}: {stderr}");
+            assert!(stdout.is_empty(), "{command}: {stdout}");
+            assert!(
+                stderr.contains(&format!("{command} is unavailable")),
+                "{command}: {stderr}"
+            );
+        }
+        assert!(
+            !temp.path().join("config/repos.sqlite").exists(),
+            "unsupported lifecycle commands must not start a service"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn fsmonitor_hook_writes_token_and_dirty_paths_as_nul_fields() {
+        use crate::model::{OverlayStore, Registry};
+
+        let temp = tempfile::tempdir().unwrap();
+        let (code, _, stderr) = invoke(
+            temp.path(),
+            &[
+                "add-repo",
+                "--name",
+                "repo",
+                "--remote",
+                "https://example.test/repo",
+                "--async",
+            ],
+        );
+        assert_eq!(code, 0, "{stderr}");
+        let context = OpContext::background();
+        let service = daemon::service::Service::new(
+            &context,
+            temp.path().to_path_buf(),
+            Logger::new(Box::new(io::sink())),
+        )
+        .unwrap();
+        let mut config = service.registry.get_repo(&context, "repo").unwrap();
+        service.fill_paths(&mut config);
+        let overlay = crate::overlay::Store::open(&context, &config).unwrap();
+        overlay
+            .create_file(&context, &model::clean_path(b"new/file.txt"), 0o644)
+            .unwrap();
+        overlay
+            .remove(&context, &model::clean_path(b"deleted.txt"))
+            .unwrap();
+        overlay
+            .create_file(&context, &model::clean_path(b"old/name.go"), 0o644)
+            .unwrap();
+        overlay
+            .rename(
+                &context,
+                &model::clean_path(b"old/name.go"),
+                &model::clean_path(b"new/name.go"),
+            )
+            .unwrap();
+        overlay.close().unwrap();
+        service.close().unwrap();
+
+        let (code, stdout, stderr) = invoke(temp.path(), &["fsmonitor-hook", "--name", "repo"]);
+        assert_eq!(code, 0, "{stderr}");
+        let fields = stdout.split('\0').collect::<Vec<_>>();
+        assert!(fields[0].starts_with("artifact-fs:repo:"), "{fields:?}");
+        assert_eq!(
+            fields[1..],
+            ["deleted.txt", "new/file.txt", "new/name.go", ""]
+        );
+    }
+
+    #[test]
+    fn fsmonitor_dirty_paths_includes_both_tracked_rename_endpoints() {
+        let entries = [OverlayEntry {
+            repo_id: model::RepoId("repo".into()),
+            path: model::clean_path(b"new/name.go"),
+            kind: OverlayKind::Rename,
+            backing_path: PathBuf::new(),
+            mode: 0,
+            size_bytes: 0,
+            mtime_unix_ns: 0,
+            ctime_unix_ns: 0,
+            source_oid: String::new(),
+            source_mode: 0,
+            target_path: b"old/name.go".to_vec(),
+        }];
+
+        assert_eq!(
+            fs_monitor_dirty_paths(&entries),
+            [b"new/name.go".to_vec(), b"old/name.go".to_vec()]
         );
     }
 
