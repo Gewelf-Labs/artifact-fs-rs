@@ -210,9 +210,6 @@ fn add_repo(root: &std::path::Path, options: &Options, out: &mut dyn Write) -> R
     let asynchronous = options.flags.iter().any(|flag| flag == "async");
     let prepared = options.flags.iter().any(|flag| flag == "prepared-gitdir");
     let git_dir = PathBuf::from(value(options, "git-dir"));
-    if !asynchronous {
-        return Err("synchronous repository preparation is not implemented".into());
-    }
     if prepared && git_dir.as_os_str().is_empty() {
         return Err("--git-dir is required with --prepared-gitdir".into());
     }
@@ -260,11 +257,7 @@ fn add_repo(root: &std::path::Path, options: &Options, out: &mut dyn Write) -> R
         if !mount_root.as_os_str().is_empty() {
             service.set_mount_root(mount_root);
         }
-        service.add_repo_with_options(
-            ctx,
-            config.clone(),
-            AddRepoOptions { asynchronous: true },
-        )?;
+        service.add_repo_with_options(ctx, config.clone(), AddRepoOptions { asynchronous })?;
         // The service applies path defaults to its owned copy; recover the persisted
         // paths through the registry so output and later list output agree.
         config = service
@@ -272,7 +265,11 @@ fn add_repo(root: &std::path::Path, options: &Options, out: &mut dyn Write) -> R
             .into_iter()
             .find(|repo| repo.name == name)
             .unwrap_or(config);
-        writeln!(out, "queued {}", config.name)?;
+        if asynchronous {
+            writeln!(out, "queued {}", config.name)?;
+        } else {
+            writeln!(out, "added {}", config.name)?;
+        }
         Ok(())
     })
 }
@@ -535,6 +532,41 @@ mod tests {
             !temp.path().join("repos/repo/git").exists(),
             "async registration must not clone"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sync_add_is_one_shot_and_does_not_mount() {
+        let temp = tempfile::tempdir().unwrap();
+        let fixture = crate::test_support::git_fixture::GitFixture::new();
+        let branch = String::from_utf8(crate::test_support::git_fixture::run(
+            &fixture.root,
+            &["branch", "--show-current"],
+        ))
+        .unwrap();
+        let state = temp.path().join("state");
+        let mount = temp.path().join("mount");
+        let (code, stdout, stderr) = invoke(
+            &state,
+            &[
+                "add-repo",
+                "--name",
+                "repo",
+                "--remote",
+                fixture.root.to_str().unwrap(),
+                "--branch",
+                branch.trim(),
+                "--mount-root",
+                mount.to_str().unwrap(),
+            ],
+        );
+        assert_eq!(code, 0, "{stderr}");
+        assert_eq!(stdout, "added repo\n");
+        let (code, stdout, stderr) = invoke(&state, &["status", "--name", "repo"]);
+        assert_eq!(code, 0, "{stderr}");
+        assert!(stdout.contains("state=unmounted head="));
+        assert!(!mount.join("repo").exists());
+        assert!(state.join("repos/repo/git/index").exists());
     }
 
     #[test]
