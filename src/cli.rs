@@ -111,7 +111,9 @@ fn run_at_root_with_context(
         "set-refresh" => set_refresh(&root, &parsed, out),
         "daemon" => run_daemon(&root, &parsed, context),
         "fsmonitor-hook" => fsmonitor_hook(&root, &parsed, out),
-        "fetch" | "prepare" | "remount" | "unmount" => Err(format!(
+        "fetch" => name_option(&parsed).and_then(|name| fetch_repo(&root, &name, out)),
+        "prepare" => name_option(&parsed).and_then(|name| prepare_repo(&root, &name, out)),
+        "remount" | "unmount" => Err(format!(
             "{command} is unavailable through the current Rust CLI lifecycle API"
         )),
         "evict-cache" | "gc" | "doctor" | "prefetch" => {
@@ -126,6 +128,22 @@ fn run_at_root_with_context(
             1
         }
     }
+}
+
+fn fetch_repo(root: &std::path::Path, name: &str, out: &mut dyn Write) -> Result<(), String> {
+    with_service(root, |service, context| {
+        service.fetch_now(context, name)?;
+        writeln!(out, "fetched {name}")?;
+        Ok(())
+    })
+}
+
+fn prepare_repo(root: &std::path::Path, name: &str, out: &mut dyn Write) -> Result<(), String> {
+    with_service(root, |service, context| {
+        service.request_prepare(context, name)?;
+        writeln!(out, "preparing {name}")?;
+        Ok(())
+    })
 }
 
 fn fsmonitor_hook(
@@ -704,7 +722,7 @@ mod tests {
     #[test]
     fn commands_without_safe_cli_lifecycle_ownership_fail_explicitly() {
         let temp = tempfile::tempdir().unwrap();
-        for command in ["fetch", "prepare", "remount", "unmount"] {
+        for command in ["remount", "unmount"] {
             let (code, stdout, stderr) = invoke(temp.path(), &[command, "--name", "repo"]);
             assert_eq!(code, 1, "{command}: {stderr}");
             assert!(stdout.is_empty(), "{command}: {stdout}");
@@ -717,6 +735,60 @@ mod tests {
             !temp.path().join("config/repos.sqlite").exists(),
             "unsupported lifecycle commands must not start a service"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn prepare_requests_service_work_before_reporting_success() {
+        let temp = tempfile::tempdir().unwrap();
+        let (code, _, stderr) = invoke(
+            temp.path(),
+            &[
+                "add-repo",
+                "--name",
+                "repo",
+                "--remote",
+                "https://example.test/repo",
+                "--async",
+            ],
+        );
+        assert_eq!(code, 0, "{stderr}");
+
+        let (code, stdout, stderr) = invoke(temp.path(), &["prepare", "--name", "repo"]);
+        assert_eq!(code, 0, "{stderr}");
+        assert_eq!(stdout, "preparing repo\n");
+        let (code, stdout, stderr) = invoke(temp.path(), &["status", "--name", "repo"]);
+        assert_eq!(code, 0, "{stderr}");
+        assert!(stdout.contains("state=preparing"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn fetch_reports_success_after_fetching_registered_repo() {
+        let temp = tempfile::tempdir().unwrap();
+        let fixture = crate::test_support::git_fixture::GitFixture::new();
+        let branch = String::from_utf8(crate::test_support::git_fixture::run(
+            &fixture.root,
+            &["branch", "--show-current"],
+        ))
+        .unwrap();
+        let (code, _, stderr) = invoke(
+            temp.path(),
+            &[
+                "add-repo",
+                "--name",
+                "repo",
+                "--remote",
+                fixture.root.to_str().unwrap(),
+                "--branch",
+                branch.trim(),
+            ],
+        );
+        assert_eq!(code, 0, "{stderr}");
+
+        let (code, stdout, stderr) = invoke(temp.path(), &["fetch", "--name", "repo"]);
+        assert_eq!(code, 0, "{stderr}");
+        assert_eq!(stdout, "fetched repo\n");
     }
 
     #[cfg(unix)]
