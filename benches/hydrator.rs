@@ -49,6 +49,7 @@ static GLOBAL: CountingAllocator = CountingAllocator;
 
 const PAYLOAD: &[u8] = b"small blob payload\n";
 const REPO: &str = "hydrator-bench";
+type Benchmark = (&'static str, fn(usize));
 
 fn main() {
     if env::var_os("AFS_RUN_BENCH").as_deref() != Some(std::ffi::OsStr::new("1")) {
@@ -63,7 +64,7 @@ fn main() {
         .and_then(|v| v.parse::<usize>().ok())
         .filter(|v| *v > 0)
         .unwrap_or(3);
-    let benches: [(&str, fn(usize)); 6] = [
+    let benches: [Benchmark; 6] = [
         ("BenchmarkAsyncHydration", benchmark_async_hydration),
         (
             "BenchmarkAsyncHydrationDuplicateReads",
