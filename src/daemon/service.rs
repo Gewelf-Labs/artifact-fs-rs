@@ -7,11 +7,16 @@ use crate::{
     registry,
 };
 #[cfg(unix)]
-use crate::{fusefs, hydrator};
+use crate::{
+    fusefs, hydrator,
+    model::{OverlayStore, SnapshotStore},
+};
 #[cfg(unix)]
 use std::path::Path;
 #[cfg(unix)]
 use std::sync::Mutex;
+#[cfg(unix)]
+use std::sync::atomic::AtomicBool;
 use std::sync::atomic::AtomicU64;
 use std::time::Duration;
 use std::{
@@ -44,17 +49,32 @@ pub struct Service {
     logger: Logger,
     #[cfg(unix)]
     runtimes: Mutex<std::collections::HashMap<model::RepoId, std::sync::Arc<RepoRuntime>>>,
+    #[cfg(unix)]
+    mount_failures: Mutex<std::collections::HashMap<model::RepoId, MountFailure>>,
 }
 
 #[cfg(unix)]
 struct RepoRuntime {
+    config: RwLock<model::RepoConfig>,
     gate: std::sync::Arc<fusefs::ReadyGate>,
     mounted: std::sync::Arc<fusefs::MountedSession>,
     hydrator: std::sync::Arc<hydrator::Service>,
     resolver: std::sync::Arc<fusefs::Resolver>,
     snapshot: std::sync::Arc<crate::snapshot::Store>,
+    overlay: std::sync::Arc<crate::overlay::Store>,
+    sizes: std::sync::Arc<crate::daemon::size_update_batcher::SizeUpdateBatcher>,
+    status: Mutex<model::RepoRuntimeState>,
+    head_lock: Mutex<()>,
+    background_started: AtomicBool,
+    background: Mutex<Vec<std::thread::JoinHandle<()>>>,
     worker_context: OpContext,
     worker: Mutex<Option<std::thread::JoinHandle<Result<(), Error>>>>,
+}
+
+#[cfg(unix)]
+struct MountFailure {
+    last_attempt: std::time::Instant,
+    backoff: Duration,
 }
 
 #[cfg(unix)]
@@ -63,6 +83,7 @@ struct PrepareDeps {
     root: PathBuf,
     registry: registry::Store,
     git: std::sync::Arc<gitstore::Store>,
+    logger: Logger,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -85,6 +106,8 @@ impl Service {
             logger,
             #[cfg(unix)]
             runtimes: Mutex::new(std::collections::HashMap::new()),
+            #[cfg(unix)]
+            mount_failures: Mutex::new(std::collections::HashMap::new()),
         })
     }
 
@@ -279,10 +302,10 @@ impl Service {
         #[cfg(not(unix))]
         {
             let _ = (ctx, name);
-            return Err(Error::new(
+            Err(Error::new(
                 model::ErrorKind::Other,
                 "FUSE preparation is unsupported on this platform",
-            ));
+            ))
         }
         #[cfg(unix)]
         {
@@ -363,20 +386,33 @@ impl Service {
                 self.logger.clone(),
             ));
             hydrator.register_repo(cfg.clone());
+            let sizes =
+                std::sync::Arc::new(crate::daemon::size_update_batcher::SizeUpdateBatcher::new(
+                    snapshot.clone(),
+                    Some(self.logger.clone()),
+                    cfg.name.clone(),
+                ));
+            let callback_sizes = sizes.clone();
+            let callback_resolver = resolver.clone();
+            hydrator.set_on_hydrated(std::sync::Arc::new(move |_repo_id, object_oid, size| {
+                callback_sizes.add(callback_resolver.generation(), &object_oid, size);
+            }));
             let hydrator_view: std::sync::Arc<dyn model::Hydrator> = hydrator.clone();
             let engine = std::sync::Arc::new(fusefs::Engine::new(
                 resolver.clone(),
                 cfg.clone(),
-                overlay,
+                overlay.clone(),
                 hydrator_view,
             ));
             if let Err(error) = std::fs::create_dir_all(&cfg.mount_path) {
                 hydrator.stop();
+                sizes.stop();
                 let _ = snapshot.close();
                 return self.fail_prepare_setup(ctx, &cfg, Error::filesystem(error));
             }
             if is_mounted(&cfg.mount_path) {
                 hydrator.stop();
+                sizes.stop();
                 let error = Error::new(
                     model::ErrorKind::Other,
                     "repository mount path is already mounted",
@@ -393,18 +429,27 @@ impl Service {
                 Ok(mounted) => std::sync::Arc::new(mounted),
                 Err(error) => {
                     hydrator.stop();
+                    sizes.stop();
                     let _ = snapshot.close();
                     return self.fail_prepare_setup(ctx, &cfg, error);
                 }
             };
-            let worker_context = ctx.with_timeout(ASYNC_PREPARE_TIMEOUT);
+            let runtime_context = ctx.child();
+            let worker_context = runtime_context.with_timeout(ASYNC_PREPARE_TIMEOUT);
             let runtime = std::sync::Arc::new(RepoRuntime {
+                config: RwLock::new(cfg.clone()),
                 gate,
                 mounted,
                 hydrator,
                 resolver,
                 snapshot,
-                worker_context: worker_context.clone(),
+                overlay,
+                sizes,
+                status: Mutex::new(runtime_status(&cfg, &head, &cfg.branch, generation)),
+                head_lock: Mutex::new(()),
+                background_started: AtomicBool::new(false),
+                background: Mutex::new(Vec::new()),
+                worker_context: runtime_context,
                 worker: Mutex::new(None),
             });
             self.runtimes
@@ -416,6 +461,7 @@ impl Service {
                 root: self.root.clone(),
                 registry: self.registry.clone(),
                 git: self.git.clone(),
+                logger: self.logger.clone(),
             };
             let worker_cfg = cfg.clone();
             let worker_runtime = runtime.clone();
@@ -427,8 +473,19 @@ impl Service {
                         deps.run_prepare_attempt(&worker_context, &worker_cfg, &worker_runtime);
                     match result {
                         Ok(()) => {
+                            worker_runtime.sizes.start(&worker_runtime.worker_context);
                             worker_runtime.hydrator.start(workers);
+                            worker_runtime
+                                .status
+                                .lock()
+                                .unwrap_or_else(|p| p.into_inner())
+                                .state = STATE_MOUNTED.to_owned();
                             worker_runtime.gate.mark_ready();
+                            Service::start_runtime_background_inner(
+                                worker_runtime.clone(),
+                                deps.git.clone(),
+                                deps.logger.clone(),
+                            );
                             Ok(())
                         }
                         Err(error) => {
@@ -438,8 +495,17 @@ impl Service {
                                 &worker_cfg,
                                 &error,
                             );
+                            {
+                                let mut status = worker_runtime
+                                    .status
+                                    .lock()
+                                    .unwrap_or_else(|p| p.into_inner());
+                                status.state = model::PREPARE_STATE_FAILED.to_owned();
+                                status.prepare_error = sanitized_prepare_error(&error, &worker_cfg);
+                            }
                             worker_runtime.gate.mark_failed(Some(error.clone()));
                             worker_runtime.hydrator.stop();
+                            worker_runtime.sizes.stop();
                             let unmount_error = worker_runtime.mounted.unmount().err();
                             match (status_error, unmount_error) {
                                 (Some(status), Some(unmount)) => {
@@ -458,6 +524,7 @@ impl Service {
                     let unmount_error = runtime.mounted.unmount().err();
                     if unmount_error.is_none() {
                         runtime.hydrator.stop();
+                        runtime.sizes.stop();
                         let _ = runtime.snapshot.close();
                         self.runtimes
                             .lock()
@@ -485,10 +552,10 @@ impl Service {
         #[cfg(not(unix))]
         {
             let _ = (ctx, name);
-            return Err(Error::new(
+            Err(Error::new(
                 model::ErrorKind::Other,
                 "FUSE preparation is unsupported on this platform",
-            ));
+            ))
         }
         #[cfg(unix)]
         {
@@ -538,10 +605,10 @@ impl Service {
         #[cfg(not(unix))]
         {
             let _ = (ctx, name);
-            return Err(Error::new(
+            Err(Error::new(
                 model::ErrorKind::Other,
                 "FUSE unmount is unsupported on this platform",
-            ));
+            ))
         }
         #[cfg(unix)]
         {
@@ -569,6 +636,165 @@ impl Service {
                 .remove(&cfg.id);
             Ok(())
         }
+    }
+
+    #[cfg(unix)]
+    fn mount_ready_repo(&self, ctx: &OpContext, cfg: &model::RepoConfig) -> Result<(), Error> {
+        self.with_repo_prepare_lock(ctx, &cfg.name, || {
+            let current = self.registry.get_repo(ctx, &cfg.name)?;
+            if current.config_version != cfg.config_version {
+                return Err(Error::repo_changed("repo config changed"));
+            }
+            if !current.enabled {
+                return Err(Error::new(
+                    model::ErrorKind::Other,
+                    "repository is disabled",
+                ));
+            }
+            self.mount_ready_repo_locked(ctx, &current)
+        })
+    }
+
+    #[cfg(unix)]
+    fn mount_ready_repo_locked(
+        &self,
+        ctx: &OpContext,
+        cfg: &model::RepoConfig,
+    ) -> Result<(), Error> {
+        if !cfg.required_commit.is_empty() || cfg.prepared_git_dir {
+            return Err(unsupported_source_replacement());
+        }
+        let mut cfg = cfg.clone();
+        self.fill_paths(&mut cfg);
+        if is_mounted(&cfg.mount_path) {
+            return Err(Error::new(
+                model::ErrorKind::Other,
+                "repository mount path is already mounted",
+            ));
+        }
+        std::fs::create_dir_all(&cfg.mount_path)?;
+        let snapshot = std::sync::Arc::new(crate::snapshot::Store::open(ctx, &cfg.meta_db_path)?);
+        let prepared = (|| {
+            let (mut head, mut reference, mut generation) = snapshot.read_state(ctx)?;
+            if head.is_empty() || generation <= 0 {
+                return Err(Error::not_ready("repository snapshot is not prepared"));
+            }
+            // A one-shot add can finish before the daemon starts, so bring the
+            // persisted snapshot up to the current Git HEAD before mounting it.
+            let (current_head, current_reference) =
+                model::GitStore::resolve_head(&*self.git, ctx, &cfg)?;
+            if current_head != head || current_reference != reference {
+                if current_head != head {
+                    let nodes =
+                        model::GitStore::build_tree_index(&*self.git, ctx, &cfg, &current_head)?;
+                    generation = snapshot.publish_generation(
+                        ctx,
+                        &current_head,
+                        &current_reference,
+                        &nodes,
+                    )?;
+                } else {
+                    snapshot.update_head_ref(ctx, &current_reference)?;
+                }
+                head = current_head;
+                reference = current_reference;
+            }
+            Ok((head, reference, generation))
+        })();
+        let (head, reference, generation) = match prepared {
+            Ok(prepared) => prepared,
+            Err(error) => {
+                let _ = snapshot.close();
+                return Err(error);
+            }
+        };
+        let overlay = match crate::overlay::Store::open(ctx, &cfg) {
+            Ok(overlay) => std::sync::Arc::new(overlay),
+            Err(error) => {
+                let _ = snapshot.close();
+                return Err(error);
+            }
+        };
+        if let Err(error) =
+            overlay.reconcile_checked(ctx, &|path| snapshot.lookup_node(ctx, generation, path))
+        {
+            let _ = overlay.close();
+            let _ = snapshot.close();
+            return Err(error);
+        }
+        let commit_time =
+            model::GitStore::commit_timestamp(&*self.git, ctx, &cfg, &head).unwrap_or_default();
+        let resolver = std::sync::Arc::new(fusefs::Resolver::new(
+            snapshot.clone(),
+            overlay.clone(),
+            generation,
+            commit_time,
+        ));
+        let hydrator = std::sync::Arc::new(hydrator::Service::new(
+            self.git.clone(),
+            self.logger.clone(),
+        ));
+        hydrator.register_repo(cfg.clone());
+        let sizes =
+            std::sync::Arc::new(crate::daemon::size_update_batcher::SizeUpdateBatcher::new(
+                snapshot.clone(),
+                Some(self.logger.clone()),
+                cfg.name.clone(),
+            ));
+        let callback_sizes = sizes.clone();
+        let callback_resolver = resolver.clone();
+        hydrator.set_on_hydrated(std::sync::Arc::new(move |_repo_id, object_oid, size| {
+            callback_sizes.add(callback_resolver.generation(), &object_oid, size);
+        }));
+        let hydrator_view: std::sync::Arc<dyn model::Hydrator> = hydrator.clone();
+        let engine = std::sync::Arc::new(fusefs::Engine::new(
+            resolver.clone(),
+            cfg.clone(),
+            overlay.clone(),
+            hydrator_view,
+        ));
+        let gate = std::sync::Arc::new(fusefs::ReadyGate::new(true));
+        let mounted =
+            match fusefs::mount_repo_with_gate(cfg.clone(), resolver.clone(), engine, gate.clone())
+            {
+                Ok(mounted) => std::sync::Arc::new(mounted),
+                Err(error) => {
+                    hydrator.stop();
+                    sizes.stop();
+                    let _ = overlay.close();
+                    let _ = snapshot.close();
+                    return Err(error);
+                }
+            };
+        let runtime = std::sync::Arc::new(RepoRuntime {
+            config: RwLock::new(cfg.clone()),
+            gate,
+            mounted,
+            hydrator: hydrator.clone(),
+            resolver,
+            snapshot,
+            overlay,
+            sizes: sizes.clone(),
+            status: Mutex::new(runtime_status(&cfg, &head, &reference, generation)),
+            head_lock: Mutex::new(()),
+            background_started: AtomicBool::new(false),
+            background: Mutex::new(Vec::new()),
+            worker_context: ctx.child(),
+            worker: Mutex::new(None),
+        });
+        sizes.start(&runtime.worker_context);
+        hydrator.start(self.hydration_workers());
+        runtime
+            .status
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .state = STATE_MOUNTED.to_owned();
+        self.runtimes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert(cfg.id, runtime.clone());
+        self.start_runtime_background(runtime);
+        Ok(())
     }
 
     #[cfg(unix)]
@@ -618,6 +844,7 @@ impl Service {
             root: self.root.clone(),
             registry: self.registry.clone(),
             git: self.git.clone(),
+            logger: self.logger.clone(),
         }
         .run_prepare_attempt(ctx, cfg, &runtime)
     }
@@ -643,6 +870,24 @@ impl Service {
     /// Return persisted preparation and snapshot status plus mount availability.
     pub fn status(&self, ctx: &OpContext, name: &str) -> Result<model::RepoRuntimeState, Error> {
         let cfg = self.registry.get_repo(ctx, name)?;
+        #[cfg(unix)]
+        if let Some(runtime) = self
+            .runtimes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(&cfg.id)
+            .cloned()
+        {
+            let mut status = runtime
+                .status
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .clone();
+            if status.state == STATE_MOUNTED && !is_mounted(&cfg.mount_path) {
+                status.state = STATE_UNMOUNTED.to_owned();
+            }
+            return Ok(status);
+        }
         let mut status = model::RepoRuntimeState {
             repo_id: cfg.id.clone(),
             last_fetch_result: "never".to_owned(),
@@ -692,11 +937,20 @@ impl Service {
             if latest.config_version != cfg.config_version {
                 return Err(Error::repo_changed("repo config changed"));
             }
-            if is_mounted(&latest.mount_path) {
-                return Err(Error::new(
-                    model::ErrorKind::Other,
-                    "cannot remove a mounted repository before unmount support is implemented",
-                ));
+            #[cfg(unix)]
+            {
+                self.unmount_runtime_by_id(ctx, &latest.id)?;
+                let mut latest = self.registry.get_repo(ctx, name)?;
+                if latest.config_version != cfg.config_version {
+                    return Err(Error::repo_changed("repo config changed"));
+                }
+                self.fill_paths(&mut latest);
+                if is_mounted(&latest.mount_path) {
+                    return Err(Error::new(
+                        model::ErrorKind::Other,
+                        "repository mount is not owned by this service",
+                    ));
+                }
             }
             self.registry.remove_repo(ctx, name)
         })
@@ -746,6 +1000,292 @@ impl Service {
         }
         self.fill_paths(cfg);
         Ok(())
+    }
+
+    /// Reconcile registered repositories and keep their runtime workers alive
+    /// until cancellation. The CLI owns signal handling and passes its context.
+    pub fn run_daemon(&self, ctx: &OpContext) -> Result<(), Error> {
+        #[cfg(not(unix))]
+        {
+            let _ = ctx;
+            Err(Error::new(
+                model::ErrorKind::Other,
+                "daemon FUSE runtime is unsupported on this platform",
+            ))
+        }
+        #[cfg(unix)]
+        {
+            self.sync_registered_repos(ctx)?;
+            loop {
+                let tick = ctx.with_timeout(Duration::from_secs(3));
+                let _ = tick.wait_cancelled();
+                if let Err(error) = ctx.check() {
+                    if error.is_cancelled() {
+                        self.unmount_all_runtimes(ctx)?;
+                        return Ok(());
+                    }
+                    return Err(error);
+                }
+                self.sync_registered_repos(ctx)?;
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    fn sync_registered_repos(&self, ctx: &OpContext) -> Result<(), Error> {
+        let repos = self.registry.list_repos(ctx)?;
+        let registered: std::collections::HashSet<_> =
+            repos.iter().map(|repo| repo.id.clone()).collect();
+        for cfg in repos {
+            if !cfg.enabled {
+                if let Err(error) = self.unmount_runtime_by_id(ctx, &cfg.id) {
+                    log_service_error(&self.logger, "repo unmount failed", &cfg.name, &error);
+                }
+                continue;
+            }
+
+            let runtime = self
+                .runtimes
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .get(&cfg.id)
+                .cloned();
+            if let Some(runtime) = runtime.as_ref() {
+                let current = runtime.config.read().unwrap_or_else(|p| p.into_inner());
+                if current.config_version != cfg.config_version {
+                    drop(current);
+                    if let Err(error) = self.unmount_runtime_by_id(ctx, &cfg.id) {
+                        log_service_error(
+                            &self.logger,
+                            "repo config remount unmount failed",
+                            &cfg.name,
+                            &error,
+                        );
+                        continue;
+                    }
+                } else {
+                    *runtime.config.write().unwrap_or_else(|p| p.into_inner()) = cfg.clone();
+                    let status = runtime
+                        .status
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .clone();
+                    if cfg.prepare_state == model::PREPARE_STATE_READY
+                        && status.state == STATE_MOUNTED
+                        && !runtime.background_started.load(Ordering::Acquire)
+                    {
+                        self.start_runtime_background(runtime.clone());
+                    }
+                    continue;
+                }
+            }
+
+            if cfg.prepare_state == model::PREPARE_STATE_SYNC_PREPARING {
+                continue;
+            }
+            if cfg.prepare_state == model::PREPARE_STATE_PREPARING {
+                if let Err(error) = self.prepare(ctx, &cfg.name) {
+                    log_service_error(&self.logger, "repo async prepare failed", &cfg.name, &error);
+                }
+                continue;
+            }
+            if cfg.prepare_state == model::PREPARE_STATE_FAILED {
+                continue;
+            }
+            if self.mount_retry_pending(&cfg.id) {
+                continue;
+            }
+            match self.mount_ready_repo(ctx, &cfg) {
+                Ok(()) => {
+                    self.mount_failures
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .remove(&cfg.id);
+                }
+                Err(error) => {
+                    self.record_mount_failure(&cfg.id);
+                    log_service_error(&self.logger, "repo mount failed", &cfg.name, &error);
+                }
+            }
+        }
+
+        let active: Vec<_> = self
+            .runtimes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .keys()
+            .cloned()
+            .collect();
+        for id in active {
+            if !registered.contains(&id) {
+                if let Err(error) = self.unmount_runtime_by_id(ctx, &id) {
+                    log_service_error(&self.logger, "removed repo unmount failed", &id.0, &error);
+                }
+            }
+        }
+        self.mount_failures
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .retain(|id, _| registered.contains(id));
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    fn mount_retry_pending(&self, id: &model::RepoId) -> bool {
+        self.mount_failures
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(id)
+            .is_some_and(|failure| failure.last_attempt.elapsed() < failure.backoff)
+    }
+
+    #[cfg(unix)]
+    fn record_mount_failure(&self, id: &model::RepoId) {
+        let mut failures = self
+            .mount_failures
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        let failure = failures.entry(id.clone()).or_insert(MountFailure {
+            last_attempt: std::time::Instant::now(),
+            backoff: Duration::from_secs(30),
+        });
+        if failure.last_attempt.elapsed() >= failure.backoff {
+            failure.backoff = (failure.backoff * 2).min(Duration::from_secs(5 * 60));
+        }
+        failure.last_attempt = std::time::Instant::now();
+    }
+
+    #[cfg(unix)]
+    fn unmount_runtime_by_id(&self, _ctx: &OpContext, id: &model::RepoId) -> Result<(), Error> {
+        let runtime = self
+            .runtimes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(id)
+            .cloned();
+        let Some(runtime) = runtime else {
+            return Ok(());
+        };
+        stop_runtime(runtime)?;
+        self.runtimes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(id);
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    fn unmount_all_runtimes(&self, ctx: &OpContext) -> Result<(), Error> {
+        let ids: Vec<_> = self
+            .runtimes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .keys()
+            .cloned()
+            .collect();
+        let mut first_error = None;
+        for id in ids {
+            if let Err(error) = self.unmount_runtime_by_id(ctx, &id) {
+                first_error.get_or_insert(error);
+            }
+        }
+        first_error.map_or(Ok(()), Err)
+    }
+
+    #[cfg(unix)]
+    fn start_runtime_background(&self, runtime: std::sync::Arc<RepoRuntime>) {
+        Self::start_runtime_background_inner(runtime, self.git.clone(), self.logger.clone());
+    }
+
+    #[cfg(unix)]
+    fn start_runtime_background_inner(
+        runtime: std::sync::Arc<RepoRuntime>,
+        git: std::sync::Arc<gitstore::Store>,
+        logger: Logger,
+    ) {
+        if runtime.background_started.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let cfg = runtime
+            .config
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        let watch_context = runtime.worker_context.child();
+        let watch_runtime = runtime.clone();
+        let watch_git = git.clone();
+        let watch_logger = logger.clone();
+        let watch_cfg = cfg.clone();
+        let watcher = std::thread::Builder::new()
+            .name(format!("artifact-fs-watch-{}", cfg.name))
+            .spawn(move || {
+                let mut poller = crate::watcher::Poller::new(Duration::from_millis(500));
+                let mut callback = || {
+                    if let Err(error) =
+                        on_head_changed(&watch_context, &watch_git, &watch_runtime, &watch_logger)
+                    {
+                        if !error.is_cancelled() {
+                            log_service_error(
+                                &watch_logger,
+                                "HEAD refresh failed",
+                                &watch_cfg.name,
+                                &error,
+                            );
+                        }
+                    }
+                };
+                if let Err(error) = poller.watch(&watch_context, &watch_cfg.git_dir, &mut callback)
+                {
+                    if !error.is_cancelled() {
+                        log_service_error(
+                            &watch_logger,
+                            "HEAD watcher stopped",
+                            &watch_cfg.name,
+                            &error,
+                        );
+                    }
+                }
+            });
+        match watcher {
+            Ok(watcher) => runtime
+                .background
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .push(watcher),
+            Err(error) => log_service_error(
+                &logger,
+                "failed to start HEAD watcher",
+                &cfg.name,
+                &Error::filesystem(error),
+            ),
+        }
+
+        let refresh_context = runtime.worker_context.child();
+        let refresh_runtime = runtime.clone();
+        let refresh_git = git;
+        let refresh_logger = logger.clone();
+        match std::thread::Builder::new()
+            .name(format!("artifact-fs-refresh-{}", cfg.name))
+            .spawn(move || {
+                run_refresh_loop(
+                    &refresh_context,
+                    &refresh_git,
+                    &refresh_runtime,
+                    &refresh_logger,
+                )
+            }) {
+            Ok(refresh) => runtime
+                .background
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .push(refresh),
+            Err(error) => log_service_error(
+                &logger,
+                "failed to start remote refresh loop",
+                &cfg.name,
+                &Error::filesystem(error),
+            ),
+        }
     }
 
     #[allow(dead_code)] // Used by the preparation lifecycle slice in M6 Task 2.
@@ -822,6 +1362,244 @@ impl Service {
 }
 
 #[cfg(unix)]
+fn runtime_status(
+    cfg: &model::RepoConfig,
+    head: &str,
+    reference: &str,
+    generation: i64,
+) -> model::RepoRuntimeState {
+    model::RepoRuntimeState {
+        repo_id: cfg.id.clone(),
+        current_head_oid: head.to_owned(),
+        current_head_ref: reference.to_owned(),
+        snapshot_generation: generation,
+        last_fetch_result: "never".to_owned(),
+        state: cfg.prepare_state.clone(),
+        prepare_error: cfg.prepare_error.clone(),
+        source_ref: cfg.branch.clone(),
+        required_commit: cfg.required_commit.clone(),
+        acquisition: if cfg.required_commit.is_empty() {
+            "not_required".to_owned()
+        } else {
+            "pending".to_owned()
+        },
+        remote_refresh_disabled: cfg.remote_refresh_disabled,
+        ..model::RepoRuntimeState::default()
+    }
+}
+
+#[cfg(unix)]
+fn on_head_changed(
+    ctx: &OpContext,
+    git: &std::sync::Arc<gitstore::Store>,
+    runtime: &std::sync::Arc<RepoRuntime>,
+    logger: &Logger,
+) -> Result<(), Error> {
+    let _head = runtime.head_lock.lock().unwrap_or_else(|p| p.into_inner());
+    ctx.check()?;
+    let cfg = runtime
+        .config
+        .read()
+        .unwrap_or_else(|p| p.into_inner())
+        .clone();
+    if !cfg.required_commit.is_empty() {
+        return Ok(());
+    }
+    let (head, reference) = model::GitStore::resolve_head(&**git, ctx, &cfg)?;
+    let previous = runtime
+        .status
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .clone();
+    if head == previous.current_head_oid {
+        if reference != previous.current_head_ref {
+            runtime.snapshot.update_head_ref(ctx, &reference)?;
+            runtime
+                .status
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .current_head_ref = reference;
+        }
+        return Ok(());
+    }
+
+    let nodes = model::GitStore::build_tree_index(&**git, ctx, &cfg, &head)?;
+    let (stored_head, stored_ref, current_generation) = runtime.snapshot.read_state(ctx)?;
+    let generation = if stored_head == head && stored_ref == reference && current_generation > 0 {
+        current_generation
+    } else {
+        runtime
+            .snapshot
+            .publish_generation(ctx, &head, &reference, &nodes)?
+    };
+    let commit_time =
+        model::GitStore::commit_timestamp(&**git, ctx, &cfg, &head).unwrap_or_default();
+    if let Err(error) = runtime.resolver.transition(|| {
+        runtime.overlay.reconcile_checked(ctx, &|path| {
+            runtime.snapshot.lookup_node(ctx, generation, path)
+        })?;
+        runtime.resolver.set_commit_time(commit_time);
+        runtime.resolver.set_generation(generation);
+        Ok(())
+    }) {
+        if !error.is_cancelled() {
+            schedule_head_retry(runtime.clone(), git.clone(), logger.clone());
+        }
+        return Err(error);
+    }
+    {
+        let mut status = runtime.status.lock().unwrap_or_else(|p| p.into_inner());
+        status.current_head_oid = head;
+        status.current_head_ref = reference;
+        status.snapshot_generation = generation;
+    }
+    runtime
+        .snapshot
+        .prune_generations(ctx, (previous.snapshot_generation).min(generation - 1))?;
+    Ok(())
+}
+
+#[cfg(unix)]
+fn schedule_head_retry(
+    runtime: std::sync::Arc<RepoRuntime>,
+    git: std::sync::Arc<gitstore::Store>,
+    logger: Logger,
+) {
+    if runtime.worker_context.check().is_err() {
+        return;
+    }
+    let retry_runtime = runtime.clone();
+    let retry_context = runtime.worker_context.child();
+    let name = runtime
+        .config
+        .read()
+        .unwrap_or_else(|p| p.into_inner())
+        .name
+        .clone();
+    let retry = std::thread::Builder::new()
+        .name(format!("artifact-fs-head-retry-{name}"))
+        .spawn(move || {
+            std::thread::sleep(Duration::from_secs(1));
+            if retry_context.check().is_err() {
+                return;
+            }
+            if let Err(error) = on_head_changed(&retry_context, &git, &retry_runtime, &logger) {
+                if !error.is_cancelled() {
+                    log_service_error(&logger, "HEAD retry failed", &name, &error);
+                }
+            }
+        });
+    if let Ok(retry) = retry {
+        runtime
+            .background
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .push(retry);
+    }
+}
+
+#[cfg(unix)]
+fn run_refresh_loop(
+    ctx: &OpContext,
+    git: &gitstore::Store,
+    runtime: &RepoRuntime,
+    logger: &Logger,
+) {
+    let initial = runtime
+        .config
+        .read()
+        .unwrap_or_else(|p| p.into_inner())
+        .refresh_interval;
+    let mut interval = if initial.is_zero() {
+        Duration::from_secs(30)
+    } else {
+        initial
+    };
+    let mut backoff = interval;
+    let mut next_fetch = std::time::Instant::now() + interval;
+    loop {
+        if ctx.check().is_err() {
+            return;
+        }
+        let cfg = runtime
+            .config
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        let configured = if cfg.refresh_interval.is_zero() {
+            Duration::from_secs(30)
+        } else {
+            cfg.refresh_interval
+        };
+        if configured != interval {
+            interval = configured;
+            backoff = interval;
+            next_fetch = std::time::Instant::now() + interval;
+        }
+        let now = std::time::Instant::now();
+        if now < next_fetch {
+            let wait = (next_fetch - now).min(Duration::from_millis(250));
+            let tick = ctx.with_timeout(wait);
+            let _ = tick.wait_cancelled();
+            continue;
+        }
+        if cfg.remote_refresh_disabled {
+            next_fetch = std::time::Instant::now() + interval;
+            continue;
+        }
+        let fetch_ctx = ctx.with_timeout(Duration::from_secs(30));
+        let fetch_result = model::GitStore::fetch(git, &fetch_ctx, &cfg);
+        if let Err(error) = fetch_result {
+            let message = auth::redact_log_string(error.message(), &[&cfg.remote_url]);
+            {
+                let mut status = runtime.status.lock().unwrap_or_else(|p| p.into_inner());
+                status.state = "degraded".to_owned();
+                status.last_fetch_result = message.clone();
+                status.last_fetch_at = Some(std::time::SystemTime::now());
+            }
+            let _ = logger.warn(
+                "remote refresh failed",
+                &[
+                    crate::logging::Field::string("repo", &cfg.name),
+                    crate::logging::Field::string("error", message),
+                ],
+            );
+            let max_backoff = Duration::from_secs(10 * 60).max(interval);
+            backoff = (backoff * 2).min(max_backoff);
+            next_fetch = std::time::Instant::now() + backoff;
+            continue;
+        }
+        let ahead_behind = model::GitStore::compute_ahead_behind(git, &fetch_ctx, &cfg);
+        {
+            let mut status = runtime.status.lock().unwrap_or_else(|p| p.into_inner());
+            status.last_fetch_result = "ok".to_owned();
+            status.last_fetch_at = Some(std::time::SystemTime::now());
+            if is_mounted(&cfg.mount_path) {
+                status.state = STATE_MOUNTED.to_owned();
+            }
+            if let Ok((ahead, behind, diverged)) = ahead_behind {
+                status.ahead_count = ahead;
+                status.behind_count = behind;
+                status.diverged = diverged;
+            }
+        }
+        backoff = interval;
+        next_fetch = std::time::Instant::now() + interval;
+    }
+}
+
+#[cfg(unix)]
+fn log_service_error(logger: &Logger, message: &str, repo: &str, error: &Error) {
+    let _ = logger.error(
+        message,
+        &[
+            crate::logging::Field::string("repo", repo),
+            crate::logging::Field::string("error", error.to_string()),
+        ],
+    );
+}
+
+#[cfg(unix)]
 impl PrepareDeps {
     fn run_prepare_attempt(
         &self,
@@ -884,6 +1662,13 @@ impl PrepareDeps {
                     model::PREPARE_STATE_READY,
                     "",
                 )?;
+                {
+                    let mut status = runtime.status.lock().unwrap_or_else(|p| p.into_inner());
+                    status.current_head_oid = head.clone();
+                    status.current_head_ref = reference.clone();
+                    status.snapshot_generation = generation;
+                    status.prepare_error.clear();
+                }
                 Ok(())
             })
         })
@@ -920,7 +1705,20 @@ fn stop_runtime(runtime: std::sync::Arc<RepoRuntime>) -> Result<(), Error> {
     {
         let _ = worker.join();
     }
+    for background in
+        std::mem::take(&mut *runtime.background.lock().unwrap_or_else(|p| p.into_inner()))
+    {
+        let _ = background.join();
+    }
     runtime.hydrator.stop();
+    runtime.sizes.stop();
+    let _ = runtime.snapshot.close();
+    let _ = runtime.overlay.close();
+    runtime
+        .status
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .state = STATE_UNMOUNTED.to_owned();
     Ok(())
 }
 
@@ -1463,6 +2261,173 @@ mod tests {
             .unmount_repo(&OpContext::background(), "repo")
             .unwrap();
         assert!(!super::is_mounted(&mount));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn run_daemon_prepares_mounts_and_cleans_up_on_cancellation() {
+        let (temp, remote) = local_bare_remote();
+        let state_root = temp.path().join("state");
+        let service = Arc::new(service(&state_root));
+        let mount_root = temp.path().join("mounts");
+        service.set_mount_root(mount_root.clone());
+        let mut cfg = config();
+        cfg.remote_url = remote.to_string_lossy().into_owned();
+        service
+            .add_repo_with_options(
+                &OpContext::background(),
+                cfg,
+                AddRepoOptions { asynchronous: true },
+            )
+            .unwrap();
+
+        let run_context = OpContext::background();
+        let daemon_context = run_context.clone();
+        let daemon_service = service.clone();
+        let daemon = std::thread::spawn(move || daemon_service.run_daemon(&daemon_context));
+        let mount = mount_root.join("repo");
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        loop {
+            let status = service.status(&OpContext::background(), "repo").unwrap();
+            if status.state == STATE_MOUNTED && super::is_mounted(&mount) {
+                assert_eq!(
+                    std::fs::read(mount.join("tracked.txt")).unwrap(),
+                    b"remote version\n"
+                );
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "daemon did not reach mounted state: {status:?}"
+            );
+            std::thread::sleep(Duration::from_millis(25));
+        }
+        run_context.cancel();
+        daemon.join().unwrap().unwrap();
+        assert!(!super::is_mounted(&mount));
+        service.close().unwrap();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn run_daemon_restores_ready_repo_and_unmounts_it_on_cancellation() {
+        let (temp, remote) = local_bare_remote();
+        let service = Arc::new(service(&temp.path().join("state")));
+        let mount_root = temp.path().join("mounts");
+        service.set_mount_root(mount_root.clone());
+        let mut cfg = config();
+        cfg.remote_url = remote.to_string_lossy().into_owned();
+        cfg.remote_refresh_disabled = true;
+        service.add_repo(&OpContext::background(), cfg).unwrap();
+
+        let run_context = OpContext::background();
+        let daemon_context = run_context.clone();
+        let daemon_service = service.clone();
+        let daemon = std::thread::spawn(move || daemon_service.run_daemon(&daemon_context));
+        let mount = mount_root.join("repo");
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while !super::is_mounted(&mount) {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "daemon did not mount a ready repository"
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert_eq!(
+            std::fs::read(mount.join("tracked.txt")).unwrap(),
+            b"remote version\n"
+        );
+        run_context.cancel();
+        daemon.join().unwrap().unwrap();
+        assert!(!super::is_mounted(&mount));
+        service.close().unwrap();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn run_daemon_refreshes_snapshot_to_current_local_head_before_mount() {
+        let (temp, remote) = local_bare_remote();
+        let service = Arc::new(service(&temp.path().join("state")));
+        let mount_root = temp.path().join("mounts");
+        service.set_mount_root(mount_root.clone());
+        let mut cfg = config();
+        cfg.remote_url = remote.to_string_lossy().into_owned();
+        cfg.remote_refresh_disabled = true;
+        service.add_repo(&OpContext::background(), cfg).unwrap();
+        let repo = service
+            .list_repos(&OpContext::background())
+            .unwrap()
+            .remove(0);
+
+        let work = temp.path().join("work");
+        std::fs::write(work.join("tracked.txt"), "updated before daemon start\n").unwrap();
+        run_git(&work, &["add", "tracked.txt"]);
+        run_git(&work, &["commit", "-m", "advance before daemon start"]);
+        run_git(&work, &["push", "origin", "main"]);
+        let new_head = git_output(&work, &["rev-parse", "HEAD"]).trim().to_owned();
+        run_git(&repo.git_dir, &["fetch", "origin"]);
+        run_git(&repo.git_dir, &["update-ref", "refs/heads/main", &new_head]);
+
+        let run_context = OpContext::background();
+        let daemon_context = run_context.clone();
+        let daemon_service = service.clone();
+        let daemon = std::thread::spawn(move || daemon_service.run_daemon(&daemon_context));
+        let mount = mount_root.join("repo");
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while !super::is_mounted(&mount) {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "daemon did not mount the updated repository"
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert_eq!(
+            std::fs::read(mount.join("tracked.txt")).unwrap(),
+            b"updated before daemon start\n"
+        );
+        let status = service.status(&OpContext::background(), "repo").unwrap();
+        assert_eq!(status.current_head_oid, new_head);
+
+        run_context.cancel();
+        daemon.join().unwrap().unwrap();
+        service.close().unwrap();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn remove_repo_unmounts_managed_runtime_before_registry_delete() {
+        let (temp, remote) = local_bare_remote();
+        let service = service(&temp.path().join("state"));
+        let mount_root = temp.path().join("mounts");
+        service.set_mount_root(mount_root.clone());
+        let mut cfg = config();
+        cfg.remote_url = remote.to_string_lossy().into_owned();
+        service
+            .add_repo_with_options(
+                &OpContext::background(),
+                cfg,
+                AddRepoOptions { asynchronous: true },
+            )
+            .unwrap();
+        service.prepare(&OpContext::background(), "repo").unwrap();
+        service
+            .wait_prepare(&OpContext::background(), "repo")
+            .unwrap();
+        let mount = mount_root.join("repo");
+        assert!(super::is_mounted(&mount));
+
+        service
+            .remove_repo(&OpContext::background(), "repo")
+            .unwrap();
+
+        assert!(!super::is_mounted(&mount));
+        assert!(
+            service
+                .list_repos(&OpContext::background())
+                .unwrap()
+                .is_empty()
+        );
+        service.close().unwrap();
     }
 
     #[cfg(target_os = "linux")]
