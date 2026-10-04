@@ -205,6 +205,27 @@ impl Store {
         repo: &RepoConfig,
         nodes: &mut [BaseNode],
     ) -> Result<(), Error> {
+        self.batch_sizes_with(ctx, repo, nodes, |ctx, repo, args, env, input| {
+            let result = run(ctx, &repo.git_dir, args, env, Some(input))?;
+            if !result.status.success() {
+                return Err(git_error(result.status.code(), &result.stderr));
+            }
+            Ok(result.stdout)
+        })
+    }
+    fn batch_sizes_with(
+        &self,
+        ctx: &OpContext,
+        repo: &RepoConfig,
+        nodes: &mut [BaseNode],
+        execute: impl FnOnce(
+            &OpContext,
+            &RepoConfig,
+            &[&str],
+            &[(String, OsString)],
+            &[u8],
+        ) -> Result<Vec<u8>, Error>,
+    ) -> Result<(), Error> {
         let mut seen = HashSet::new();
         let mut oids = Vec::new();
         let mut indexes = HashMap::<String, Vec<usize>>::new();
@@ -220,17 +241,14 @@ impl Store {
             return Ok(());
         }
         let input = format!("{}\n", oids.join("\n"));
-        let result = run(
+        let stdout = execute(
             ctx,
-            &repo.git_dir,
+            repo,
             &["cat-file", "--batch-check", "--buffer"],
             &[("GIT_NO_LAZY_FETCH".into(), "1".into())],
-            Some(input.as_bytes()),
+            input.as_bytes(),
         )?;
-        if !result.status.success() {
-            return Err(git_error(result.status.code(), &result.stderr));
-        }
-        for (oid, line) in oids.iter().zip(result.stdout.split(|b| *b == b'\n')) {
+        for (oid, line) in oids.iter().zip(stdout.split(|b| *b == b'\n')) {
             let mut f = line.split(|b| *b == b' ');
             if f.next() != Some(oid.as_bytes()) {
                 continue;
@@ -1444,6 +1462,48 @@ mod tests {
         );
         assert!(read_nul(b"a\0tail").is_err());
     }
+
+    #[test]
+    fn batch_size_check_disables_lazy_fetch_and_updates_duplicate_oids() {
+        let f = GitFixture::new();
+        let repo = config(&f);
+        let oid = "0123456789abcdef0123456789abcdef01234567";
+        let mut nodes = ["first", "second"].map(|path| BaseNode {
+            repo_id: repo.id.clone(),
+            path: model::clean_path(path.as_bytes()),
+            node_type: NodeType::File,
+            mode: 0o100644,
+            object_oid: oid.to_owned(),
+            size_state: SizeState::Unknown,
+            size_bytes: 0,
+        });
+        let mut calls = 0;
+
+        store()
+            .batch_sizes_with(
+                &OpContext::background(),
+                &repo,
+                &mut nodes,
+                |_, _, args, env, input| {
+                    calls += 1;
+                    assert_eq!(args, &["cat-file", "--batch-check", "--buffer"]);
+                    assert_eq!(env.len(), 1);
+                    assert_eq!(env[0].0, "GIT_NO_LAZY_FETCH");
+                    assert_eq!(env[0].1.to_string_lossy(), "1");
+                    assert_eq!(input, format!("{oid}\n").as_bytes());
+                    Ok(format!("{oid} blob 7\n").into_bytes())
+                },
+            )
+            .unwrap();
+
+        assert_eq!(calls, 1);
+        assert!(
+            nodes
+                .iter()
+                .all(|node| node.size_state == SizeState::Known && node.size_bytes == 7)
+        );
+    }
+
     #[test]
     fn sha1_and_sha256_object_ids_are_valid() {
         assert!(valid_oid(&"a".repeat(40)));
@@ -1502,6 +1562,21 @@ mod tests {
             "https://example.invalid/org/@repo.git"
         );
         assert!(credentials("git://user:secret@example.invalid/repo.git").is_err());
+    }
+
+    #[test]
+    fn zero_oid_matches_sha1_and_sha256_object_formats() {
+        let f = GitFixture::new();
+        let mut repo = config(&f);
+        let ctx = OpContext::background();
+        assert_eq!(zero_oid(&ctx, &repo, &store()).unwrap(), "0".repeat(40));
+
+        let temp = tempfile::tempdir().unwrap();
+        let sha256 = temp.path().join("sha256");
+        fs::create_dir_all(&sha256).unwrap();
+        git(&sha256, &["init", "--object-format=sha256", "-q"]);
+        repo.git_dir = sha256.join(".git");
+        assert_eq!(zero_oid(&ctx, &repo, &store()).unwrap(), "0".repeat(64));
     }
     #[test]
     fn ssh_batch_mode_preserves_identity_and_replaces_existing_option() {
@@ -2022,6 +2097,25 @@ mod tests {
                 .kind(),
             &ErrorKind::BlobTooLarge
         );
+    }
+
+    #[test]
+    fn blob_to_cache_honors_cancelled_context_without_creating_destination() {
+        let f = GitFixture::new();
+        let oid = String::from_utf8(git(&f.root, &["rev-parse", "HEAD:README.md"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+        let destination = f.root.join("cancelled-cache-entry");
+        let ctx = OpContext::background();
+        ctx.cancel();
+
+        let error = store()
+            .blob_to_cache(&ctx, &config(&f), &oid, &destination)
+            .unwrap_err();
+
+        assert!(error.is_cancelled());
+        assert!(!destination.exists());
     }
 
     #[cfg(unix)]

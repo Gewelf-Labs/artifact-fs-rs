@@ -6,6 +6,8 @@ use artifact_fs::{
 use std::{fs, path::PathBuf, process::Command, time::Duration};
 
 fn main() {
+    const OBJECTS: usize = 4096;
+    const DIRECTORIES: usize = 16;
     let temp = tempfile::tempdir().expect("benchmark tempdir");
     let root = temp.path().join("repo");
     fs::create_dir_all(&root).unwrap();
@@ -15,8 +17,11 @@ fn main() {
         &root,
         &["config", "user.email", "benchmark@example.invalid"],
     );
-    for i in 0..10_000 {
-        fs::write(root.join(format!("file-{i:05}")), b"benchmark content\n").unwrap();
+    for i in 0..OBJECTS {
+        let directory = root.join(format!("dir-{:02}", i % DIRECTORIES));
+        fs::create_dir_all(&directory).unwrap();
+        let path = directory.join(format!("file-{i:04}.txt"));
+        fs::write(path, format!("blob payload {i:04}\n")).unwrap();
     }
     git(&root, &["add", "."]);
     git(&root, &["commit", "-qm", "synthetic benchmark"]);
@@ -50,14 +55,26 @@ fn main() {
     let store = Store::new(Logger::new(Box::new(std::io::sink())));
     let ctx = OpContext::background();
     let head = String::from_utf8(git(&root, &["rev-parse", "HEAD"])).unwrap();
+    let iterations = std::env::var("AFS_GITSTORE_BENCH_ITERATIONS")
+        .unwrap_or_else(|_| "10".into())
+        .parse::<usize>()
+        .expect("AFS_GITSTORE_BENCH_ITERATIONS must be a positive integer");
+    assert!(iterations > 0, "benchmark iterations must be positive");
+
+    let expected_nodes = OBJECTS + DIRECTORIES + 1;
     let start = std::time::Instant::now();
-    let nodes = store
-        .build_tree_index(&ctx, &repo, head.trim())
-        .expect("build tree index");
+    for _ in 0..iterations {
+        let nodes = store
+            .build_tree_index(&ctx, &repo, head.trim())
+            .expect("build tree index");
+        assert_eq!(nodes.len(), expected_nodes, "unexpected tree node count");
+        std::hint::black_box(nodes);
+    }
+    let elapsed = start.elapsed();
+    store.close();
     println!(
-        "BuildTreeIndexSynthetic: nodes={} elapsed={:?}",
-        nodes.len(),
-        start.elapsed()
+        "BuildTreeIndexSynthetic: objects={OBJECTS} directories={DIRECTORIES} nodes={expected_nodes} iterations={iterations} elapsed={elapsed:?} ns/op={}",
+        elapsed.as_nanos() / iterations as u128
     );
 }
 
