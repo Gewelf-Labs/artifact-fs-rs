@@ -113,9 +113,8 @@ fn run_at_root_with_context(
         "fsmonitor-hook" => fsmonitor_hook(&root, &parsed, out),
         "fetch" => name_option(&parsed).and_then(|name| fetch_repo(&root, &name, out)),
         "prepare" => name_option(&parsed).and_then(|name| prepare_repo(&root, &name, out)),
-        "remount" | "unmount" => Err(format!(
-            "{command} is unavailable through the current Rust CLI lifecycle API"
-        )),
+        "remount" => name_option(&parsed).and_then(|name| remount_repo(&root, &name, out)),
+        "unmount" => name_option(&parsed).and_then(|name| unmount_repo(&root, &name, out)),
         "evict-cache" | "gc" | "doctor" | "prefetch" => {
             writeln!(out, "{command} not implemented yet").map_err(|e| e.to_string())
         }
@@ -142,6 +141,22 @@ fn prepare_repo(root: &std::path::Path, name: &str, out: &mut dyn Write) -> Resu
     with_service(root, |service, context| {
         service.request_prepare(context, name)?;
         writeln!(out, "preparing {name}")?;
+        Ok(())
+    })
+}
+
+fn remount_repo(root: &std::path::Path, name: &str, out: &mut dyn Write) -> Result<(), String> {
+    with_service(root, |service, context| {
+        service.remount_repo(context, name)?;
+        writeln!(out, "remounted {name}")?;
+        Ok(())
+    })
+}
+
+fn unmount_repo(root: &std::path::Path, name: &str, out: &mut dyn Write) -> Result<(), String> {
+    with_service(root, |service, context| {
+        service.unmount_repo(context, name)?;
+        writeln!(out, "unmounted {name}")?;
         Ok(())
     })
 }
@@ -720,21 +735,39 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn commands_without_safe_cli_lifecycle_ownership_fail_explicitly() {
+    fn missing_repo_lifecycle_requests_return_service_errors_without_success_output() {
         let temp = tempfile::tempdir().unwrap();
         for command in ["remount", "unmount"] {
             let (code, stdout, stderr) = invoke(temp.path(), &[command, "--name", "repo"]);
             assert_eq!(code, 1, "{command}: {stderr}");
             assert!(stdout.is_empty(), "{command}: {stdout}");
             assert!(
-                stderr.contains(&format!("{command} is unavailable")),
-                "{command}: {stderr}"
+                !stderr.is_empty(),
+                "{command} should surface the service error"
             );
         }
-        assert!(
-            !temp.path().join("config/repos.sqlite").exists(),
-            "unsupported lifecycle commands must not start a service"
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unmount_without_daemon_succeeds_when_mount_is_absent() {
+        let temp = tempfile::tempdir().unwrap();
+        let (code, _, stderr) = invoke(
+            temp.path(),
+            &[
+                "add-repo",
+                "--name",
+                "repo",
+                "--remote",
+                "https://example.test/repo",
+                "--async",
+            ],
         );
+        assert_eq!(code, 0, "{stderr}");
+
+        let (code, stdout, stderr) = invoke(temp.path(), &["unmount", "--name", "repo"]);
+        assert_eq!(code, 0, "{stderr}");
+        assert_eq!(stdout, "unmounted repo\n");
     }
 
     #[cfg(unix)]
