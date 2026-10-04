@@ -11,7 +11,7 @@ use crate::{
 };
 use std::{
     collections::{HashMap, HashSet},
-    ffi::OsString,
+    ffi::{OsStr, OsString},
     fs::{self, OpenOptions},
     io::{self, Read, Write},
     path::{Path, PathBuf},
@@ -53,11 +53,11 @@ impl Store {
         self.batch_pools.set_max_size(n);
     }
 
-    fn output(
+    fn output<A: AsRef<OsStr>>(
         &self,
         ctx: &OpContext,
         repo: &RepoConfig,
-        args: &[&str],
+        args: &[A],
         env: &[(String, OsString)],
         stdin: Option<&[u8]>,
     ) -> Result<Vec<u8>, Error> {
@@ -432,10 +432,10 @@ fn include_cleanup_error(primary: Error, cleanup: Result<(), Error>) -> Error {
         Err(cleanup_error) => Error::combine(primary, cleanup_error),
     }
 }
-fn run(
+fn run<A: AsRef<OsStr>>(
     ctx: &OpContext,
     git_dir: &Path,
-    args: &[&str],
+    args: &[A],
     env: &[(String, OsString)],
     stdin: Option<&[u8]>,
 ) -> Result<Output, Error> {
@@ -531,6 +531,15 @@ fn run(
             ctx.check()?;
             return Err(write_error.into());
         }
+    }
+    while !out_thread.is_finished() || !err_thread.is_finished() {
+        if let Err(cancelled) = ctx.check() {
+            let cleanup = kill_and_reap(&mut child);
+            let _ = out_thread.join();
+            let _ = err_thread.join();
+            return Err(include_cleanup_error(cancelled, cleanup));
+        }
+        thread::sleep(Duration::from_millis(10));
     }
     Ok(Output {
         status,
@@ -1233,10 +1242,12 @@ impl model::GitStore for Store {
         oid: &str,
         path: &Path,
     ) -> Result<bool, Error> {
-        let p = path
-            .to_str()
-            .ok_or_else(|| Error::new(ErrorKind::Other, "cache path is not UTF-8"))?;
-        let got = self.output(c, r, &["hash-object", "--no-filters", p], &[], None)?;
+        let args = [
+            OsStr::new("hash-object"),
+            OsStr::new("--no-filters"),
+            path.as_os_str(),
+        ];
+        let got = self.output(c, r, &args, &[], None)?;
         Ok(String::from_utf8_lossy(&got).trim() == oid)
     }
 }
@@ -1926,6 +1937,87 @@ mod tests {
                 .kind(),
             &ErrorKind::BlobTooLarge
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn verify_blob_accepts_non_utf8_cache_path() {
+        use std::os::unix::ffi::{OsStrExt, OsStringExt};
+
+        let f = GitFixture::new();
+        let oid = String::from_utf8(git(&f.root, &["rev-parse", "HEAD:README.md"]))
+            .unwrap()
+            .trim()
+            .to_owned();
+        let temp = tempfile::tempdir().unwrap();
+        let mut path = temp.path().as_os_str().as_bytes().to_vec();
+        path.extend_from_slice(b"/cache-\xff");
+        let path = PathBuf::from(std::ffi::OsString::from_vec(path));
+        fs::write(&path, b"fixture\n").unwrap();
+
+        assert!(
+            store()
+                .verify_blob(&OpContext::background(), &config(&f), &oid, &path)
+                .unwrap()
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn deadline_kills_pipe_holding_descendant_after_git_exits() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let temp = tempfile::tempdir().unwrap();
+        let bindir = temp.path().join("bin");
+        fs::create_dir_all(&bindir).unwrap();
+        let child_pid = temp.path().join("descendant.pid");
+        let fake_git = bindir.join("git");
+        fs::write(
+            &fake_git,
+            format!(
+                "#!/bin/sh\nsleep 2 &\necho $! > '{}'\nexit 0\n",
+                child_pid.display()
+            ),
+        )
+        .unwrap();
+        let mut permissions = fs::metadata(&fake_git).unwrap().permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&fake_git, permissions).unwrap();
+        let inherited_path = std::env::var_os("PATH").unwrap_or_default();
+        let path = std::env::join_paths(
+            std::iter::once(bindir).chain(std::env::split_paths(&inherited_path)),
+        )
+        .unwrap();
+        let ctx = OpContext::background().with_timeout(Duration::from_millis(150));
+        let start = std::time::Instant::now();
+
+        let error = run(
+            &ctx,
+            Path::new(""),
+            &["ignored"],
+            &[("PATH".into(), path)],
+            None,
+        )
+        .unwrap_err();
+
+        assert!(error.is_deadline_exceeded());
+        assert!(start.elapsed() < Duration::from_secs(1));
+        let pid = fs::read_to_string(child_pid)
+            .unwrap()
+            .trim()
+            .parse::<i32>()
+            .unwrap();
+        for _ in 0..50 {
+            let terminated = fs::read_to_string(format!("/proc/{pid}/stat"))
+                .ok()
+                .and_then(|stat| stat.split(' ').nth(2).map(|state| state == "Z"))
+                .unwrap_or(false);
+            if unsafe { libc::kill(pid, 0) } != 0 || terminated {
+                return;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        panic!("Git descendant {pid} survived pipe-wait cancellation");
     }
 
     #[cfg(unix)]
