@@ -208,7 +208,7 @@ impl Service {
             let (waiter, first) = state.fetch_waiters.add(keystr.clone(), tx);
             id = waiter;
             if first && !state.active.contains(&key) {
-                enqueue_locked(&mut state, explicit_task(node));
+                enqueue_locked(&mut state, explicit_task(&repo.id, node));
             }
         }
         self.inner.wake.notify_all();
@@ -559,9 +559,9 @@ fn key_string(k: &Key) -> String {
 fn cache_path_for(r: &RepoConfig, oid: &str) -> PathBuf {
     r.blob_cache_dir.join(oid)
 }
-fn explicit_task(n: &BaseNode) -> HydrationTask {
+fn explicit_task(repo_id: &RepoId, n: &BaseNode) -> HydrationTask {
     HydrationTask {
-        repo_id: n.repo_id.clone(),
+        repo_id: repo_id.clone(),
         path: n.path.clone(),
         object_oid: n.object_oid.clone(),
         size_state: n.size_state,
@@ -949,6 +949,29 @@ mod tests {
         service.stop();
         git.close();
     }
+
+    #[test]
+    fn explicit_hydration_uses_configured_repo_id_when_node_id_is_empty() {
+        let (_fixture, _temp, repo, mut node, git) = fixture();
+        node.repo_id = RepoId(String::new());
+        let service = Service::new(git.clone(), logger());
+        service.start(1);
+
+        let (path, size) = service
+            .ensure_hydrated(
+                &OpContext::background().with_timeout(Duration::from_secs(2)),
+                &repo,
+                &node,
+            )
+            .unwrap();
+
+        assert_eq!(size, b"binary\xffcontent".len() as i64);
+        assert_eq!(fs::read(path).unwrap(), b"binary\xffcontent");
+        assert_eq!(service.queue_depth(&repo.id), 0);
+        service.stop();
+        git.close();
+    }
+
     #[test]
     fn known_oversized_read_fails_without_fetch_or_queue() {
         let (_f, _temp, repo, mut node, git) = fixture();
