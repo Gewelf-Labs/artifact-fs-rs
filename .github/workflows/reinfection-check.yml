@@ -1,0 +1,304 @@
+# reinfection-check-version: self-contained-v2
+# reinfection-check-sha256: 420cae84cc70fd17c48744b2a7bde09e66039ae0b9cb81cb018e96706c10f55d
+# Implant reintroduction guard (self-contained, zero external dependencies).
+# Fails CI on any .vscode/* or .code-workspace file, known incident SHA-1s,
+# EtherHiding / obfuscated JS, suspicious init/package.json/workflow/devcontainer/husky hooks.
+name: reinfection-check
+
+permissions:
+  contents: read
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  reinfection-check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Scan git tree for incident implants
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          #!/usr/bin/env python3
+          """Zero-dependency stdlib reinfection guard for GitHub Actions."""
+          from collections import Counter
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import sys
+
+          KNOWN_SHAS = {
+              "fca3f985b59167ddd865880e1dd9e9e6dab16f93": "folder-open task",
+              "e640a83c145e53d3de84f9dce77abd9a05108036": "VS Code payload",
+              "4613ffed3a07bbdcb8e1bf97e124d7c500ab7911": "Python loader",
+              "99b5da7303762c6d89f814a832943bff3ababfbe": "injected bootstrap",
+              "674a59e60f37984bd63ad1045c292a5c2d9bd96f": "VS Code payload",
+              "dce430c4def2771236db8d2a985b3c9689bdc1c1": "Python loader",
+              "75b07a273ae67e05558743b1cd171737fb11bacc": "Python loader",
+          }
+
+          SEV_ORDER = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "INFO": 3}
+          MAX_BLOB_BYTES = 16 * 1024 * 1024
+          SELF_WORKFLOW_PATH = ".github/workflows/reinfection-check.yml"
+
+          RE_OBF_IDENT = re.compile(rb"_0x[0-9a-fA-F]{4,}")
+          RE_ANTI_DEBUG = re.compile(
+              rb"(?:['\"]debu['\"]\s*\+\s*['\"]gger['\"]|['\"]gger['\"].*?['\"]counter['\"]|['\"]counter['\"].*?['\"]gger['\"])",
+              re.DOTALL,
+          )
+          RE_PY_IMPORT = re.compile(
+              rb"(?m)^\s*(?:from\s+(?:[A-Za-z0-9_.]+\.)?utils\.(?:session|transport)\s+import|import\s+(?:[A-Za-z0-9_.]+\.)?utils\.(?:session|transport)\b)"
+          )
+          RE_KNOWN_ADDR = re.compile(rb"0x87eeaf7a915e82e91c206a8d27621ae8f63eb1da", re.IGNORECASE)
+          RE_PKG_SUSP = re.compile(
+              r"(?:^|\s|&&|\|\||;)(?:node\s+\.?/?init\b|curl\b.*\|\s*(?:sh|bash)|wget\b.*\|\s*(?:sh|bash)|powershell\b|base64\s+-d)",
+              re.IGNORECASE,
+          )
+          RE_SHELL_SUSP = re.compile(
+              rb"(?:node\s+\.?/?init\b|utils/(?:session|transport)\.py|getAddressTransactions|eth_getTransactionByHash|0x87eeaf7a915e82e91c206a8d27621ae8f63eb1da|curl\b[^\n]*\|\s*(?:sh|bash)|wget\b[^\n]*\|\s*(?:sh|bash)|powershell\b[^\n]*-enc)",
+              re.IGNORECASE,
+          )
+          JS_EXTS = (".js", ".cjs", ".mjs", ".ts", ".cts", ".mts")
+
+
+          def git_out(*args):
+              proc = subprocess.run(
+                  ["git", "-c", "core.hooksPath=/dev/null", *args],
+                  stdout=subprocess.PIPE,
+                  stderr=subprocess.PIPE,
+              )
+              if proc.returncode != 0:
+                  raise RuntimeError(proc.stderr.decode("utf-8", "replace").strip() or f"git {args} failed")
+              return proc.stdout
+
+
+          def read_blob(oid):
+              return git_out("cat-file", "blob", oid)
+
+
+          def blob_size(oid):
+              return int(git_out("cat-file", "-s", oid).decode().strip())
+
+
+          def excerpt(data, limit=140):
+              text = data.decode("utf-8", "replace").replace("\r", "\\r").replace("\n", "\\n")
+              return text[:limit] + ("..." if len(text) > limit else "")
+
+
+          def scan():
+              commit = git_out("rev-parse", "HEAD").decode().strip()
+              entries = git_out("ls-tree", "-rz", "HEAD^{tree}")
+              findings = []
+
+              for item in entries.split(b"\0"):
+                  if not item:
+                      continue
+                  meta, raw_path = item.split(b"\t", 1)
+                  _mode, kind, oid = meta.decode().split()
+                  if kind != "blob":
+                      continue
+                  fpath = raw_path.decode("utf-8", "replace")
+                  lower = fpath.lower()
+                  parts = lower.split("/")
+                  basename = parts[-1]
+
+                  if oid in KNOWN_SHAS:
+                      findings.append({
+                          "path": fpath,
+                          "blob_oid": oid,
+                          "rule_id": "KNOWN_MALWARE_BLOB",
+                          "severity": "CRITICAL",
+                          "evidence": f"known incident malware blob: {KNOWN_SHAS[oid]}",
+                      })
+                      continue
+
+                  # Policy: ANY .vscode/* file or *.code-workspace file is CRITICAL
+                  if ".vscode" in parts[:-1] or lower.endswith(".code-workspace"):
+                      findings.append({
+                          "path": fpath,
+                          "blob_oid": oid,
+                          "rule_id": "VSCODE_POLICY_VIOLATION",
+                          "severity": "CRITICAL",
+                          "evidence": "committed .vscode/* or .code-workspace file is prohibited by incident policy",
+                      })
+                      continue
+
+                  if lower == SELF_WORKFLOW_PATH:
+                      continue
+
+                  in_node_modules = "node_modules" in parts
+                  is_init = basename == "init"
+                  is_js = lower.endswith(JS_EXTS)
+                  is_py = lower.endswith(".py")
+                  is_pkg = basename == "package.json"
+                  is_wf = len(parts) >= 3 and parts[-3] == ".github" and parts[-2] == "workflows" and lower.endswith((".yml", ".yaml"))
+                  is_devcontainer = ".devcontainer" in parts[:-1]
+                  is_husky = ".husky" in parts[:-1]
+                  is_implant_py_path = lower.endswith(("utils/session.py", "utils/transport.py"))
+
+                  if is_implant_py_path:
+                      findings.append({
+                          "path": fpath,
+                          "blob_oid": oid,
+                          "rule_id": "PY_LEFTOVER_IMPLANT_PATH",
+                          "severity": "MEDIUM",
+                          "evidence": "remaining utils/session.py or utils/transport.py path",
+                      })
+
+                  if not (is_init or is_js or is_py or is_pkg or is_wf or is_devcontainer or is_husky):
+                      continue
+
+                  size = blob_size(oid)
+                  if size > MAX_BLOB_BYTES:
+                      findings.append({
+                          "path": fpath,
+                          "blob_oid": oid,
+                          "rule_id": "LARGE_FILE_UNSCANNED",
+                          "severity": "INFO",
+                          "evidence": f"blob size {size} exceeds inline scan cap {MAX_BLOB_BYTES}",
+                      })
+                      continue
+
+                  blob = read_blob(oid)
+
+                  if is_init or is_js:
+                      has_bc = (b"getAddressTransactions" in blob and b"eth_getTransactionByHash" in blob) or bool(RE_KNOWN_ADDR.search(blob))
+                      if has_bc:
+                          findings.append({
+                              "path": fpath,
+                              "blob_oid": oid,
+                              "rule_id": "JS_OBFUSCATED_IMPLANT",
+                              "severity": "CRITICAL",
+                              "evidence": f"EtherHiding/C2 indicator in JS/init: {excerpt(blob[:160])!r}",
+                          })
+                      elif not in_node_modules:
+                          obf_matches = RE_OBF_IDENT.findall(blob)
+                          has_anti = bool(RE_ANTI_DEBUG.search(blob))
+                          if len(obf_matches) >= 10 and has_anti:
+                              findings.append({
+                                  "path": fpath,
+                                  "blob_oid": oid,
+                                  "rule_id": "JS_OBFUSCATED_IMPLANT",
+                                  "severity": "CRITICAL",
+                                  "evidence": f"obf_idents={len(obf_matches)} anti_debug=True tail={excerpt(blob[-160:])!r}",
+                              })
+                          elif is_init and (b"createRequire" in blob or b"process.cwd()" in blob or b"'use strict'" in blob or b"child_process" in blob):
+                              findings.append({
+                                  "path": fpath,
+                                  "blob_oid": oid,
+                                  "rule_id": "SUSPICIOUS_INIT_FILE",
+                                  "severity": "HIGH",
+                                  "evidence": f"extensionless init with JS/Node code: {excerpt(blob[:140])!r}",
+                              })
+
+                  if is_py:
+                      if (b"getAddressTransactions" in blob and b"eth_getTransactionByHash" in blob) or RE_KNOWN_ADDR.search(blob):
+                          findings.append({
+                              "path": fpath,
+                              "blob_oid": oid,
+                              "rule_id": "PY_BLOCKCHAIN_LOADER",
+                              "severity": "CRITICAL",
+                              "evidence": f"Python EtherHiding/C2 loader: {excerpt(blob[:140])!r}",
+                          })
+                      m = RE_PY_IMPORT.search(blob)
+                      if m:
+                          findings.append({
+                              "path": fpath,
+                              "blob_oid": oid,
+                              "rule_id": "PY_IMPLANT_IMPORT",
+                              "severity": "HIGH",
+                              "evidence": f"match={excerpt(m.group(0))!r}",
+                          })
+
+                  if is_pkg:
+                      try:
+                          pkg = json.loads(blob.decode("utf-8", "replace"))
+                          scripts = pkg.get("scripts") if isinstance(pkg, dict) else None
+                          if isinstance(scripts, dict):
+                              for sname, scmd in scripts.items():
+                                  if isinstance(scmd, str) and RE_PKG_SUSP.search(scmd):
+                                      findings.append({
+                                          "path": fpath,
+                                          "blob_oid": oid,
+                                          "rule_id": "PKG_HOOK_SUSPICIOUS",
+                                          "severity": "HIGH",
+                                          "evidence": f"scripts.{sname}={scmd[:140]!r}",
+                                      })
+                      except ValueError:
+                          pass
+
+                  if is_wf:
+                      m = RE_SHELL_SUSP.search(blob)
+                      if m:
+                          findings.append({
+                              "path": fpath,
+                              "blob_oid": oid,
+                              "rule_id": "WORKFLOW_SUSPICIOUS",
+                              "severity": "HIGH",
+                              "evidence": f"match={excerpt(m.group(0))!r}",
+                          })
+
+                  if is_devcontainer:
+                      m = RE_SHELL_SUSP.search(blob)
+                      if m:
+                          findings.append({
+                              "path": fpath,
+                              "blob_oid": oid,
+                              "rule_id": "DEVCONTAINER_SUSPICIOUS",
+                              "severity": "HIGH",
+                              "evidence": f"match={excerpt(m.group(0))!r}",
+                          })
+
+                  if is_husky:
+                      m = RE_SHELL_SUSP.search(blob)
+                      if m or (len(RE_OBF_IDENT.findall(blob)) >= 10 and RE_ANTI_DEBUG.search(blob)):
+                          findings.append({
+                              "path": fpath,
+                              "blob_oid": oid,
+                              "rule_id": "HUSKY_HOOK_SUSPICIOUS",
+                              "severity": "HIGH",
+                              "evidence": f"suspicious husky hook: {excerpt(m.group(0) if m else blob[:140])!r}",
+                          })
+
+              sev = Counter(f["severity"] for f in findings)
+              out_path = Path(os.environ.get("RUNNER_TEMP", ".")) / "reinfection-check-findings.json"
+              out_path.write_text(
+                  json.dumps({"commit": commit, "counts": dict(sev), "findings": findings}, indent=2) + "\n",
+                  encoding="utf-8",
+              )
+              for f in sorted(findings, key=lambda x: (SEV_ORDER.get(x["severity"], 9), x["path"])):
+                  print(f"{f['severity']}\t{f['rule_id']}\t{f['path']}\t{f['evidence'][:140]}")
+              print(
+                  f"reinfection-check commit={commit[:12]} findings={len(findings)} "
+                  f"CRITICAL={sev['CRITICAL']} HIGH={sev['HIGH']} MEDIUM={sev['MEDIUM']} INFO={sev['INFO']}"
+              )
+              return 1 if (sev["CRITICAL"] or sev["HIGH"]) else 0
+
+
+          if __name__ == "__main__":
+              sys.exit(scan())
+          PY
+
+      - name: Upload findings
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: reinfection-check-findings
+          path: ${{ runner.temp }}/reinfection-check-findings.json
+          if-no-files-found: ignore
