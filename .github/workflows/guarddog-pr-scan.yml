@@ -1,5 +1,5 @@
 # guarddog-pr-scan-version: guarddog-pr-v1
-# guarddog-pr-scan-sha256: e26cfa01ed9d47d5853b6bbe35bf16b1bd6d7973f4e4c8f8a01aea9da9772fee
+# guarddog-pr-scan-sha256: d14117fc60fad16569042d98af87534492952ead96d5327197100a171f903d74
 # guarddog==3.2.0
 name: guarddog-pr-scan
 
@@ -33,6 +33,7 @@ jobs:
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86
         with:
           python-version: "3.12"
+          enable-cache: false
 
       - name: Scan changed dependencies and actions
         env:
