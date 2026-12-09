@@ -1,5 +1,5 @@
 # guarddog-pr-scan-version: guarddog-pr-v1
-# guarddog-pr-scan-sha256: cb37c33aef0f3f7d8cac24d7c839f3a47ba46a05c3a6340ab2fc1dc75a74b012
+# guarddog-pr-scan-sha256: d14117fc60fad16569042d98af87534492952ead96d5327197100a171f903d74
 # guarddog==3.2.0
 name: guarddog-pr-scan
 
@@ -19,14 +19,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          persist-credentials: false
+          persist-credentials: true
           fetch-depth: 0
           submodules: false
+
+      - name: Drop checkout credentials
+        run: |
+          git config --local --name-only --get-regexp '^http\..*\.extraheader$' | while read -r key; do
+            git config --local --unset-all "$key" || true
+          done
 
       - name: Setup uv
         uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86
         with:
           python-version: "3.12"
+          enable-cache: false
 
       - name: Scan changed dependencies and actions
         env:
