@@ -1,8 +1,10 @@
-# reinfection-check-version: self-contained-v2
-# reinfection-check-sha256: 420cae84cc70fd17c48744b2a7bde09e66039ae0b9cb81cb018e96706c10f55d
-# Implant reintroduction guard (self-contained, zero external dependencies).
-# Fails CI on any .vscode/* or .code-workspace file, known incident SHA-1s,
-# EtherHiding / obfuscated JS, suspicious init/package.json/workflow/devcontainer/husky hooks.
+# reinfection-check-version: self-contained-v3
+# reinfection-check-sha256: 7229bc81cceac9e9d594add9a0a61744f24ae1d89a5cf24a412c2eeb15459146
+# Implant reintroduction guard (self-contained-v3, zero external dependencies).
+# Fails CI on any .vscode/* or .code-workspace file (VSCODE_DISALLOWED),
+# all 65 canonical incident SHA-1s, PolinRider injection markers, EtherHiding /
+# _0x43f230 obfuscated JS, and suspicious init/package.json/workflow/gitlab-ci/
+# eslintrc/devcontainer/husky/githooks hooks.
 name: reinfection-check
 
 permissions:
@@ -34,7 +36,7 @@ jobs:
         run: |
           python3 - <<'PY'
           #!/usr/bin/env python3
-          """Zero-dependency stdlib reinfection guard for GitHub Actions."""
+          """Zero-dependency stdlib reinfection guard for GitHub Actions (self-contained-v3)."""
           from collections import Counter
           import json
           import os
@@ -44,13 +46,71 @@ jobs:
           import sys
 
           KNOWN_SHAS = {
-              "fca3f985b59167ddd865880e1dd9e9e6dab16f93": "folder-open task",
-              "e640a83c145e53d3de84f9dce77abd9a05108036": "VS Code payload",
-              "4613ffed3a07bbdcb8e1bf97e124d7c500ab7911": "Python loader",
-              "99b5da7303762c6d89f814a832943bff3ababfbe": "injected bootstrap",
-              "674a59e60f37984bd63ad1045c292a5c2d9bd96f": "VS Code payload",
-              "dce430c4def2771236db8d2a985b3c9689bdc1c1": "Python loader",
-              "75b07a273ae67e05558743b1cd171737fb11bacc": "Python loader",
+              '04388b79eeb9e477d8a53bae0a08c05230ff3a4c': 'JS config-tail implant (tailwind.config.js)',
+              '04eca39fcd33e68b876cab3d8c35d4aa222d3665': 'JS config-tail implant (postcss.config.mjs)',
+              '05756d775246fb5cda242336d63f03f7f6c42c7b': 'suspicious init sibling',
+              '06e6e719db4cad007c6471e15a6acaadf3ccd895': 'JS config-tail implant _0x43f230 (tailwind.config.js)',
+              '09caf40b0548d7038d13b852e183fbdaf3730255': 'JS config-tail implant (tailwind.config.js)',
+              '0b8d9bb9084cb1211f4eea72d8e80afeb524fb09': 'JS config-tail implant (tailwind.config.js)',
+              '0d27078747b327c93dfe48359f091cc281ac8db6': 'JS config-tail implant (postcss.config.mjs)',
+              '1d355017771c17a0e1f99eab8eb7e1633a5af156': 'JS config-tail implant _0x43f230 (tailwind.config.js)',
+              '259fa658857447a3ca95bef1a26ea27b8f81d48e': 'JS config-tail implant _0x43f230 (tailwind.config.js)',
+              '263c8a19b61b65bea9f54f968ac35dd166ee4665': 'suspicious init (large)',
+              '28575c08212c92d48b6a882a9d30f6a64389691a': 'JS config-tail implant _0x43f230 (tailwind.config.js)',
+              '2a5f9af3791f7f630382142bc3dbbba034020a16': 'JS config-tail implant (tailwind.config.js)',
+              '30db08d8f16aeed4ab6a1ac037b433ac7503380f': 'JS config-tail implant (tailwind.config.js)',
+              '30e39eac9c8c87d9c6ebc5a29d8dfe9b1c1af6a2': 'JS config-tail implant (tailwind.config.js)',
+              '346410f4145952d77f91622100d89cbbb80cd628': 'JS config-tail implant _0x43f230 (svelte.config.js)',
+              '353ebe59c1054358dad322f2ba7b957245894f92': 'JS config-tail implant (tailwind.config.js)',
+              '3c77fbf45288eb0797eee8643c2e6b56c48d7184': 'JS config-tail implant _0x43f230 (frontend/tailwind.config.js)',
+              '3fe80f64f8df4b79ede815468febba88f0b8d337': 'JS config-tail implant (frontend/tailwind.config.js)',
+              '41b14b56b9fa6f77c7c8046ca151c6795d661278': 'suspicious init (dominant sibling)',
+              '4613ffed3a07bbdcb8e1bf97e124d7c500ab7911': 'Python loader',
+              '494039285b5bc5ec356f280f708276b48cebf2df': 'JS config-tail implant (tailwind.config.js)',
+              '530baec1e89068b6232002815ab56c845e2647d2': 'JS config-tail implant _0x43f230 (svelte.config.js)',
+              '53b3e62e9be175d45a98063fdf5a807f1355300d': 'JS config-tail implant (tailwind.config.js)',
+              '54350846abbed941e2946c9fa351d3b110c41c9a': 'JS config-tail implant (tailwind.config.js)',
+              '558d6ab59e195958993ef6c9c437a57e39ff0c78': 'JS config-tail implant _0x43f230 (.obsidian/plugins/mermaid-tools/main.js)',
+              '5a94ffa77e38a83fc4cce818f5e9cf07a319dcba': 'JS config-tail implant _0x43f230 (babel.config.js)',
+              '61db18fd17fe584d4e0b405374f119bbf98b9bc9': 'JS config-tail implant _0x43f230 (tailwind.config.js)',
+              '62ada6d9db54a0a1726ecd5a87dba092756d2366': 'JS config-tail implant _0x43f230 (tailwind.config.js)',
+              '64764444c49bae0b1f11337c432d7f22c4ddc646': 'JS obfuscated init',
+              '674a59e60f37984bd63ad1045c292a5c2d9bd96f': 'VS Code payload',
+              '6970bab24ffb042b1124e6f2fdd260ec6c633101': 'JS config-tail implant (tailwind.config.js)',
+              '6a1701a17dfce416131bb0d1001af06979b3f84f': 'JS config-tail implant (.eslintrc.js)',
+              '70da5f3001b1b6605f7b3ef73ed6c00101e98114': 'JS config-tail implant _0x43f230 (postcss.config.mjs)',
+              '75b07a273ae67e05558743b1cd171737fb11bacc': 'Python loader',
+              '79028c8efc0fd53c18bd0f89069378c3edf6014e': 'JS config-tail implant _0x43f230 (tailwind.config.js)',
+              '7bb872e629ad015421b754e65d558b5e78b87903': 'JS config-tail implant (tailwind.config.js)',
+              '7c91fbf8cb290630262f292c4f921492184033fd': 'JS obfuscated init',
+              '7d89daf6dc45494f11f894e2dcf53d66297e6769': 'JS config-tail implant (services/web/project/tailwind.config.js)',
+              '81782db271f4e979434b0d9d15e900dd89aa9b66': 'JS config-tail implant (tailwind.config.js)',
+              '821e6203c24e013b3d5fd89458a435b86037f04d': 'JS config-tail implant (svelte.config.js)',
+              '842e082341a7b1b5cb5edd6264ee76d722c58687': 'JS config-tail implant _0x43f230 (ltf/babel.config.js)',
+              '851b52bd7502c7ef9bdfaa5c5b47970b96b52068': 'JS config-tail implant _0x43f230 (tailwind.config.js)',
+              '8b452bbdbfea18c4f4f209f290fe0b3bb355538c': 'JS config-tail implant (tailwind.config.js)',
+              '8f7ed2f233dbf6130b73c99271ff956ed209729f': 'JS config-tail implant (tailwind.config.js)',
+              '92aa10b3b9ea8be5e1cb06e1afb7e2fa416be75b': 'JS config-tail implant (postcss.config.mjs)',
+              '99b5da7303762c6d89f814a832943bff3ababfbe': 'injected bootstrap',
+              'a186a51763ef0eba7ca3edfdb427256c4a5237f1': 'JS obfuscated init (dominant)',
+              'b4d784631234a029857b257541695772bc22d637': 'JS config-tail implant _0x43f230 (services/web/project/tailwind.config.js)',
+              'c07d0d99c1f19164ae0abaa226480b89f92d671c': 'suspicious init (docs-site/init)',
+              'cab2c4db2fd78ccb852b2201f83cac3c89a8323d': 'JS config-tail implant _0x43f230 (tailwind.config.js)',
+              'cefc5081338fe12aa904c7861327ad32f13a2209': 'JS config-tail implant _0x43f230 (.eslintrc.js)',
+              'd39bdc25de92b6e778ec0f95d3d0f2901ad9ccc6': 'JS config-tail implant (svelte.config.js)',
+              'd79c286ee4f7d5c38f88c00b75e469ddc315e21b': 'JS config-tail implant (.obsidian/plugins/mermaid-tools/main.js)',
+              'da0be14d94c96b5751791bfd68158e9a8816e30d': 'suspicious init sibling',
+              'dce430c4def2771236db8d2a985b3c9689bdc1c1': 'Python loader',
+              'df4a9d938dd5cc43d3ca9a252d5bfb19b270ade1': 'JS obfuscated init',
+              'dfbe11a54bf18df7598086051046a212c8a97842': 'JS config-tail implant (tailwind.config.js)',
+              'e640a83c145e53d3de84f9dce77abd9a05108036': 'VS Code payload',
+              'ec4012e69bb93f2b2c1f352d8bef67a3c37eed0b': 'JS config-tail implant (ltf/babel.config.js)',
+              'ec9ab172005f33a49a956352f9fc6e81fb2dca29': 'JS config-tail implant (tailwind.config.js)',
+              'f0973d907f1da81d9a0aaf733724d5417161d6fc': 'JS config-tail implant _0x43f230 (tailwind.config.js)',
+              'f972b7498eb3482663024308e56ba514bce76909': 'JS config-tail implant _0x43f230 (tailwind.config.js)',
+              'fc7147d37320f3cdc4b4a2d1dcf6da9990e73b55': 'JS config-tail implant _0x43f230 (tailwind.config.js)',
+              'fca3f985b59167ddd865880e1dd9e9e6dab16f93': 'folder-open task',
+              'fdf7fa6003099ccfdb009c88d60ff14fc62f38cd': 'JS obfuscated init',
           }
 
           SEV_ORDER = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "INFO": 3}
@@ -58,23 +118,80 @@ jobs:
           SELF_WORKFLOW_PATH = ".github/workflows/reinfection-check.yml"
 
           RE_OBF_IDENT = re.compile(rb"_0x[0-9a-fA-F]{4,}")
+          RE_UNICODE_OBF = re.compile(
+              rb"(?:(?:\\u005[fF]|\\u\{5[fF]\}|\\x5[fF])(?:0|\\u0030|\\x30)(?:x|\\u0078|\\x78)"
+              rb"|_(?:\\u0030|\\x30)(?:x|\\u0078|\\x78)"
+              rb"|_0(?:\\u0078|\\x78))[0-9a-fA-F]{2,}"
+          )
           RE_ANTI_DEBUG = re.compile(
               rb"(?:['\"]debu['\"]\s*\+\s*['\"]gger['\"]|['\"]gger['\"].*?['\"]counter['\"]|['\"]counter['\"].*?['\"]gger['\"])",
               re.DOTALL,
           )
+          RE_FUNC_CTOR = re.compile(rb"(?:\bnew\s+)?\bFunction\s*\(")
+          RE_JS_EVAL_ATOB = re.compile(rb"\beval\s*\(\s*atob\s*\(", re.IGNORECASE)
+          RE_POLINRIDER = re.compile(
+              rb"/\*(?:M260630A|NPM_WS_SHIM|RS260605|C250617A|C250618A|C250619A|C250620A|C260511A)\*/"
+          )
           RE_PY_IMPORT = re.compile(
-              rb"(?m)^\s*(?:from\s+(?:[A-Za-z0-9_.]+\.)?utils\.(?:session|transport)\s+import|import\s+(?:[A-Za-z0-9_.]+\.)?utils\.(?:session|transport)\b)"
+              rb"(?m)^\s*(?:from\s+(?:[A-Za-z0-9_.]+\.)?utils\.(?:session|transport)\s+import"
+              rb"|import\s+(?:[A-Za-z0-9_.]+\.)?utils\.(?:session|transport)\b)"
           )
           RE_KNOWN_ADDR = re.compile(rb"0x87eeaf7a915e82e91c206a8d27621ae8f63eb1da", re.IGNORECASE)
           RE_PKG_SUSP = re.compile(
-              r"(?:^|\s|&&|\|\||;)(?:node\s+\.?/?init\b|curl\b.*\|\s*(?:sh|bash)|wget\b.*\|\s*(?:sh|bash)|powershell\b|base64\s+-d)",
+              r"(?:^|\s|&&|\|\||;|['\"`])(?:"
+              r"node\s+(?:[\w./-]*/)?init\b"
+              r"|node\s+(?:-e|--eval)\b"
+              r"|python3?\s+-c\b"
+              r"|py\s+-c\b"
+              r"|(?:ba)?sh\s+-c\b"
+              r"|pwsh\b"
+              r"|powershell\b"
+              r"|curl\b[^\n|]*\|\s*(?:sh|bash|zsh|python3?|node)\b"
+              r"|wget\b[^\n|]*\|\s*(?:sh|bash|zsh|python3?|node)\b"
+              r"|base64\s+(?:-d|--decode)\b"
+              r"|\beval\s+"
+              r")",
               re.IGNORECASE,
           )
           RE_SHELL_SUSP = re.compile(
-              rb"(?:node\s+\.?/?init\b|utils/(?:session|transport)\.py|getAddressTransactions|eth_getTransactionByHash|0x87eeaf7a915e82e91c206a8d27621ae8f63eb1da|curl\b[^\n]*\|\s*(?:sh|bash)|wget\b[^\n]*\|\s*(?:sh|bash)|powershell\b[^\n]*-enc)",
+              rb"(?:node\s+(?:[\w./-]*/)?init\b"
+              rb"|node\s+(?:[\w./-]*/)?\.vscode/"
+              rb"|utils/(?:session|transport)\.py"
+              rb"|getAddressTransactions|eth_getTransactionByHash"
+              rb"|0x87eeaf7a915e82e91c206a8d27621ae8f63eb1da"
+              rb"|curl\b[^\n|]*\|\s*(?:sh|bash|zsh|python3?|node)\b"
+              rb"|wget\b[^\n|]*\|\s*(?:sh|bash|zsh|python3?|node)\b"
+              rb"|base64\s+(?:-d|--decode)\b"
+              rb"|\b(?:powershell|pwsh)\b[^\n]*(?:-enc|-encodedcommand|-e\s|iex|invoke-expression|downloadstring)"
+              rb"|\beval\s*\(\s*atob\s*\("
+              rb"|var z = '-)",
               re.IGNORECASE,
           )
-          JS_EXTS = (".js", ".cjs", ".mjs", ".ts", ".cts", ".mts")
+          RE_WF_PRT = re.compile(rb"\bpull_request_target\b")
+          RE_WF_PR_HEAD = re.compile(rb"github\.event\.pull_request\.head\.(?:sha|ref|repo)")
+          RE_ESLINTRC_HOOK = re.compile(
+              rb"(?:\bchild_process\b|\b(?:execSync|spawnSync|execFileSync)\s*\(|node\s+(?:[\w./-]*/)?\.vscode/)",
+              re.IGNORECASE,
+          )
+          JS_EXTS = (".js", ".cjs", ".mjs", ".ts", ".cts", ".mts", ".jsx", ".tsx", ".vue", ".svelte")
+          PY_EXTS = (".py", ".pyw")
+          ESLINTRC_NAMES = (
+              ".eslintrc",
+              ".eslintrc.json",
+              ".eslintrc.js",
+              ".eslintrc.cjs",
+              ".eslintrc.mjs",
+              ".eslintrc.yml",
+              ".eslintrc.yaml",
+          )
+          DEVCONTAINER_LIFECYCLE_KEYS = (
+              "postCreateCommand",
+              "postStartCommand",
+              "initializeCommand",
+              "onCreateCommand",
+              "updateContentCommand",
+              "postAttachCommand",
+          )
 
 
           def git_out(*args):
@@ -99,6 +216,16 @@ jobs:
           def excerpt(data, limit=140):
               text = data.decode("utf-8", "replace").replace("\r", "\\r").replace("\n", "\\n")
               return text[:limit] + ("..." if len(text) > limit else "")
+
+
+          def _flatten_commands(val):
+              if isinstance(val, str):
+                  yield val
+              elif isinstance(val, list):
+                  yield " ".join(str(x) for x in val)
+              elif isinstance(val, dict):
+                  for sub in val.values():
+                      yield from _flatten_commands(sub)
 
 
           def scan():
@@ -128,12 +255,12 @@ jobs:
                       })
                       continue
 
-                  # Policy: ANY .vscode/* file or *.code-workspace file is CRITICAL
+                  # Policy: ANY .vscode/* file or *.code-workspace file is CRITICAL (zero-tolerance)
                   if ".vscode" in parts[:-1] or lower.endswith(".code-workspace"):
                       findings.append({
                           "path": fpath,
                           "blob_oid": oid,
-                          "rule_id": "VSCODE_POLICY_VIOLATION",
+                          "rule_id": "VSCODE_DISALLOWED",
                           "severity": "CRITICAL",
                           "evidence": "committed .vscode/* or .code-workspace file is prohibited by incident policy",
                       })
@@ -145,11 +272,16 @@ jobs:
                   in_node_modules = "node_modules" in parts
                   is_init = basename == "init"
                   is_js = lower.endswith(JS_EXTS)
-                  is_py = lower.endswith(".py")
+                  is_py = lower.endswith(PY_EXTS)
                   is_pkg = basename == "package.json"
-                  is_wf = len(parts) >= 3 and parts[-3] == ".github" and parts[-2] == "workflows" and lower.endswith((".yml", ".yaml"))
-                  is_devcontainer = ".devcontainer" in parts[:-1]
-                  is_husky = ".husky" in parts[:-1]
+                  is_wf = (
+                      (len(parts) >= 3 and parts[-3] == ".github" and parts[-2] == "workflows"
+                       and lower.endswith((".yml", ".yaml")))
+                      or basename in (".gitlab-ci.yml", ".gitlab-ci.yaml")
+                  )
+                  is_eslintrc = basename in ESLINTRC_NAMES
+                  is_devcontainer = ".devcontainer" in parts[:-1] or basename == ".devcontainer.json"
+                  is_githook = ".husky" in parts[:-1] or ".githooks" in parts[:-1]
                   is_implant_py_path = lower.endswith(("utils/session.py", "utils/transport.py"))
 
                   if is_implant_py_path:
@@ -161,7 +293,7 @@ jobs:
                           "evidence": "remaining utils/session.py or utils/transport.py path",
                       })
 
-                  if not (is_init or is_js or is_py or is_pkg or is_wf or is_devcontainer or is_husky):
+                  if not (is_init or is_js or is_py or is_pkg or is_wf or is_eslintrc or is_devcontainer or is_githook):
                       continue
 
                   size = blob_size(oid)
@@ -177,7 +309,17 @@ jobs:
 
                   blob = read_blob(oid)
 
-                  if is_init or is_js:
+                  m_polin = RE_POLINRIDER.search(blob)
+                  if m_polin:
+                      findings.append({
+                          "path": fpath,
+                          "blob_oid": oid,
+                          "rule_id": "POLINRIDER_INJECTION_MARKER",
+                          "severity": "CRITICAL",
+                          "evidence": f"PolinRider injection marker: {excerpt(m_polin.group(0))!r}",
+                      })
+
+                  if is_init or is_js or is_eslintrc:
                       has_bc = (b"getAddressTransactions" in blob and b"eth_getTransactionByHash" in blob) or bool(RE_KNOWN_ADDR.search(blob))
                       if has_bc:
                           findings.append({
@@ -190,13 +332,27 @@ jobs:
                       elif not in_node_modules:
                           obf_matches = RE_OBF_IDENT.findall(blob)
                           has_anti = bool(RE_ANTI_DEBUG.search(blob))
-                          if len(obf_matches) >= 10 and has_anti:
+                          has_func_ctor = bool(RE_FUNC_CTOR.search(blob))
+                          has_var_z = b"var z = '-" in blob
+                          has_unicode_obf = bool(RE_UNICODE_OBF.search(blob))
+                          has_eval_atob = bool(RE_JS_EVAL_ATOB.search(blob))
+                          if (
+                              (len(obf_matches) >= 10 and (has_anti or has_func_ctor or has_var_z))
+                              or has_unicode_obf
+                              or has_eval_atob
+                              or has_var_z
+                          ):
                               findings.append({
                                   "path": fpath,
                                   "blob_oid": oid,
                                   "rule_id": "JS_OBFUSCATED_IMPLANT",
                                   "severity": "CRITICAL",
-                                  "evidence": f"obf_idents={len(obf_matches)} anti_debug=True tail={excerpt(blob[-160:])!r}",
+                                  "evidence": (
+                                      f"obf_idents={len(obf_matches)} anti_debug={has_anti} "
+                                      f"func_ctor={has_func_ctor} var_z={has_var_z} "
+                                      f"unicode_0x={has_unicode_obf} eval_atob={has_eval_atob} "
+                                      f"tail={excerpt(blob[-160:])!r}"
+                                  ),
                               })
                           elif is_init and (b"createRequire" in blob or b"process.cwd()" in blob or b"'use strict'" in blob or b"child_process" in blob):
                               findings.append({
@@ -206,6 +362,17 @@ jobs:
                                   "severity": "HIGH",
                                   "evidence": f"extensionless init with JS/Node code: {excerpt(blob[:140])!r}",
                               })
+
+                  if is_eslintrc:
+                      m = RE_SHELL_SUSP.search(blob) or RE_ESLINTRC_HOOK.search(blob)
+                      if m:
+                          findings.append({
+                              "path": fpath,
+                              "blob_oid": oid,
+                              "rule_id": "ESLINTRC_SUSPICIOUS",
+                              "severity": "HIGH",
+                              "evidence": f"eslintrc_hook={excerpt(m.group(0))!r}",
+                          })
 
                   if is_py:
                       if (b"getAddressTransactions" in blob and b"eth_getTransactionByHash" in blob) or RE_KNOWN_ADDR.search(blob):
@@ -227,8 +394,11 @@ jobs:
                           })
 
                   if is_pkg:
+                      text = blob.decode("utf-8-sig", "replace")
+                      parsed_ok = False
                       try:
-                          pkg = json.loads(blob.decode("utf-8", "replace"))
+                          pkg = json.loads(text)
+                          parsed_ok = True
                           scripts = pkg.get("scripts") if isinstance(pkg, dict) else None
                           if isinstance(scripts, dict):
                               for sname, scmd in scripts.items():
@@ -242,6 +412,16 @@ jobs:
                                       })
                       except ValueError:
                           pass
+                      if not parsed_ok:
+                          m = RE_PKG_SUSP.search(text)
+                          if m:
+                              findings.append({
+                                  "path": fpath,
+                                  "blob_oid": oid,
+                                  "rule_id": "PKG_HOOK_SUSPICIOUS",
+                                  "severity": "HIGH",
+                                  "evidence": f"raw_fallback_match={m.group(0)[:140]!r}",
+                              })
 
                   if is_wf:
                       m = RE_SHELL_SUSP.search(blob)
@@ -253,27 +433,56 @@ jobs:
                               "severity": "HIGH",
                               "evidence": f"match={excerpt(m.group(0))!r}",
                           })
-
-                  if is_devcontainer:
-                      m = RE_SHELL_SUSP.search(blob)
-                      if m:
+                      if RE_WF_PRT.search(blob) and RE_WF_PR_HEAD.search(blob):
                           findings.append({
                               "path": fpath,
                               "blob_oid": oid,
-                              "rule_id": "DEVCONTAINER_SUSPICIOUS",
+                              "rule_id": "WORKFLOW_SUSPICIOUS",
                               "severity": "HIGH",
-                              "evidence": f"match={excerpt(m.group(0))!r}",
+                              "evidence": "pull_request_target combined with PR head checkout/ref",
                           })
 
-                  if is_husky:
+                  if is_devcontainer:
+                      text = blob.decode("utf-8-sig", "replace")
+                      parsed_ok = False
+                      try:
+                          cfg = json.loads(text)
+                          parsed_ok = True
+                          if isinstance(cfg, dict):
+                              for key in DEVCONTAINER_LIFECYCLE_KEYS:
+                                  if key not in cfg:
+                                      continue
+                                  for cmd in _flatten_commands(cfg[key]):
+                                      if RE_PKG_SUSP.search(cmd) or RE_KNOWN_ADDR.search(cmd.encode("utf-8", "replace")):
+                                          findings.append({
+                                              "path": fpath,
+                                              "blob_oid": oid,
+                                              "rule_id": "DEVCONTAINER_SUSPICIOUS",
+                                              "severity": "HIGH",
+                                              "evidence": f"{key}={cmd[:140]!r}",
+                                          })
+                      except ValueError:
+                          pass
+                      if not parsed_ok:
+                          m = RE_SHELL_SUSP.search(blob)
+                          if m:
+                              findings.append({
+                                  "path": fpath,
+                                  "blob_oid": oid,
+                                  "rule_id": "DEVCONTAINER_SUSPICIOUS",
+                                  "severity": "HIGH",
+                                  "evidence": f"match={excerpt(m.group(0))!r}",
+                              })
+
+                  if is_githook:
                       m = RE_SHELL_SUSP.search(blob)
-                      if m or (len(RE_OBF_IDENT.findall(blob)) >= 10 and RE_ANTI_DEBUG.search(blob)):
+                      if m or RE_UNICODE_OBF.search(blob) or len(RE_OBF_IDENT.findall(blob)) >= 10:
                           findings.append({
                               "path": fpath,
                               "blob_oid": oid,
-                              "rule_id": "HUSKY_HOOK_SUSPICIOUS",
+                              "rule_id": "GITHOOK_SUSPICIOUS",
                               "severity": "HIGH",
-                              "evidence": f"suspicious husky hook: {excerpt(m.group(0) if m else blob[:140])!r}",
+                              "evidence": f"suspicious git hook: {excerpt(m.group(0) if m else blob[:140])!r}",
                           })
 
               sev = Counter(f["severity"] for f in findings)
